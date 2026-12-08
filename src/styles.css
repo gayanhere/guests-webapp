@@ -1,0 +1,100 @@
+/*
+  styles.css: the app's look.
+  Mobile-first: written for phone screens (from 360 px wide) first,
+  then adjusted for bigger screens at the bottom (NFR-11).
+*/
+
+/* ---- Colours, kept in one place so they're easy to change ---- */
+:root {
+  --colour-primary: #7a1f3d; /* deep maroon: buttons, accents */
+  --colour-on-primary: #ffffff; /* text on maroon (contrast about 10:1) */
+  --colour-text: #2b1a12; /* main text: dark brown (contrast about 16:1) */
+  --colour-background: #fffaf3; /* warm off-white page background */
+  --colour-focus: #1a5fb4; /* keyboard focus outline: blue, clearly visible */
+}
+
+/* Count padding and borders inside an element's width (easier layouts). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/*
+  Fonts: the browser picks, letter by letter, the first font that has that letter.
+  English → Noto Sans, Sinhala → Noto Sans Sinhala, Tamil → Noto Sans Tamil.
+*/
+body {
+  margin: 0;
+  font-family: 'Noto Sans', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, sans-serif;
+  font-size: 1rem;
+  /* Sinhala and Tamil letters have marks above and below, so give lines more room. */
+  line-height: 1.6;
+  color: var(--colour-text);
+  background: var(--colour-background);
+}
+
+/* The page: a centred column with comfortable side margins on phones. */
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  line-height: 1.4;
+  color: var(--colour-primary);
+}
+
+/* ---- Language switch ---- */
+.language-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+
+.language-switch__label {
+  width: 100%;
+  font-weight: 700;
+}
+
+.language-switch button {
+  /* Touch targets at least 44 x 44 px, so they're easy to tap (NFR-11). */
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: var(--colour-primary);
+  background: transparent;
+  border: 2px solid var(--colour-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+/* The selected language is shown filled in (not by colour alone: also bold). */
+.language-switch button[aria-pressed='true'] {
+  color: var(--colour-on-primary);
+  background: var(--colour-primary);
+  font-weight: 700;
+}
+
+/* A clear outline when moving around with the keyboard (Tab key) (NFR-12). */
+:focus-visible {
+  outline: 3px solid var(--colour-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Bigger screens (tablets and computers) ---- */
+@media (min-width: 48rem) {
+  .page {
+    padding-top: 4rem;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+  }
+}

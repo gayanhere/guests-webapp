@@ -1,0 +1,42 @@
+// tsconfig.app.json: TypeScript settings for the APP code (everything in src/).
+// This code runs in the user's browser.
+{
+  "compilerOptions": {
+    // Where TypeScript keeps its notes between runs, so re-checking is faster.
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+
+    // Which JavaScript version and browser features we can use.
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client"],
+
+    // How imports are found. "bundler" = Vite decides, which is what we want.
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+
+    // TypeScript only CHECKS the code; Vite does the actual building.
+    "noEmit": true,
+
+    // React's JSX (the HTML-like syntax inside .tsx files).
+    "jsx": "react-jsx",
+
+    // ---- Strictness: catch mistakes before the code ever runs ----
+    // "strict" turns on all the main safety checks (e.g. "this value might be empty").
+    "strict": true,
+    // Reading list[5] might give "undefined"; make us handle that.
+    "noUncheckedIndexedAccess": true,
+    // Complain about variables and parameters that are never used (often a bug).
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    // Every switch "case" must end with break/return (no accidental fall-through).
+    "noFallthroughCasesInSwitch": true,
+    // Don't allow side-effect-only imports of files that don't exist.
+    "noUncheckedSideEffectImports": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

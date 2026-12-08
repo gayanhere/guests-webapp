@@ -1,0 +1,37 @@
+# dependabot.yml: Dependabot settings.
+#
+# Dependabot is a GitHub robot that checks every week whether our libraries or CI building
+# blocks have newer versions (especially security fixes) and opens pull requests for them.
+# Each of its pull requests runs the full CI pipeline, so you can see whether an update
+# breaks anything before merging.
+
+version: 2
+updates:
+  # ---- 1. JavaScript libraries (package.json) ----
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Never more than 5 of its pull requests open at once.
+    open-pull-requests-limit: 5
+    # Bundle small updates together, so you get a few pull requests instead of dozens.
+    # (Big "major" updates still come one by one, because they can break things.)
+    groups:
+      app-libraries:
+        dependency-type: production
+        update-types: [minor, patch]
+      developer-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'chore(deps)'
+
+  # ---- 2. GitHub Actions building blocks (.github/workflows/*.yml) ----
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: 'chore(ci)'

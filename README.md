@@ -1,0 +1,66 @@
+# Wedding Invitations (Sri Lanka)
+
+A web app (PWA) where couples import guests, generate a personalised e-card per guest, send through a guided WhatsApp queue, email or share button, and track RSVPs for the hotel headcount. Sinhala, Tamil and English.
+
+**Start here:** the project documents are in [docs/](docs/) and the rules for working on the project are in [CLAUDE.md](CLAUDE.md).
+
+## What you need on your computer
+
+| Tool | Why | Check it's installed |
+| --- | --- | --- |
+| Node.js 24 or newer (project uses 26, see `.nvmrc`) | Runs the build tools and tests | `node --version` |
+| Git | Version control | `git --version` |
+| Docker Desktop *(from F1 onwards)* | Runs a private copy of Supabase on your computer | `docker --version` |
+
+## First-time setup
+
+```bash
+# 1. Install the project's libraries (into node_modules/, which Git ignores)
+npm ci
+
+# 2. Download Playwright's test browsers (Chromium and WebKit)
+npx playwright install chromium webkit
+```
+
+## Everyday commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app on your computer at http://localhost:5173 and reloads it as code changes. Add `-- --host` to open it from a phone on the same Wi-Fi. |
+| `npm run build` | Packs the app into `dist/`, exactly as it would go live |
+| `npm run preview` | Serves the built app from `dist/` at http://localhost:4173 |
+| `npm run lint` | Checks the code for likely bugs and project-rule breaks (ESLint) |
+| `npm run format` | Tidies the code formatting (Prettier). `format:check` only checks |
+| `npm run typecheck` | Checks TypeScript types |
+| `npm run test:unit` | Runs the unit tests (Vitest, files ending in `.test.ts`) |
+| `npm run test:e2e` | Runs the Playwright tests (files ending in `.spec.ts`) on Desktop Chrome, Pixel and iPhone |
+| `npm test` | Unit tests, then Playwright tests |
+| `npm run check` | Lint + format check + type-check + unit tests (quick check before committing) |
+| `npx playwright show-report` | Opens the last Playwright HTML report |
+| `npx playwright test --ui` | Opens Playwright's visual test runner (good for watching tests step by step) |
+| `npm run icons` | Re-creates the app icons from the design in `scripts/generate-icons.mjs` |
+
+## Settings and secrets
+
+- The list of settings is in [.env.example](.env.example) (names only, no values).
+- Put real values in `.env.local` (app) or `.env.test` (tests). Both are git-ignored.
+- **Secret keys never go in these files or in the code.** They live only in Supabase Edge Function secrets and GitHub Actions secrets. See [docs/architecture.md](docs/architecture.md) section 8.
+
+## Safety guard
+
+Playwright refuses to start if the app or database address could be **live**. Tests only run against this computer, a Cloudflare preview link, or the `invite-test` Supabase project. See [tests/fixtures/safe-targets.ts](tests/fixtures/safe-targets.ts).
+
+## Folder map
+
+| Folder | Contents |
+| --- | --- |
+| `docs/` | Requirements, architecture, test strategy, test plan, traceability |
+| `src/` | The app (React + TypeScript) |
+| `src/locales/` | All on-screen text in `en.json`, `si.json`, `ta.json` |
+| `public/` | Files served as-is (icons) |
+| `tests/e2e/`, `tests/api/`, `tests/access/`, `tests/visual/` | Playwright tests |
+| `tests/pages/` | Page Objects |
+| `tests/fixtures/` | Shared test helpers and the safety guard |
+| `tests/manual/` | Manual test cases |
+| `scripts/` | Helper scripts |
+| `.github/` | CI pipeline and Dependabot settings |

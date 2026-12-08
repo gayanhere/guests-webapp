@@ -1,0 +1,101 @@
+// playwright.config.ts: settings for all Playwright tests (E2E, API, access, visual).
+//
+// Selenium/Java comparison: this is like testng.xml + your WebDriver setup class:
+// which tests to run, on which browsers/devices, where the app is, what to keep on failure.
+
+import { defineConfig, devices } from '@playwright/test';
+import { assertSafeTestTargets } from './tests/fixtures/safe-targets';
+
+// ---- Step 1: read local test settings ----
+// If a git-ignored file called .env.test exists, load its values (e.g. test user passwords).
+// If it doesn't exist yet, that's fine: just carry on.
+try {
+  process.loadEnvFile('.env.test');
+} catch {
+  // No .env.test file: nothing to load.
+}
+
+// Are we running in GitHub Actions (CI)? GitHub sets CI=true automatically.
+const isCI = Boolean(process.env.CI);
+
+// ---- Step 2: where is the app? ----
+// By default we start the app on this computer at port 4173.
+// To test a Cloudflare preview instead, set BASE_URL to the preview link.
+const PORT = 4173;
+const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
+
+// ---- Step 3: the safety guard ----
+// Stops the whole run if the app or database address could be LIVE.
+assertSafeTestTargets({
+  baseURL,
+  supabaseUrl: process.env.VITE_SUPABASE_URL,
+  testProjectRef: process.env.INVITE_TEST_PROJECT_REF,
+  previewHostSuffix: process.env.PREVIEW_HOST_SUFFIX ?? 'guests-webapp.pages.dev',
+});
+
+export default defineConfig({
+  // Where the tests are. Only files ending in .spec.ts are Playwright tests
+  // (.test.ts files are unit tests for Vitest).
+  testDir: './tests',
+  testMatch: '**/*.spec.ts',
+
+  // Run tests in parallel to save time (each test has its own data, so this is safe).
+  fullyParallel: true,
+  // In CI, fail if someone left "test.only" in the code (it would skip all other tests).
+  forbidOnly: isCI,
+  // Retries: none on your laptop. One in CI, ONLY to detect flaky tests:
+  // a test that passes on retry is reported as "flaky" and gets a bug ticket.
+  retries: isCI ? 1 : 0,
+  // Number of tests running at the same time in CI.
+  workers: isCI ? 2 : undefined,
+
+  // Reports: a readable list in the terminal (or GitHub annotations in CI) plus an HTML report.
+  reporter: isCI
+    ? [['github'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'never' }]],
+
+  // Settings shared by every test.
+  use: {
+    baseURL,
+    // Browser language for tests. Fixed to English so results are predictable;
+    // tests that need Sinhala or Tamil set their own.
+    locale: 'en-US',
+    // On failure, keep a trace (step-by-step recording), a screenshot and a video.
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+
+  // The three device setups every pull request is tested on.
+  // (Like running a TestNG suite on three Selenium Grid nodes.)
+  projects: [
+    {
+      name: 'Desktop Chrome',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
+    },
+    {
+      // Android phone emulation (Chrome engine).
+      name: 'Pixel',
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      // iPhone emulation (Safari's WebKit engine). Not a real iPhone: real devices are
+      // still tested manually (test plan risk R-10).
+      name: 'iPhone',
+      use: { ...devices['iPhone 13'] },
+    },
+  ],
+
+  // Start the app automatically before the tests, unless BASE_URL points elsewhere.
+  // It builds the app exactly as it would go live, then serves it at port 4173.
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: 'npm run build && npm run preview',
+        url: baseURL,
+        // On your laptop, reuse the app if it's already running; in CI always start fresh.
+        reuseExistingServer: !isCI,
+        // Building can take a while on a slow machine: allow up to 3 minutes.
+        timeout: 180_000,
+      },
+});

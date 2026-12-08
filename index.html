@@ -1,0 +1,27 @@
+<!doctype html>
+<!--
+  index.html: the ONE web page the whole app lives in.
+  React fills in the <div id="root"> below with the real screens.
+  lang="en" is only the starting value; the app changes it to "si" or "ta"
+  when the user picks Sinhala or Tamil (so screen readers pronounce text correctly).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Makes the page fit phone screens instead of showing a tiny desktop page. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Invite guests, send personalised e-cards and count RSVPs." />
+    <!-- Colour of the phone's top bar when the app is open. -->
+    <meta name="theme-color" content="#7a1f3d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Icon used when an iPhone user adds the app to the home screen. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Wedding Invitations</title>
+  </head>
+  <body>
+    <!-- Shown only if JavaScript is turned off in the browser. -->
+    <noscript>Please turn on JavaScript to use this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

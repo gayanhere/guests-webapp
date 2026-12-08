@@ -1,0 +1,136 @@
+# ci.yml: the CI pipeline (GitHub Actions).
+#
+# What it is: every time a pull request is opened or updated (and every time something lands
+# on main), GitHub starts fresh Linux machines and runs these checks. A pull request can only
+# be merged when they all pass (once branch protection is turned on in Part 1b).
+#
+# The three jobs run side by side to save time:
+#   1. secret-scan : looks for accidentally committed passwords/keys (gate 2)
+#   2. quality     : lint, formatting, type-check, unit tests, build, bundle scan, audit (gates 3-6, 12)
+#   3. e2e         : Playwright tests on Desktop Chrome, Pixel, iPhone (gate 10)
+# More gates (database, access-control, SonarQube, Lighthouse...) are added in later features.
+# Full list: docs/test-strategy.md section 10.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Security: by default, the pipeline may only READ the repository (least privilege).
+permissions:
+  contents: read
+
+# If you push again while an older run is still going on the same branch, cancel the old run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------
+  # Job 1: secret scan
+  # ------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # gitleaks reads the list of commits in the pull request.
+      pull-requests: read
+    steps:
+      - name: Get the code (full history, so every commit is scanned)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Scan all commits for secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          # A temporary token GitHub creates for this run (not a personal secret).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ------------------------------------------------------------------
+  # Job 2: code quality, unit tests and build
+  # ------------------------------------------------------------------
+  quality:
+    name: Lint, type-check, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # Remember downloaded packages between runs, to save time.
+          cache: npm
+
+      - name: Install packages exactly as in package-lock.json
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Formatting (Prettier)
+        run: npm run format:check
+
+      - name: Type-check (TypeScript)
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest)
+        run: npm run test:unit
+
+      - name: Build the app
+        run: npm run build
+
+      - name: Check the built app contains no secret-key patterns
+        # The built files in dist/ are what users download. Secret keys must NEVER be in them
+        # (security rule 3). If grep finds a pattern, this step fails.
+        run: |
+          if grep -rEn "sb_secret_|service_role|SUPABASE_SERVICE_ROLE|re_[A-Za-z0-9]{20,}" dist/; then
+            echo "::error::A secret-key pattern was found in the built app (dist/). Remove it."
+            exit 1
+          fi
+          echo "No secret-key patterns found in dist/."
+
+      - name: Dependency audit (fail on High or Critical vulnerabilities)
+        run: npm audit --audit-level=high
+
+  # ------------------------------------------------------------------
+  # Job 3: Playwright browser tests
+  # ------------------------------------------------------------------
+  e2e:
+    name: Playwright (Desktop Chrome, Pixel, iPhone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install packages exactly as in package-lock.json
+        run: npm ci
+
+      - name: Download test browsers (Chromium for Chrome/Pixel, WebKit for iPhone)
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run Playwright tests
+        # playwright.config.ts builds and starts the app itself, and the safety guard
+        # checks no live address is used before any test runs.
+        run: npx playwright test
+
+      - name: Save the test report (kept 14 days; download it from the run's Summary page)
+        # Runs even if tests failed, so you can see why.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
