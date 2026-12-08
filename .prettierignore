@@ -1,0 +1,17 @@
+# .prettierignore: files Prettier (the code formatter) must NOT touch.
+
+# Markdown documents (docs, test cases, CLAUDE.md): formatted by hand,
+# so Prettier must not rearrange their tables.
+*.md
+
+# Generated folders and files.
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+package-lock.json
+
+# Generated app icons.
+public/icons/

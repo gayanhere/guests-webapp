@@ -70,8 +70,8 @@ Update when statuses change.
 | F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
 | F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
 | F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
-| Non-functional | 15 | 15 | 0 | 0 | 0 | 0 |
-| **Total** | **156** | **156** | **0** | **0** | **0** | **0** |
+| Non-functional | 15 | 12 | 3 | 0 | 0 | 0 |
+| **Total** | **156** | **153** | **3** | **0** | **0** | **0** |
 
 ---
 
@@ -273,15 +273,16 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | | Not covered | ZAP nightly |
 | NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
 | NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
-| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | | | Not covered | Native-speaker review |
+| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001 | `src/locales/locales.test.ts`, `tests/e2e/home.spec.ts` | Planned | Partial (#1): language switch, detection, memory, key completeness on placeholder page. Automated tests pass; manual not run. Dates and native-speaker review still to come |
 | NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | | | Not covered | |
-| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | | | Not covered | |
+| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002 | `tests/e2e/home.spec.ts` | Planned | Partial (#1): axe on placeholder page in si/ta/en passes; manual not run |
 | NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
-| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | | Not covered | |
+| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `.github/workflows/ci.yml` | Planned | Partial (#1): "never touch live" guard unit tests pass; first CI gates (secret scan, lint, format, type-check, unit, build, bundle scan, audit, Playwright). SonarQube and later gates still to come |
 
 ## 7. Change log
 
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-08 | First draft: all v1 acceptance criteria listed, no tests yet. |
+| 0.2 | 2026-12-08 | Issue #1 Part 1a: first tests linked to NFR-10, NFR-12, NFR-15 (partial coverage). |

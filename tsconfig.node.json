@@ -1,0 +1,33 @@
+// tsconfig.node.json: TypeScript settings for TOOL and TEST code.
+// This code runs in Node.js on your laptop or in CI, never in the user's browser:
+//   - vite.config.ts and playwright.config.ts (tool settings)
+//   - everything in tests/ (Playwright tests, page objects, fixtures)
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    // "DOM" is included because Playwright tests can run small bits of code INSIDE the
+    // browser (page.evaluate), where browser objects like "document" exist.
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    // Node.js built-ins (process, fs, path...) are available here.
+    "types": ["node"],
+
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "noEmit": true,
+
+    // Same strictness as the app code.
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "skipLibCheck": true
+  },
+  "include": ["vite.config.ts", "playwright.config.ts", "tests/**/*.ts"]
+}

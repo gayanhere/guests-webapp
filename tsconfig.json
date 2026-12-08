@@ -1,0 +1,9 @@
+// tsconfig.json: the "parent" TypeScript settings file.
+// It does not check any code itself; it just points to the two real settings files:
+//   - tsconfig.app.json  → the app code in src/ (runs in the browser)
+//   - tsconfig.node.json → tool and test code (runs in Node.js: Vite, Playwright, tests)
+// "npm run typecheck" runs "tsc -b", which checks both.
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}

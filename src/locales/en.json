@@ -1,0 +1,11 @@
+{
+  "app": {
+    "name": "Wedding Invitations"
+  },
+  "home": {
+    "comingSoon": "Coming soon: invite your guests, send personalised e-cards and count RSVPs for the hotel."
+  },
+  "language": {
+    "label": "Language"
+  }
+}
