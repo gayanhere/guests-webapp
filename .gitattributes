@@ -1,0 +1,17 @@
+# .gitattributes: tells Git how to treat line endings.
+# Windows ends lines with CRLF, Linux (GitHub Actions) with LF.
+# Storing every text file with LF avoids "every line changed" noise
+# and broken scripts in CI.
+* text=auto eol=lf
+
+# Binary files (images, fonts, PDFs, Excel): never touch their bytes.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.xlsx binary
+*.zip binary

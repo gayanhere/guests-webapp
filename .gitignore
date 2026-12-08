@@ -1,0 +1,68 @@
+# .gitignore: files and folders Git must NEVER save or upload.
+# Anything listed here stays only on this computer.
+
+# ---------------------------------------------------------------
+# 1. SECRETS: the most important part (security rule 3)
+# ---------------------------------------------------------------
+# .env files hold keys and passwords for local development. Never commit them.
+.env
+.env.*
+# ...except the example file, which lists variable NAMES with empty values
+# so others know what to fill in. It must never contain real values.
+!.env.example
+# Cloudflare Pages Functions keep local secrets in this file.
+.dev.vars
+# Private key and certificate files, just in case one is ever created here.
+*.pem
+*.key
+# Playwright saves logged-in browser sessions (login tokens) for users A and B here.
+tests/.auth/
+playwright/.auth/
+
+# ---------------------------------------------------------------
+# 2. Installed packages: re-downloaded with "npm ci", no need to store
+# ---------------------------------------------------------------
+node_modules/
+
+# ---------------------------------------------------------------
+# 3. Build output: created by "npm run build", can always be rebuilt
+# ---------------------------------------------------------------
+dist/
+dev-dist/
+.vite/
+.wrangler/
+
+# ---------------------------------------------------------------
+# 4. Test results and reports: created on every run (CI keeps its own copies)
+# ---------------------------------------------------------------
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+coverage/
+.lighthouseci/
+zap-report*/
+.scannerwork/
+
+# ---------------------------------------------------------------
+# 5. Supabase local working files (not the migrations, those ARE saved)
+# ---------------------------------------------------------------
+supabase/.temp/
+supabase/.branches/
+
+# ---------------------------------------------------------------
+# 6. Logs: may accidentally contain personal data, so never commit them
+# ---------------------------------------------------------------
+*.log
+npm-debug.log*
+
+# ---------------------------------------------------------------
+# 7. Editor and operating system clutter
+# ---------------------------------------------------------------
+.vscode/*
+# ...but keep the shared list of recommended VS Code extensions.
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

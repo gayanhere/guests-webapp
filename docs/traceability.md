@@ -1,0 +1,287 @@
+# Traceability Matrix: Release v1.0
+
+| Item | Value |
+| --- | --- |
+| Document | Requirements-to-tests traceability |
+| Version | 0.1 (draft for review) |
+| Date | 2026-12-08 |
+| Status | Draft: waiting for owner review |
+| Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
+
+---
+
+## 1. Purpose
+
+This table links every acceptance criterion in [requirements.md](requirements.md) to the tests that check it:
+
+- **Manual test cases** (`TC-<FEATURE>-<number>`) in `tests/manual/<feature>.md`
+- **Automated tests** (Playwright, Vitest, Deno) by file path
+
+It answers two questions:
+1. **Is every requirement tested?** Any row with status `Not covered` is a gap.
+2. **If a requirement changes, which tests must change?** Find the row and follow the links.
+
+Release exit criterion **X-01** ([test-plan-v1.md](test-plan-v1.md)) needs every **Must** row to show `Pass`.
+
+## 2. How to update this file
+
+1. **When adding a test**, in the same pull request, add its ID or file path to the matching row(s). One test may cover several rows; one row may need several tests.
+2. **Manual test cases:** list IDs separated by commas: `TC-GUEST-001, TC-GUEST-004`.
+3. **Automated tests:** list the file path; the test title inside the file starts with the AC ID (e.g. `FR-12-AC1 ...`), so the exact test can be found by searching for the ID.
+4. **Status:** update after each test run on `main` / each manual test cycle:
+
+| Status | Meaning |
+| --- | --- |
+| `Not covered` | No test exists yet |
+| `Planned` | Test written but not yet executed |
+| `Pass` | All linked tests passed in the latest run |
+| `Fail` | At least one linked test failed (add the defect issue number in Notes) |
+| `Blocked` | Can't be executed (add the reason in Notes) |
+| `Withdrawn` | Requirement withdrawn; row kept for history |
+
+5. **Never delete a row.** If a requirement is withdrawn, set status `Withdrawn`.
+6. **CI check (gate 16):** a script verifies that every requirement ID used in test titles exists here and in `requirements.md`, and that every manual case ID in `tests/manual/` appears in this file.
+
+## 3. Row template
+
+Copy this row when a new requirement or AC is added:
+
+```markdown
+| FR-xx-ACn | Short summary | Must | TC-FEATURE-nnn | tests/e2e/feature.spec.ts | Not covered | |
+```
+
+Example (illustrative only; these tests don't exist yet):
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-12-AC1 | Duplicate warning when phone formats differ | Must | TC-GUEST-010, TC-GUEST-011 | `src/lib/phone.test.ts`, `tests/e2e/guests-duplicates.spec.ts` | Pass | |
+
+## 4. Coverage summary
+
+Update when statuses change.
+
+| Feature | Total rows | Not covered | Planned | Pass | Fail | Blocked |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 Accounts | 15 | 15 | 0 | 0 | 0 | 0 |
+| F2 Events | 9 | 9 | 0 | 0 | 0 | 0 |
+| F3 Guests | 24 | 24 | 0 | 0 | 0 | 0 |
+| F4 Import | 27 | 27 | 0 | 0 | 0 | 0 |
+| F5 Cards | 24 | 24 | 0 | 0 | 0 | 0 |
+| F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
+| F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
+| F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
+| Non-functional | 15 | 15 | 0 | 0 | 0 | 0 |
+| **Total** | **156** | **156** | **0** | **0** | **0** | **0** |
+
+---
+
+## 5. Functional requirements
+
+### F1 Accounts
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-01-AC1 | Google login lands on dashboard | Must | | | Not covered | Manual only (Google not automated) |
+| FR-01-AC2 | First Google login creates account | Must | | | Not covered | Manual only |
+| FR-01-AC3 | Cancelled Google pop-up: still logged out, friendly message | Must | | | Not covered | |
+| FR-02-AC1 | Email sign-up needs confirmation; password ≥ 8 chars | Must | | | Not covered | |
+| FR-02-AC2 | Confirmed user logs in with email | Must | | | Not covered | |
+| FR-02-AC3 | Wrong password: generic message, no email enumeration | Must | | | Not covered | |
+| FR-02-AC4 | Password reset link expires in 1 h, single use | Must | | | Not covered | |
+| FR-02-AC5 | Login throttled after 5 failures in 15 min | Must | | | Not covered | |
+| FR-03-AC1 | Logout returns to login, session removed | Must | | | Not covered | |
+| FR-03-AC2 | Back button / saved URL after logout shows login | Must | | | Not covered | |
+| FR-04-AC1 | Delete account needs typed confirmation | Must | | | Not covered | |
+| FR-04-AC2 | All data, files and login deleted | Must | | | Not covered | |
+| FR-04-AC3 | Old RSVP / add-guests links show "no longer valid" | Must | | | Not covered | |
+| FR-04-AC4 | Deletion confirmation email, no guest data | Must | | | Not covered | |
+| FR-04-AC5 | Partial failure retried; no partial data accessible | Must | | | Not covered | |
+
+### F2 Events
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-05-AC1 | Create event with all fields | Must | | | Not covered | |
+| FR-05-AC2 | Required fields validated | Must | | | Not covered | |
+| FR-05-AC3 | Map link must be https | Must | | | Not covered | |
+| FR-05-AC4 | Sinhala/Tamil title and venue saved and shown | Must | | | Not covered | |
+| FR-06-AC1 | Edits shown in app and RSVP pages | Must | | | Not covered | |
+| FR-06-AC2 | Warning when date/time changed after cards sent | Must | | | Not covered | |
+| FR-07-AC1 | Delete confirmation shows guest/RSVP counts | Must | | | Not covered | |
+| FR-07-AC2 | Event data deleted; guests kept without tag | Must | | | Not covered | |
+| FR-07-AC3 | Deleted event's RSVP links show "no longer valid" | Must | | | Not covered | |
+
+### F3 Guests
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-08-AC1 | Add guest with name and optional fields | Must | | | Not covered | |
+| FR-08-AC2 | Sinhala/Tamil/English names saved exactly | Must | | | Not covered | |
+| FR-08-AC3 | Phone formats normalised to +94… | Must | | | Not covered | |
+| FR-08-AC4 | Invalid phone rejected | Must | | | Not covered | |
+| FR-08-AC5 | Invalid email rejected | Must | | | Not covered | |
+| FR-08-AC6 | Edit/delete guest; deleted guest's link stops working | Must | | | Not covered | |
+| FR-08-AC7 | Name max 100 characters | Must | | | Not covered | |
+| FR-09-AC1 | Group guests into household with main contact | Must | | | Not covered | |
+| FR-09-AC2 | Only main contact in send queue | Must | | | Not covered | |
+| FR-09-AC3 | Household counts from main contact's RSVP | Must | | | Not covered | |
+| FR-09-AC4 | Removing main contact forces new choice | Must | | | Not covered | |
+| FR-09-AC5 | Guest in at most one household | Must | | | Not covered | |
+| FR-10-AC1 | Tags control queue and headcount per event | Must | | | Not covered | |
+| FR-10-AC2 | Bulk tag add/remove | Must | | | Not covered | |
+| FR-10-AC3 | Filter by tag with count | Must | | | Not covered | |
+| FR-11-AC1 | Bulk greeting option | Must | | | Not covered | |
+| FR-11-AC2 | Per-guest override kept | Must | | | Not covered | |
+| FR-11-AC3 | Override marker shown | Must | | | Not covered | |
+| FR-11-AC4 | Greeting wording in card and messages, per language | Must | | | Not covered | |
+| FR-11-AC5 | Default greeting: "you", or "whole family" in household | Must | | | Not covered | |
+| FR-12-AC1 | Duplicate warning across phone formats | Must | | | Not covered | |
+| FR-12-AC2 | Keep / replace / merge / keep both | Must | | | Not covered | |
+| FR-12-AC3 | No phone = no phone duplicate check; similar-name hint | Must | | | Not covered | |
+| FR-12-AC4 | Duplicates detected within import and against list | Must | | | Not covered | |
+
+### F4 Import
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| AC-IMP-1 | Preview with problems and duplicates before save | Must | | | Not covered | Applies to FR-13 to FR-17 |
+| AC-IMP-2 | Fix/untick rows; nothing saved until confirm | Must | | | Not covered | |
+| AC-IMP-3 | Summary: added / merged / skipped | Must | | | Not covered | |
+| AC-IMP-4 | Tags and greeting for all imported rows | Must | | | Not covered | |
+| AC-IMP-5 | Sinhala/Tamil kept correctly (UTF-8) | Must | | | Not covered | |
+| FR-13-AC1 | Paste: name and phone split per line | Must | | | Not covered | |
+| FR-13-AC2 | Paste: empty lines and extra spaces ignored | Must | | | Not covered | |
+| FR-13-AC3 | Paste 1,000 lines: preview within 3 s | Must | | | Not covered | |
+| FR-14-AC1 | CSV/XLSX ≤ 5 MB with column mapping | Must | | | Not covered | |
+| FR-14-AC2 | Wrong type or > 5 MB rejected | Must | | | Not covered | |
+| FR-14-AC3 | Excel numeric phone without leading 0 recognised | Must | | | Not covered | |
+| FR-14-AC4 | Automatic column mapping from header | Must | | | Not covered | |
+| FR-14-AC5 | Sample CSV template downloadable | Must | | | Not covered | |
+| FR-15-AC1 | .vcf 2.1/3.0/4.0 contacts in preview | Must | | | Not covered | |
+| FR-15-AC2 | Choose among several numbers; mobile pre-selected | Must | | | Not covered | |
+| FR-15-AC3 | Photos and other fields ignored, not stored | Must | | | Not covered | |
+| FR-16-AC1 | Contact picker on Chrome Android | Should | | | Not covered | Real device needed |
+| FR-16-AC2 | Button hidden where unsupported; .vcf suggested | Should | | | Not covered | |
+| FR-16-AC3 | Only selected contacts received | Should | | | Not covered | |
+| FR-17-AC1 | Create link: random token, label, expiry ≤ 60 days | Must | | | Not covered | |
+| FR-17-AC2 | Contributor adds guests without login, with CAPTCHA | Must | | | Not covered | |
+| FR-17-AC3 | Contributor cannot see existing list or others' entries | Must | | | Not covered | Security |
+| FR-17-AC4 | Entries go to "Pending review" | Must | | | Not covered | |
+| FR-17-AC5 | Duplicates flagged; approve / merge / reject / approve all | Must | | | Not covered | |
+| FR-17-AC6 | Revoked/expired link shows "no longer valid" | Must | | | Not covered | |
+| FR-17-AC7 | Wrong token reveals no data | Must | | | Not covered | Security rule 4 |
+| FR-17-AC8 | Max 300 entries per link per day | Must | | | Not covered | |
+
+### F5 Cards
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-18-AC1 | Upload JPG/PNG/PDF ≤ 10 MB, private, preview | Must | | | Not covered | |
+| FR-18-AC2 | Multi-page PDF: choose name page | Must | | | Not covered | |
+| FR-18-AC3 | Wrong type, renamed file, > 10 MB rejected | Must | | | Not covered | Security rule 6 |
+| FR-18-AC4 | Low-resolution warning | Must | | | Not covered | |
+| FR-19-AC1 | Draw, move, resize name box (touch and mouse) | Must | | | Not covered | |
+| FR-19-AC2 | Alignment left/centre/right | Must | | | Not covered | |
+| FR-19-AC3 | Optional greeting box follows greeting option | Must | | | Not covered | |
+| FR-19-AC4 | Box position relative to card size | Must | | | Not covered | |
+| FR-20-AC1 | Bundled fonts for each script | Must | | | Not covered | |
+| FR-20-AC2 | Font size and colour | Must | | | Not covered | |
+| FR-20-AC3 | Long name auto-shrinks; "Name too long" flag | Must | | | Not covered | |
+| FR-21-AC1 | Correct Sinhala/Tamil shaping, no "□" | Must | | | Not covered | Native-speaker review |
+| FR-21-AC2 | Mixed scripts use correct fonts | Must | | | Not covered | |
+| FR-21-AC3 | Card language per event | Must | | | Not covered | |
+| FR-22-AC1 | Preview with any guest and test names | Must | | | Not covered | |
+| FR-22-AC2 | Preview matches output exactly | Must | | | Not covered | |
+| FR-23-AC1 | One card per invited guest (main contacts), same format | Must | | | Not covered | |
+| FR-23-AC2 | Generation in browser only | Must | | | Not covered | |
+| FR-23-AC3 | Progress bar and cancel | Must | | | Not covered | |
+| FR-23-AC4 | 500 guests without crash on mid-range Android | Must | | | Not covered | Real device needed |
+| FR-23-AC5 | Edits mark cards "Needs regenerating" | Must | | | Not covered | |
+| FR-24-AC1 | ZIP with one card per guest | Must | | | Not covered | |
+| FR-24-AC2 | Safe, readable file names | Must | | | Not covered | |
+| FR-24-AC3 | Same names get different file names | Must | | | Not covered | |
+
+### F6 Sending
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-25-AC1 | Queue shows next unsent guest and Send button | Must | | | Not covered | |
+| FR-25-AC2 | wa.me link to guest number with message and RSVP link | Must | | | Not covered | Real device needed |
+| FR-25-AC3 | Marked Sent on return; next guest; Skip / Not sent | Must | | | Not covered | |
+| FR-25-AC4 | No WhatsApp automation or WhatsApp login | Must | | | Not covered | Security rule 8 |
+| FR-25-AC5 | Guests without phone listed separately | Must | | | Not covered | |
+| FR-25-AC6 | Resume queue where stopped | Must | | | Not covered | |
+| FR-26-AC1 | Share sheet with card image and text | Must | | | Not covered | Real device needed |
+| FR-26-AC2 | Fallback where file share unsupported | Must | | | Not covered | |
+| FR-26-AC3 | Mark Sent (Shared) | Must | | | Not covered | |
+| FR-27-AC1 | Email all unsent with card and RSVP link | Must | | | Not covered | |
+| FR-27-AC2 | Couple's display name; Reply-To couple | Must | | | Not covered | |
+| FR-27-AC3 | Sent / Failed status with reason | Must | | | Not covered | |
+| FR-27-AC4 | Max 500 emails per event per day | Must | | | Not covered | |
+| FR-27-AC5 | Email says who invited and how to be removed | Must | | | Not covered | |
+| FR-28-AC1 | Status per event shown | Must | | | Not covered | |
+| FR-28-AC2 | Opened = RSVP link opened; no tracking pixels | Should | | | Not covered | |
+| FR-28-AC3 | Link-preview bots don't count as Opened | Should | | | Not covered | |
+| FR-28-AC4 | Filter by status | Must | | | Not covered | |
+
+### F7 RSVP
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-29-AC1 | RSVP page shows card, events, language switch | Must | | | Not covered | |
+| FR-29-AC2 | No login; token ≥ 22 random URL-safe chars | Must | | | Not covered | Security rule 4 |
+| FR-29-AC3 | Wrong/expired/deleted token shows "no longer valid", no data | Must | | | Not covered | Security rule 4 |
+| FR-29-AC4 | Only own data shown | Must | | | Not covered | Security |
+| FR-29-AC5 | Link preview: event title and couple names only | Must | | | Not covered | AD-08 |
+| FR-29-AC6 | Privacy note and "Remove my details" | Must | | | Not covered | |
+| FR-30-AC1 | Attending / not attending per event | Must | | | Not covered | |
+| FR-30-AC2 | Adults ≥ 1, children, drivers within limits | Must | | | Not covered | |
+| FR-30-AC3 | Vegetarian count and note ≤ 200 chars | Must | | | Not covered | |
+| FR-30-AC4 | Confirmation shown; headcount updates | Must | | | Not covered | |
+| FR-30-AC5 | Change until deadline; read-only after | Must | | | Not covered | |
+| FR-30-AC6 | Rate limit and CAPTCHA on submit | Must | | | Not covered | Security rule 5 |
+| FR-31-AC1 | "Open in Maps" button | Must | | | Not covered | |
+| FR-31-AC2 | No map link: address text, button hidden | Must | | | Not covered | |
+| FR-32-AC1 | Google Calendar link and .ics download | Must | | | Not covered | |
+| FR-32-AC2 | Correct details in Asia/Colombo time, no other guests' data | Must | | | Not covered | |
+
+### F8 Headcount
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-33-AC1 | Totals per event (status counts, adults, children, drivers, meals) | Must | | | Not covered | |
+| FR-33-AC2 | Households counted once | Must | | | Not covered | |
+| FR-33-AC3 | Totals match individual RSVPs and export | Must | | | Not covered | |
+| FR-33-AC4 | Meal notes list visible only to owner | Must | | | Not covered | |
+| FR-34-AC1 | Export CSV and XLSX with totals and rows | Must | | | Not covered | |
+| FR-34-AC2 | Sinhala/Tamil correct in Excel (UTF-8 BOM) | Must | | | Not covered | |
+| FR-34-AC3 | "Totals only" export without names | Must | | | Not covered | |
+| FR-34-AC4 | CSV injection escaped | Must | | | Not covered | Security |
+
+## 6. Non-functional requirements
+
+NFRs have several checks each; list all tests that cover any part of the NFR, and note partial coverage in Notes.
+
+| Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| NFR-01 | Data isolation: RLS, A vs B for every table | Must | | | Not covered | One `tests/access/` file per table |
+| NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | | Not covered | gitleaks, bundle scan |
+| NFR-03 | Random tokens ≥ 128 bits; WhatsApp only via wa.me / share | Must | | | Not covered | |
+| NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | | | Not covered | |
+| NFR-05 | Rate limits and CAPTCHA on public pages | Must | | | Not covered | |
+| NFR-06 | Upload types, sizes, private buckets | Must | | | Not covered | |
+| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | | Not covered | ZAP nightly |
+| NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
+| NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
+| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | | | Not covered | Native-speaker review |
+| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | | | Not covered | |
+| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | | | Not covered | |
+| NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
+| NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
+| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | | Not covered | |
+
+## 7. Change log
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.1 | 2026-12-08 | First draft: all v1 acceptance criteria listed, no tests yet. |
