@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements-to-tests traceability |
-| Version | 0.1 (draft for review) |
-| Date | 2026-12-08 |
+| Version | 0.3 |
+| Date | 2026-12-10 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -62,7 +62,7 @@ Update when statuses change.
 
 | Feature | Total rows | Not covered | Planned | Pass | Fail | Blocked |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 Accounts | 15 | 15 | 0 | 0 | 0 | 0 |
+| F1 Accounts | 15 | 8 | 6 | 0 | 0 | 1 |
 | F2 Events | 9 | 9 | 0 | 0 | 0 | 0 |
 | F3 Guests | 24 | 24 | 0 | 0 | 0 | 0 |
 | F4 Import | 27 | 27 | 0 | 0 | 0 | 0 |
@@ -70,8 +70,8 @@ Update when statuses change.
 | F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
 | F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
 | F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
-| Non-functional | 15 | 12 | 3 | 0 | 0 | 0 |
-| **Total** | **156** | **153** | **3** | **0** | **0** | **0** |
+| Non-functional | 15 | 9 | 6 | 0 | 0 | 0 |
+| **Total** | **156** | **143** | **12** | **0** | **0** | **1** |
 
 ---
 
@@ -84,13 +84,13 @@ Update when statuses change.
 | FR-01-AC1 | Google login lands on dashboard | Must | | | Not covered | Manual only (Google not automated) |
 | FR-01-AC2 | First Google login creates account | Must | | | Not covered | Manual only |
 | FR-01-AC3 | Cancelled Google pop-up: still logged out, friendly message | Must | | | Not covered | |
-| FR-02-AC1 | Email sign-up needs confirmation; password ≥ 8 chars | Must | | | Not covered | |
-| FR-02-AC2 | Confirmed user logs in with email | Must | | | Not covered | |
-| FR-02-AC3 | Wrong password: generic message, no email enumeration | Must | | | Not covered | |
-| FR-02-AC4 | Password reset link expires in 1 h, single use | Must | | | Not covered | |
-| FR-02-AC5 | Login throttled after 5 failures in 15 min | Must | | | Not covered | |
-| FR-03-AC1 | Logout returns to login, session removed | Must | | | Not covered | |
-| FR-03-AC2 | Back button / saved URL after logout shows login | Must | | | Not covered | |
+| FR-02-AC1 | Email sign-up needs confirmation; password ≥ 8 chars | Must | TC-ACCOUNT-001, TC-ACCOUNT-002, TC-ACCOUNT-005, TC-ACCOUNT-010, TC-ACCOUNT-011 | `src/lib/validation/auth.test.ts`, `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts`, `tests/e2e/signup-login.spec.ts` | Planned | #2: automated tests pass (local Supabase); manual not run |
+| FR-02-AC2 | Confirmed user logs in with email | Must | TC-ACCOUNT-005 | `src/lib/validation/auth.test.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/logout.spec.ts` | Planned | #2: automated tests pass; manual not run |
+| FR-02-AC3 | Wrong password: generic message, no email enumeration | Must | TC-ACCOUNT-007, TC-ACCOUNT-011 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/password-reset.spec.ts` | Planned | #2: login, reset and sign-up give the same answer for known and unknown emails. Sign-up relies on "Confirm phone" being ON (also on cloud projects). Residual: Supabase's fake sign-up answer has an empty `identities` list, which a careful attacker could spot; slowed by CAPTCHA + rate limits |
+| FR-02-AC4 | Password reset link expires in 1 h, single use | Must | TC-ACCOUNT-003, TC-ACCOUNT-004, TC-ACCOUNT-011 | `src/lib/validation/auth.test.ts`, `tests/config/supabase-config.test.ts`, `tests/e2e/password-reset.spec.ts` | Planned | #2: single use automated; 1-hour expiry locked in by the settings test and checked manually (TC-ACCOUNT-004) |
+| FR-02-AC5 | Login throttled after 5 failures in 15 min | Must | TC-ACCOUNT-008, TC-ACCOUNT-011 | | Blocked | Needs invite-test (#1 Part 1b): local limits are raised for tests. Supabase limits per IP only; "5 per 15 min per IP and email" can't be set exactly on the current plan. Owner decision pending |
+| FR-03-AC1 | Logout returns to login, session removed | Must | TC-ACCOUNT-006 | `tests/e2e/logout.spec.ts` | Planned | #2: automated tests pass; manual not run |
+| FR-03-AC2 | Back button / saved URL after logout shows login | Must | TC-ACCOUNT-006 | `tests/e2e/logout.spec.ts` | Planned | #2: includes Back to an older dashboard page (back-forward cache) on Chrome, Pixel and iPhone emulation |
 | FR-04-AC1 | Delete account needs typed confirmation | Must | | | Not covered | |
 | FR-04-AC2 | All data, files and login deleted | Must | | | Not covered | |
 | FR-04-AC3 | Old RSVP / add-guests links show "no longer valid" | Must | | | Not covered | |
@@ -264,21 +264,21 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-01 | Data isolation: RLS, A vs B for every table | Must | | | Not covered | One `tests/access/` file per table |
+| NFR-01 | Data isolation: RLS, A vs B for every table | Must | | `tests/access/profiles.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table |
 | NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | | Not covered | gitleaks, bundle scan |
 | NFR-03 | Random tokens ≥ 128 bits; WhatsApp only via wa.me / share | Must | | | Not covered | |
 | NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | | | Not covered | |
-| NFR-05 | Rate limits and CAPTCHA on public pages | Must | | | Not covered | |
+| NFR-05 | Rate limits and CAPTCHA on public pages | Must | TC-ACCOUNT-008, TC-ACCOUNT-009, TC-ACCOUNT-011, TC-ACCOUNT-012 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts` | Planned | Partial (#2): CAPTCHA token required on login, sign-up and reset. Fake-token rejection and rate limits need invite-test (Cloudflare's test secret accepts any token). RSVP and add-guests pages come later |
 | NFR-06 | Upload types, sizes, private buckets | Must | | | Not covered | |
 | NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | | Not covered | ZAP nightly |
 | NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
 | NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
-| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001 | `src/locales/locales.test.ts`, `tests/e2e/home.spec.ts` | Planned | Partial (#1): language switch, detection, memory, key completeness on placeholder page. Automated tests pass; manual not run. Dates and native-speaker review still to come |
-| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | | | Not covered | |
-| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002 | `tests/e2e/home.spec.ts` | Planned | Partial (#1): axe on placeholder page in si/ta/en passes; manual not run |
+| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010 | `src/locales/locales.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts` | Planned | Partial (#1, #2): language switch, detection, memory, key completeness; account screens and emails in si/ta/en. Automated tests pass; manual not run. Dates and native-speaker review still to come |
+| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010 | | Planned | Partial (#2): account screens at 360 px (manual). PWA and offline message still to come |
+| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts` | Planned | Partial (#1, #2): axe on home and all account screens in si/ta/en passes, including form errors; manual not run |
 | NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
-| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `.github/workflows/ci.yml` | Planned | Partial (#1): "never touch live" guard unit tests pass; first CI gates (secret scan, lint, format, type-check, unit, build, bundle scan, audit, Playwright). SonarQube and later gates still to come |
+| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). SonarQube and later gates still to come |
 
 ## 7. Change log
 
@@ -286,3 +286,4 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | --- | --- | --- |
 | 0.1 | 2026-12-08 | First draft: all v1 acceptance criteria listed, no tests yet. |
 | 0.2 | 2026-12-08 | Issue #1 Part 1a: first tests linked to NFR-10, NFR-12, NFR-15 (partial coverage). |
+| 0.3 | 2026-12-10 | Issue #2 (F1a, email accounts): tests linked to FR-02-AC1 to AC4, FR-03-AC1/AC2, NFR-01, NFR-05, NFR-11 (partial); FR-02-AC5 blocked until invite-test. Manual cases TC-ACCOUNT-001 to 012. |

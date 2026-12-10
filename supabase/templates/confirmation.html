@@ -1,0 +1,43 @@
+{{- /*
+  confirmation.html: the "confirm your email" message sent after sign-up (FR-02-AC1).
+
+  This note is a TEMPLATE comment: Supabase removes it when building the email, so it never
+  reaches anyone's inbox. Careful: do not write double curly braces inside this note, because
+  Supabase would try to run them as template commands and fall back to its default email.
+
+  How it works:
+  - Supabase fills in the template commands (the parts in double curly braces) when it sends.
+  - .Data.language is the language the person chose in the app ("si", "ta" or "en"),
+    saved with their account at sign-up. The matching block below is shown; English otherwise.
+  - The button links to our app's /auth/confirm page (.RedirectTo) with a one-time code
+    (.TokenHash). The app sends that code back to Supabase to confirm the email.
+    Because the code is in the link itself, it works on any browser or device.
+  - Contains no guest data. Sinhala/Tamil wording is draft until native-speaker review (X-09).
+*/ -}}
+<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#fffaf3;font-family:'Noto Sans','Noto Sans Sinhala','Noto Sans Tamil',Arial,sans-serif;color:#2b1a12;line-height:1.6">
+    {{ if eq .Data.language "si" }}
+    <div lang="si">
+      <h1 style="color:#7a1f3d;font-size:22px">ඔබේ ඊමේල් ලිපිනය තහවුරු කරන්න</h1>
+      <p>මංගල ආරාධනා සඳහා ලියාපදිංචි වීමට ස්තූතියි. ඔබේ ගිණුම භාවිතා කිරීමට පහත බොත්තම ඔබන්න.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:12px 20px;background:#7a1f3d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">ඊමේල් තහවුරු කරන්න</a></p>
+      <p style="font-size:14px">ඔබ ලියාපදිංචි නොවූයේ නම්, මෙම ඊමේල් පණිවිඩය නොසලකා හරින්න.</p>
+    </div>
+    {{ else if eq .Data.language "ta" }}
+    <div lang="ta">
+      <h1 style="color:#7a1f3d;font-size:22px">உங்கள் மின்னஞ்சலை உறுதிப்படுத்தவும்</h1>
+      <p>திருமண அழைப்பிதழ்களில் பதிவு செய்ததற்கு நன்றி. உங்கள் கணக்கைப் பயன்படுத்த கீழே உள்ள பொத்தானை அழுத்தவும்.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:12px 20px;background:#7a1f3d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">மின்னஞ்சலை உறுதிப்படுத்து</a></p>
+      <p style="font-size:14px">நீங்கள் பதிவு செய்யவில்லை என்றால், இந்த மின்னஞ்சலைப் புறக்கணிக்கவும்.</p>
+    </div>
+    {{ else }}
+    <div lang="en">
+      <h1 style="color:#7a1f3d;font-size:22px">Confirm your email</h1>
+      <p>Thanks for signing up to Wedding Invitations. Tap the button below to start using your account.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:12px 20px;background:#7a1f3d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">Confirm email</a></p>
+      <p style="font-size:14px">If you didn't sign up, you can ignore this email.</p>
+    </div>
+    {{ end }}
+  </body>
+</html>

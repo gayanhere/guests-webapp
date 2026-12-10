@@ -7,8 +7,10 @@
 # The three jobs run side by side to save time:
 #   1. secret-scan : looks for accidentally committed passwords/keys (gate 2)
 #   2. quality     : lint, formatting, type-check, unit tests, build, bundle scan, audit (gates 3-6, 12)
-#   3. e2e         : Playwright tests on Desktop Chrome, Pixel, iPhone (gate 10)
-# More gates (database, access-control, SonarQube, Lighthouse...) are added in later features.
+#   3. e2e         : a throw-away local Supabase, database safety checks (gate 7), then
+#                    Playwright API + access-control tests and E2E tests on Desktop Chrome,
+#                    Pixel and iPhone (gates 8-10)
+# More gates (SonarQube, Lighthouse...) are added in later features.
 # Full list: docs/test-strategy.md section 10.
 
 name: CI
@@ -88,8 +90,11 @@ jobs:
       - name: Check the built app contains no secret-key patterns
         # The built files in dist/ are what users download. Secret keys must NEVER be in them
         # (security rule 3). If grep finds a pattern, this step fails.
+        # "sb_secret_" must be FOLLOWED by key characters: the Supabase library itself contains the
+        # bare text "sb_secret_" (it refuses to run if someone puts a secret key in the browser),
+        # which is not a key. A real secret key is "sb_secret_" + 20 or more characters.
         run: |
-          if grep -rEn "sb_secret_|service_role|SUPABASE_SERVICE_ROLE|re_[A-Za-z0-9]{20,}" dist/; then
+          if grep -rEn "sb_secret_[A-Za-z0-9_-]{20,}|service_role|SUPABASE_SERVICE_ROLE|re_[A-Za-z0-9]{20,}" dist/; then
             echo "::error::A secret-key pattern was found in the built app (dist/). Remove it."
             exit 1
           fi
@@ -99,12 +104,14 @@ jobs:
         run: npm audit --audit-level=high
 
   # ------------------------------------------------------------------
-  # Job 3: Playwright browser tests
+  # Job 3: database checks + Playwright tests (API, access control, E2E)
   # ------------------------------------------------------------------
+  # Keep this job's NAME unchanged: the "Protect main" ruleset requires a check with this name.
   e2e:
     name: Playwright (Desktop Chrome, Pixel, iPhone)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    # (The CAPTCHA uses Cloudflare's public TEST keys; scripts/local-supabase.mjs sets them up.)
     steps:
       - name: Get the code
         uses: actions/checkout@v7
@@ -118,12 +125,21 @@ jobs:
       - name: Install packages exactly as in package-lock.json
         run: npm ci
 
+      - name: Start a throw-away local Supabase (Docker) and write the test settings
+        # Same as "npm run db:start" on your computer: a fresh database built from
+        # supabase/migrations, plus the fake inbox (Mailpit). Parts the tests don't use are
+        # skipped (-x) to save time. Nothing here touches invite-test or live.
+        run: npm run db:start -- -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime,storage-api,edge-runtime
+
+      - name: Database safety checks (RLS on, access test per table, no rights for anon)
+        run: npm run db:check
+
       - name: Download test browsers (Chromium for Chrome/Pixel, WebKit for iPhone)
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run Playwright tests
-        # playwright.config.ts builds and starts the app itself, and the safety guard
-        # checks no live address is used before any test runs.
+        # playwright.config.ts builds and starts the app itself (using .env.local written above),
+        # and the safety guard checks no live address is used before any test runs.
         run: npx playwright test
 
       - name: Save the test report (kept 14 days; download it from the run's Summary page)

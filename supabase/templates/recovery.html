@@ -1,0 +1,40 @@
+{{- /*
+  recovery.html: the "reset your password" message (FR-02-AC4).
+
+  This note is a TEMPLATE comment: Supabase removes it when building the email, so it never
+  reaches anyone's inbox. Do not write double curly braces inside this note (see confirmation.html).
+
+  How it works:
+  - Same idea as confirmation.html: the person's language decides which block is shown.
+  - The link carries a one-time code to our /auth/confirm page with type=recovery. The app then
+    opens the "choose a new password" page. The code works ONCE and expires after 1 hour
+    (auth.email.otp_expiry in config.jsonc).
+  - Contains no guest data. Sinhala/Tamil wording is draft until native-speaker review (X-09).
+*/ -}}
+<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#fffaf3;font-family:'Noto Sans','Noto Sans Sinhala','Noto Sans Tamil',Arial,sans-serif;color:#2b1a12;line-height:1.6">
+    {{ if eq .Data.language "si" }}
+    <div lang="si">
+      <h1 style="color:#7a1f3d;font-size:22px">ඔබේ මුරපදය යළි සකසන්න</h1>
+      <p>නව මුරපදයක් තෝරා ගැනීමට පහත බොත්තම ඔබන්න. මෙම සබැඳිය පැය 1ක් තුළ එක් වරක් පමණක් ක්‍රියා කරයි.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;padding:12px 20px;background:#7a1f3d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">මුරපදය යළි සකසන්න</a></p>
+      <p style="font-size:14px">ඔබ මෙය ඉල්ලුවේ නැත්නම්, මෙම ඊමේල් පණිවිඩය නොසලකා හරින්න. ඔබේ මුරපදය වෙනස් නොවේ.</p>
+    </div>
+    {{ else if eq .Data.language "ta" }}
+    <div lang="ta">
+      <h1 style="color:#7a1f3d;font-size:22px">உங்கள் கடவுச்சொல்லை மீட்டமைக்கவும்</h1>
+      <p>புதிய கடவுச்சொல்லைத் தேர்வுசெய்ய கீழே உள்ள பொத்தானை அழுத்தவும். இந்த இணைப்பு 1 மணி நேரத்திற்குள் ஒரு முறை மட்டுமே செயல்படும்.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;padding:12px 20px;background:#7a1f3d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">கடவுச்சொல்லை மீட்டமை</a></p>
+      <p style="font-size:14px">நீங்கள் இதைக் கோரவில்லை என்றால், இந்த மின்னஞ்சலைப் புறக்கணிக்கவும். உங்கள் கடவுச்சொல் மாறாது.</p>
+    </div>
+    {{ else }}
+    <div lang="en">
+      <h1 style="color:#7a1f3d;font-size:22px">Reset your password</h1>
+      <p>Tap the button below to choose a new password. This link works once, within 1 hour.</p>
+      <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;padding:12px 20px;background:#7a1f3d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">Reset password</a></p>
+      <p style="font-size:14px">If you didn't ask for this, you can ignore this email. Your password won't change.</p>
+    </div>
+    {{ end }}
+  </body>
+</html>

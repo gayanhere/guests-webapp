@@ -82,6 +82,162 @@ h1 {
   font-weight: 700;
 }
 
+/* ---- Site header: app name (link home) + language switch ---- */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #e5d7c8;
+}
+
+/* The app name in the header: a link back to the home page. */
+.site-header__name {
+  /* Make the link at least 44 px tall so it is easy to tap (NFR-11). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--colour-primary);
+  text-decoration: none;
+}
+
+/* Inside the header the language switch sits on the same row, without the big top gap
+   and without its own "Language" label taking a full line. */
+.site-header .language-switch {
+  margin-top: 0;
+}
+
+.site-header .language-switch__label {
+  width: auto;
+}
+
+/* ---- Forms (sign up, log in, forgot / reset password) ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+/* One form field: label on top, then the box, then hint and error text. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field input {
+  /* 44 px tall boxes: easy to tap on a phone (NFR-11). */
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  /* 16 px text stops iPhones from zooming in when the box is tapped. */
+  font: inherit;
+  font-size: 1rem;
+  color: var(--colour-text);
+  background: #ffffff;
+  border: 2px solid #8a7466; /* contrast against the page about 4.5:1 (WCAG 1.4.11) */
+  border-radius: 0.5rem;
+}
+
+/* When a field has an error, show it with a red border (and the error text: not colour alone). */
+.field input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+/* Small grey help text under a field, e.g. "At least 8 characters". */
+.field__hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #5c4a3f; /* contrast about 8:1 */
+}
+
+/* Red error text under a field. */
+.field__error {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #b3261e; /* contrast about 6:1 */
+}
+
+/* ---- Message boxes above a form: error (red) or success (green) ---- */
+.form-alert {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid;
+  border-radius: 0.25rem;
+}
+
+.form-alert--error {
+  color: #7d1a14;
+  background: #fde8e6;
+  border-color: #b3261e;
+}
+
+.form-alert--success {
+  color: #1d4d24;
+  background: #e5f4e7;
+  border-color: #2e7d32;
+}
+
+/* ---- Buttons (also used on links that look like buttons) ---- */
+.button {
+  /* At least 44 x 44 px to tap easily (NFR-11). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--colour-primary);
+  text-decoration: none;
+  background: transparent;
+  border: 2px solid var(--colour-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+/* The main action on a page: filled maroon. */
+.button--primary {
+  color: var(--colour-on-primary);
+  background: var(--colour-primary);
+}
+
+/* While the form is sending, the button is greyed out and can't be clicked twice. */
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* A row of buttons/links (e.g. "Create an account" and "Log in" on the home page). */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* Normal text links: tall enough to tap, underlined so they don't rely on colour. */
+.page a:not(.button) {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 0;
+  color: var(--colour-primary);
+}
+
+/* The CAPTCHA box: keep space for it so the page doesn't jump when it appears. */
+.captcha {
+  min-height: 65px;
+}
+
 /* A clear outline when moving around with the keyboard (Tab key) (NFR-12). */
 :focus-visible {
   outline: 3px solid var(--colour-focus);

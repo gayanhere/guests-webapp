@@ -1,4 +1,4 @@
-// HomePage.ts: Page Object for the placeholder home page.
+// HomePage.ts: Page Object for the home (landing) page at "/", for visitors who are not logged in.
 //
 // Page Object Model (same idea as in Selenium/Java): each screen gets one class that
 // knows HOW to find things on that screen. Tests only say WHAT to do
@@ -12,16 +12,22 @@ export type LanguageCode = 'si' | 'ta' | 'en';
 export class HomePage {
   // The main heading (the app name).
   readonly title: Locator;
-  // The "coming soon" line.
-  readonly comingSoon: Locator;
-  // The group of language buttons, found by its role and its label.
+  // The one-line introduction under the title.
+  readonly intro: Locator;
+  // The group of language buttons, found by its role.
   readonly languageSwitch: Locator;
+  // The two buttons on the page: "Create an account" and "Log in".
+  readonly signUpLink: Locator;
+  readonly logInLink: Locator;
 
   constructor(private readonly page: Page) {
     // Locators use test ids and roles only (no CSS or XPath), per project rules.
     this.title = page.getByTestId('app-title');
-    this.comingSoon = page.getByTestId('coming-soon');
+    this.intro = page.getByTestId('home-intro');
     this.languageSwitch = page.getByRole('group');
+    // Found by role "link" plus their visible English text (tests run in English by default).
+    this.signUpLink = page.getByRole('main').getByRole('link', { name: 'Create an account' });
+    this.logInLink = page.getByRole('main').getByRole('link', { name: 'Log in' });
   }
 
   /** Open the home page. */

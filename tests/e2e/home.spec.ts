@@ -1,4 +1,4 @@
-// home.spec.ts: end-to-end tests for the placeholder home page (issue #1).
+// home.spec.ts: end-to-end tests for the home (landing) page (issues #1 and #2).
 //
 // Covers:
 //   NFR-10: the page works in English, Sinhala and Tamil, remembers the choice,

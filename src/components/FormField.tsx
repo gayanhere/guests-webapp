@@ -1,0 +1,65 @@
+// FormField.tsx: one labelled input box with an optional hint and error message.
+//
+// Accessibility (NFR-12):
+//   - <label for=...> links the label to the box, so tapping the label focuses the box and
+//     screen readers read the label.
+//   - aria-describedby links the hint and the error to the box, so they are read out too.
+//   - aria-invalid tells screen readers the value has a problem.
+
+import type { UseFormRegisterReturn } from 'react-hook-form';
+
+interface FormFieldProps {
+  /** Unique id for the input on this page, e.g. "login-email". */
+  id: string;
+  /** Visible label text (already translated). */
+  label: string;
+  /** Input type: "email", "password" or "text". */
+  type: 'email' | 'password' | 'text';
+  /** Tells browsers/password managers what to fill in, e.g. "email", "current-password". */
+  autoComplete: string;
+  /** Connects the box to the form (from React Hook Form's register()). */
+  registration: UseFormRegisterReturn;
+  /** Optional help text under the label (already translated). */
+  hint?: string;
+  /** Error message to show (already translated), or undefined when the value is fine. */
+  error?: string;
+}
+
+export function FormField({
+  id,
+  label,
+  type,
+  autoComplete,
+  registration,
+  hint,
+  error,
+}: FormFieldProps) {
+  // Ids for the hint and error, so the input can point to them.
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ');
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {hint && (
+        <p id={hintId} className="field__hint">
+          {hint}
+        </p>
+      )}
+      <input
+        id={id}
+        type={type}
+        autoComplete={autoComplete}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy || undefined}
+        {...registration}
+      />
+      {error && (
+        <p id={errorId} className="field__error" data-testid={`${id}-error`}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
