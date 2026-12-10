@@ -1,16 +1,33 @@
 // fixtures/index.ts: shared helpers ("fixtures") handed to every Playwright test.
 //
 // Selenium/Java comparison: like TestNG @BeforeMethod / @AfterMethod setup, but each test
-// simply asks for what it needs by name, e.g. async ({ homePage }) => { ... }
-// and Playwright creates it before the test and cleans it up after.
+// simply asks for what it needs by name, e.g. async ({ userA, loginPage }) => { ... }
+// and Playwright creates it before the test and cleans it up after (even if the test fails).
 //
-// Later features add more fixtures here, e.g. logged-in User A and User B (from F1).
+// What is available:
+//   Page Objects : homePage, signUpPage, loginPage, dashboardPage,
+//                  forgotPasswordPage, authConfirmPage, resetPasswordPage
+//   API helpers  : api (Supabase, like RestAssured), mailpit (the fake inbox)
+//   Test users   : userA, userB: fresh, confirmed accounts, DELETED after each test
+//   Cleanup list : emailsToCleanUp: push any email you sign up through the SCREEN,
+//                  and that account is deleted after the test
+//   Accessibility: findSeriousA11yIssues()
 //
 // Test files import { test, expect } from this file, NOT from '@playwright/test'.
 
 import { test as base, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { HomePage } from '../pages/HomePage';
+import { SignUpPage } from '../pages/SignUpPage';
+import { LoginPage } from '../pages/LoginPage';
+import { DashboardPage } from '../pages/DashboardPage';
+import {
+  AuthConfirmPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+} from '../pages/PasswordResetPages';
+import { SupabaseApi, type TestUser } from './supabase-api';
+import { Mailpit } from './mailpit';
 
 // The shape of one accessibility problem, as reported by axe.
 type AxeViolation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number];
@@ -19,8 +36,23 @@ type AxeViolation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][num
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 interface Fixtures {
-  /** Page Object for the home page. */
   homePage: HomePage;
+  signUpPage: SignUpPage;
+  loginPage: LoginPage;
+  dashboardPage: DashboardPage;
+  forgotPasswordPage: ForgotPasswordPage;
+  authConfirmPage: AuthConfirmPage;
+  resetPasswordPage: ResetPasswordPage;
+  /** Direct calls to Supabase (create/delete users, read/write tables as a user). */
+  api: SupabaseApi;
+  /** The fake inbox where all local emails land. */
+  mailpit: Mailpit;
+  /** A fresh, confirmed test user (English). Deleted after the test. */
+  userA: TestUser;
+  /** A second fresh, confirmed test user, for "A can't touch B's data" tests. */
+  userB: TestUser;
+  /** Emails of accounts the test created through the sign-up SCREEN; deleted after the test. */
+  emailsToCleanUp: string[];
   /**
    * Runs an axe accessibility scan on the current page and returns only the
    * SERIOUS and CRITICAL problems (our CI gate: there must be none).
@@ -29,11 +61,60 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  // ---- Page Objects: created before the test, nothing to clean up ----
   homePage: async ({ page }, use) => {
-    // Before the test: create the Page Object. After: nothing to clean up.
     await use(new HomePage(page));
   },
+  signUpPage: async ({ page }, use) => {
+    await use(new SignUpPage(page));
+  },
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+  },
+  dashboardPage: async ({ page }, use) => {
+    await use(new DashboardPage(page));
+  },
+  forgotPasswordPage: async ({ page }, use) => {
+    await use(new ForgotPasswordPage(page));
+  },
+  authConfirmPage: async ({ page }, use) => {
+    await use(new AuthConfirmPage(page));
+  },
+  resetPasswordPage: async ({ page }, use) => {
+    await use(new ResetPasswordPage(page));
+  },
 
+  // ---- API helpers ----
+  api: async ({ request }, use) => {
+    await use(new SupabaseApi(request));
+  },
+  mailpit: async ({ request }, use) => {
+    await use(new Mailpit(request));
+  },
+
+  // ---- Test users ----
+  userA: async ({ api }, use) => {
+    // Before: create a confirmed user and log them in (through the API: fast).
+    const user = await api.createUser();
+    await use(user);
+    // After: delete the user (their profile goes with them).
+    await api.deleteUser(user.id);
+  },
+  userB: async ({ api }, use) => {
+    const user = await api.createUser();
+    await use(user);
+    await api.deleteUser(user.id);
+  },
+
+  emailsToCleanUp: async ({ api }, use) => {
+    // Before: an empty list for the test to fill.
+    const emails: string[] = [];
+    await use(emails);
+    // After: delete every account in the list (if it was created at all).
+    for (const email of emails) await api.deleteUserByEmail(email);
+  },
+
+  // ---- Accessibility scan ----
   findSeriousA11yIssues: async ({ page }, use) => {
     await use(async () => {
       // Step 1: scan the page against the WCAG rules.

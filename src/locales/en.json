@@ -2,10 +2,94 @@
   "app": {
     "name": "Wedding Invitations"
   },
+  "common": {
+    "loading": "Loading…",
+    "backToLogin": "Back to log in"
+  },
   "home": {
-    "comingSoon": "Coming soon: invite your guests, send personalised e-cards and count RSVPs for the hotel."
+    "intro": "Invite your guests, send personalised e-cards and count RSVPs for the hotel.",
+    "signUp": "Create an account",
+    "logIn": "Log in"
   },
   "language": {
     "label": "Language"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "passwordHint": "At least 8 characters."
+    },
+    "captcha": {
+      "waiting": "Checking you're not a robot…"
+    },
+    "signUp": {
+      "title": "Create your account",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "logInLink": "Log in"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "body": "We've sent a confirmation link to {{email}}. Open it to start using your account.",
+      "bodyNoEmail": "We've sent you a confirmation link. Open it to start using your account.",
+      "spamHint": "Can't find it? Check your spam folder."
+    },
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New here?",
+      "signUpLink": "Create an account"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your email and we'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": "If an account exists for {{email}}, we've sent a reset link. It works once, within 1 hour."
+    },
+    "confirm": {
+      "checking": "Checking your link…",
+      "invalidTitle": "This link doesn't work",
+      "invalidBody": "It may have expired or already been used.",
+      "requestNew": "Request a new reset link"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Save new password"
+    },
+    "errors": {
+      "invalidCredentials": "Email or password is incorrect.",
+      "emailNotConfirmed": "Please confirm your email first. Check your inbox for the link.",
+      "tooManyAttempts": "Too many attempts. Please wait a few minutes and try again.",
+      "captchaFailed": "The security check failed. Please try again.",
+      "weakPassword": "This password is too weak. Please choose a longer one.",
+      "samePassword": "Your new password must be different from the old one.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "validation": {
+    "required": "This field is required.",
+    "emailInvalid": "Enter a valid email address, like name@example.com.",
+    "passwordTooShort": "Use at least 8 characters.",
+    "passwordTooLong": "Use 72 characters or fewer.",
+    "passwordsDontMatch": "The passwords don't match."
+  },
+  "dashboard": {
+    "title": "My events",
+    "loggedInAs": "Logged in as {{email}}",
+    "comingSoon": "Your events will appear here soon.",
+    "logOut": "Log out",
+    "notices": {
+      "emailConfirmed": "Your email is confirmed. Welcome!",
+      "passwordChanged": "Your password has been changed."
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist.",
+    "home": "Go to the home page"
   }
 }

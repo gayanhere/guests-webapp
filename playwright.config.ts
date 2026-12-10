@@ -26,12 +26,17 @@ const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 
 // ---- Step 3: the safety guard ----
 // Stops the whole run if the app or database address could be LIVE.
-assertSafeTestTargets({
-  baseURL,
-  supabaseUrl: process.env.VITE_SUPABASE_URL,
-  testProjectRef: process.env.INVITE_TEST_PROJECT_REF,
-  previewHostSuffix: process.env.PREVIEW_HOST_SUFFIX ?? 'guests-webapp.pages.dev',
-});
+// Two database addresses are checked:
+//   VITE_SUPABASE_URL = the one the APP (in the browser) talks to;
+//   SUPABASE_URL      = the one the TESTS call directly (to create/delete test users).
+for (const supabaseUrl of [process.env.VITE_SUPABASE_URL, process.env.SUPABASE_URL]) {
+  assertSafeTestTargets({
+    baseURL,
+    supabaseUrl,
+    testProjectRef: process.env.INVITE_TEST_PROJECT_REF,
+    previewHostSuffix: process.env.PREVIEW_HOST_SUFFIX ?? 'guests-webapp.pages.dev',
+  });
+}
 
 export default defineConfig({
   // Where the tests are. Only files ending in .spec.ts are Playwright tests
@@ -66,22 +71,32 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
-  // The three device setups every pull request is tested on.
-  // (Like running a TestNG suite on three Selenium Grid nodes.)
   projects: [
+    // API and access-control tests call Supabase directly, without a browser screen,
+    // so they run ONCE (not once per device).
+    {
+      name: 'API',
+      testMatch: ['api/**/*.spec.ts', 'access/**/*.spec.ts'],
+    },
+
+    // The three device setups every pull request is tested on, for the screen (E2E) tests.
+    // (Like running a TestNG suite on three Selenium Grid nodes.)
     {
       name: 'Desktop Chrome',
+      testIgnore: ['api/**', 'access/**'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
     },
     {
       // Android phone emulation (Chrome engine).
       name: 'Pixel',
+      testIgnore: ['api/**', 'access/**'],
       use: { ...devices['Pixel 7'] },
     },
     {
       // iPhone emulation (Safari's WebKit engine). Not a real iPhone: real devices are
       // still tested manually (test plan risk R-10).
       name: 'iPhone',
+      testIgnore: ['api/**', 'access/**'],
       use: { ...devices['iPhone 13'] },
     },
   ],

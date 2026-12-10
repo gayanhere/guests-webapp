@@ -1,0 +1,396 @@
+# Manual test cases: Accounts (F1)
+
+Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
+
+## Scope notes
+
+- **This file currently covers F1a (issue #2): email sign-up, login, password reset and log out** (FR-02, FR-03, plus NFR-05 and NFR-12 for these screens). Google login (FR-01) and account deletion (FR-04) cases are added with F1c and F1b.
+- **Already automated** (Playwright, emulated Desktop Chrome, Pixel and iPhone): the main flows: sign up, then confirm, then log in; same message for wrong password and unknown email; log out and Back; reset link works once; broken links; CAPTCHA token required; access control on `profiles`. See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how emails look, other browsers, real browser restarts, keyboard and screen reader, and settings on the cloud projects.
+- **How to run locally (laptop):**
+  1. Start Docker Desktop.
+  2. In the project folder run `npm run db:start` (first time takes a few minutes).
+  3. Run `npm run dev` and open **http://localhost:5173**.
+  4. Emails never go to a real inbox: open the fake inbox **Mailpit** at **http://127.0.0.1:54324**. Every email sent to any address appears there.
+  5. Look inside the database with **Supabase Studio** at **http://127.0.0.1:54323** (Authentication → Users).
+- **Real phones:** the local Supabase only runs on the laptop, and email links point to `localhost`, so phone testing of accounts waits for the invite-test project and Cloudflare preview links (issue #1 Part 1b). Cases that need it are marked *Blocked* until then.
+- **CAPTCHA:** locally the CAPTCHA uses Cloudflare's **test keys**: the box shows "Testing only, always pass" and never asks a question. Real CAPTCHA behaviour can only be checked on invite-test with real keys.
+- **Test emails:** always use made-up `@example.test` addresses (they can never belong to a real person). Choose a new password for each run (10+ characters); never reuse a real password.
+- Sinhala and Tamil wording is **draft** until native-speaker review (exit criterion X-09).
+
+## Test cases
+
+### TC-ACCOUNT-001: Confirmation email reads correctly in Sinhala, Tamil and English
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-02-AC1, NFR-10 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Language |
+| Devices | Laptop, Chrome (local setup) |
+| Automated by | `tests/e2e/signup-login.spec.ts` (partial: checks the Sinhala heading text is present, not how the email looks) |
+
+**Preconditions**
+- Local setup running (see scope notes). Not logged in.
+
+**Test data**
+- `si-test-001@example.test`, `ta-test-001@example.test`, `en-test-001@example.test` (use new numbers on each run)
+
+**Steps**
+1. Open http://localhost:5173, tap **සිංහල**, then **ගිණුමක් සාදන්න** (Create an account).
+2. Enter `si-test-001@example.test` and a new password, then tap **ගිණුම සාදන්න**.
+3. Open Mailpit and open the newest email to `si-test-001@example.test`.
+4. Repeat steps 1–3 with **தமிழ்** and `ta-test-001@example.test`.
+5. Repeat steps 1–3 with **English** and `en-test-001@example.test`.
+
+**Expected result**
+- After step 2: the "Check your email" page, in Sinhala, showing `si-test-001@example.test`.
+- After step 3: the subject shows all three languages. The body (heading, text, button) is **only in Sinhala**, letters are joined correctly with no "□" boxes, and the button is maroon with white text.
+- After steps 4 and 5: same for Tamil and English.
+- No email contains any internal note or template code (no `{{`, no comment text).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-002: Confirmation link opened in a different browser still confirms the account
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-02-AC1 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Edge case |
+| Devices | Laptop: sign up in Chrome, open the link in Edge or Firefox |
+| Automated by | none (automated tests open the link in the same browser) |
+
+**Preconditions**
+- Local setup running. Two browsers installed.
+
+**Test data**
+- `cross-browser-001@example.test`
+
+**Steps**
+1. In **Chrome**, sign up with `cross-browser-001@example.test` and a new password.
+2. Open Mailpit, open the email, right-click the **Confirm email** button and copy the link.
+3. Paste the link into **Edge** (or Firefox) and open it.
+4. In **Chrome**, open http://localhost:5173/login and log in with the same email and password.
+
+**Expected result**
+- After step 3: Edge shows **My events** with the green notice "Your email is confirmed. Welcome!".
+- After step 4: Chrome logs in and shows **My events** (the account is confirmed everywhere).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-003: Password reset email reads correctly in each language and the link works
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-02-AC4, NFR-10 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Happy path, Language |
+| Devices | Laptop, Chrome (local setup) |
+| Automated by | `tests/e2e/password-reset.spec.ts` (partial: English flow; not how the email looks) |
+
+**Preconditions**
+- The three confirmed accounts from TC-ACCOUNT-001 exist (each signed up in its own language).
+- Logged out.
+
+**Test data**
+- `si-test-001@example.test` (Sinhala), `ta-test-001@example.test` (Tamil), `en-test-001@example.test` (English)
+
+**Steps**
+1. Open http://localhost:5173/login and tap **Forgot your password?**.
+2. Enter `si-test-001@example.test` and tap **Send reset link**.
+3. Open the newest email for that address in Mailpit.
+4. Tap **the button in the email**, enter a new password twice, and tap **Save new password**.
+5. Repeat steps 1–4 for the Tamil and English accounts.
+
+**Expected result**
+- After step 2: green message "If an account exists for si-test-001@example.test, we've sent a reset link…".
+- After step 3: the email body is in **the language chosen at sign-up** (Sinhala here), correctly rendered, and says the link works once within 1 hour.
+- After step 4: **My events** with the notice "Your password has been changed." Logging in again with the new password works.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-004: Reset link older than 1 hour shows "This link doesn't work"
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-02-AC4 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Negative |
+| Devices | Laptop, Chrome (local setup) |
+| Automated by | `tests/config/supabase-config.test.ts` (partial: checks the 1-hour setting; nobody waits an hour in an automated test) |
+
+**Preconditions**
+- A confirmed account, e.g. `en-test-001@example.test`. Logged out.
+
+**Steps**
+1. Request a reset link for the account (login page → **Forgot your password?**).
+2. Wait **61 minutes** without opening the email.
+3. Open the newest email in Mailpit and tap its button.
+
+**Expected result**
+- After step 3: "This link doesn't work. It may have expired or already been used." with a **Request a new reset link** link. No password form, and nobody is logged in.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-005: Sign up, log in and reset with the keyboard only and a screen reader
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-12, FR-02-AC1, FR-02-AC2 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Accessibility |
+| Devices | Laptop, Chrome + NVDA (Windows) |
+| Automated by | `tests/e2e/auth-a11y.spec.ts` (partial: axe rules and error links; not real keyboard or screen-reader use) |
+
+**Preconditions**
+- Local setup running. NVDA started. Not logged in.
+
+**Test data**
+- `keyboard-001@example.test`, and a 5-character password `abcde` for the error check
+
+**Steps**
+1. Open http://localhost:5173/signup. Using **only Tab, Shift+Tab, Enter and typing**, enter `keyboard-001@example.test` and `abcde` and press Enter on **Create account**.
+2. Listen to what NVDA says, then Tab to the password field.
+3. Fix the password (10+ characters) and submit.
+4. Confirm via Mailpit, then log out and log in again using only the keyboard.
+
+**Expected result**
+- After step 1: a blue focus outline is always visible; the order is: language buttons, Email, Password, Create account, links.
+- After step 2: NVDA reads the password label, the hint "At least 8 characters." and the error "Use at least 8 characters."
+- After steps 3–4: every step is possible without a mouse; NVDA announces the "Check your email" page heading and the dashboard.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-006: Log out on a shared computer, close the browser, reopen the app
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-03-AC1, FR-03-AC2 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Laptop Chrome now; Tier 1 phones when invite-test exists |
+| Automated by | `tests/e2e/logout.spec.ts` (partial: same tab, no real browser restart) |
+
+**Preconditions**
+- A confirmed account, e.g. `en-test-001@example.test`.
+
+**Steps**
+1. Log in and open **My events**.
+2. Tap **Log out**.
+3. Press the browser **Back** button twice.
+4. Close the browser completely, open it again and type http://localhost:5173/dashboard.
+5. Open the browser history (Ctrl+H) and open the most recent **My events** entry.
+
+**Expected result**
+- After step 2: the **Log in** page.
+- After steps 3, 4 and 5: the **Log in** (or welcome) page every time. The account's email and "My events" are **never** shown, not even for a moment.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-007: Signing up with an email that already has an account looks the same as a new sign-up
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-02-AC3 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Security |
+| Devices | Laptop, Chrome (local setup) |
+| Automated by | `tests/api/auth.spec.ts` (full at API level). Kept manual to see the screen a person sees |
+
+**Preconditions**
+- A confirmed account `en-test-001@example.test` exists. Not logged in.
+
+**Steps**
+1. Open http://localhost:5173/signup and sign up with `en-test-001@example.test` and a **different** new password.
+2. Open Mailpit.
+3. Log in with the account's **original** password.
+
+**Expected result**
+- After step 1: the same "Check your email" page as for a brand-new address (no "already registered" message).
+- After step 2: no new email was sent to `en-test-001@example.test`.
+- After step 3: login works (the original password was not changed).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-008: Too many failed logins show "Too many attempts" (cloud project)
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-02-AC5, NFR-05 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Laptop Chrome against invite-test |
+| Automated by | none (local limits are raised on purpose so automated tests can run) |
+
+**Preconditions**
+- invite-test project and a Cloudflare preview link exist (issue #1 Part 1b). Its rate limits are set as in TC-ACCOUNT-011.
+- A confirmed test account on invite-test.
+
+**Steps**
+1. Open the preview link's login page.
+2. Log in with the right email and a **wrong** password, and repeat until the message changes (count the attempts, up to 40).
+3. Now enter the **right** password.
+4. Wait for the limit period (5 minutes) and log in with the right password.
+
+**Expected result**
+- After step 2: first "Email or password is incorrect.", then "Too many attempts. Please wait a few minutes and try again." Never a crash or a blank page. Write down after how many attempts it changed.
+- After step 3: still "Too many attempts".
+- After step 4: login works.
+- **Known limit:** Supabase limits attempts **per IP address**, not per email. The exact "5 per 15 minutes" from FR-02-AC5 can't be set on the current plan. Record the observed number for the owner's decision.
+
+**Actual result**
+-
+
+**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-009: CAPTCHA stays invisible for a normal user on real phones (cloud project)
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-05 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Real device |
+| Devices | Tier 1 all |
+| Automated by | none (needs real Turnstile keys and real phones) |
+
+**Preconditions**
+- invite-test and a preview link exist, with **real** Turnstile keys (issue #1 Part 1b).
+
+**Steps**
+1. On each phone, open the preview link and go to **Create an account**.
+2. Wait 5 seconds, then look at the area above the button.
+3. Sign up with a new `@example.test` address.
+
+**Expected result**
+- After step 2: at most a small "Verifying… / Success" box. No puzzle, and the button becomes active by itself.
+- After step 3: the "Check your email" page.
+
+**Actual result**
+-
+
+**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-010: Email screens fit a 360 px phone screen in all three languages
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-11, NFR-10 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Real device, Language |
+| Devices | Tier 1 all (Chrome DevTools at 360 × 740 until invite-test exists) |
+| Automated by | `tests/e2e/*.spec.ts` (partial: Pixel/iPhone emulation finds the elements, but nobody judges the layout) |
+
+**Preconditions**
+- App open on the device (or Chrome DevTools device mode at 360 × 740).
+
+**Steps**
+1. In **Tamil** (usually the longest words), open: welcome page, **Create an account**, **Log in**, **Forgot your password?**.
+2. On each, type a wrong email and tap the main button to show the error texts.
+3. Repeat in Sinhala and English.
+
+**Expected result**
+- No sideways scrolling; no text cut off or overlapping; buttons and links are easy to tap (at least fingertip size); error texts wrap neatly under their field.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-011: Cloud project security settings match the local settings
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-05, FR-02-AC1, FR-02-AC3, FR-02-AC4, FR-02-AC5 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Supabase dashboard (invite-test, then invite-live before go-live) |
+| Automated by | `tests/config/supabase-config.test.ts` (local settings only; the cloud dashboard is checked by hand) |
+
+**Preconditions**
+- invite-test (and later invite-live) exist. Logged in to the Supabase dashboard.
+
+**Steps**
+1. Open **Authentication → Sign In / Providers → Email**.
+2. Open **Authentication → Sign In / Providers → Phone**.
+3. Open **Authentication → Attack Protection**.
+4. Open **Authentication → Rate Limits**.
+5. Open **Authentication → URL Configuration**.
+6. Open **Authentication → Emails → Templates**.
+
+**Expected result**
+- After step 1: Confirm email **on**; minimum password length **8**; email OTP expiration **3600** seconds or less.
+- After step 2: Phone provider **off**, and **Confirm phone on** (needed so sign-up doesn't reveal existing accounts).
+- After step 3: CAPTCHA **on**, provider **Turnstile**, real secret key saved (never shown in any file or chat).
+- After step 4: sign-in/sign-up and token verification limits at the **defaults** (not the raised local values of 1000).
+- After step 5: Site URL and redirect URLs list only the app's own addresses, each ending in `/auth/confirm`.
+- After step 6: "Confirm signup" and "Reset password" use the texts from `supabase/templates/` (three languages).
+
+**Actual result**
+-
+
+**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-012: A fake CAPTCHA token is refused (cloud project)
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-05 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Laptop |
+| Automated by | none locally: Cloudflare's test secret accepts any token by design (see `tests/api/auth.spec.ts`). Can be automated against invite-test later |
+
+**Preconditions**
+- invite-test exists with a **real** Turnstile secret. A confirmed test account on invite-test.
+- The invite-test project URL and its **publishable** key (public; Supabase dashboard → Project Settings → API Keys).
+
+**Steps**
+1. On the preview link, log in normally: confirm it works.
+2. In a terminal, send a login request with the made-up CAPTCHA token `XXXX.DUMMY.TOKEN.XXXX` (Claude will provide the exact command when invite-test exists; it contains no secret keys).
+
+**Expected result**
+- After step 1: logged in.
+- After step 2: the answer is an error with `captcha_failed`, and no access token.
+
+**Actual result**
+-
+
+**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+
+## Execution log
+
+| Cycle | Date | Build / URL | Tester | Device(s) | Run | Pass | Fail | Blocked | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

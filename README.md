@@ -10,7 +10,7 @@ A web app (PWA) where couples import guests, generate a personalised e-card per 
 | --- | --- | --- |
 | Node.js 24 or newer (project uses 26, see `.nvmrc`) | Runs the build tools and tests | `node --version` |
 | Git | Version control | `git --version` |
-| Docker Desktop *(from F1 onwards)* | Runs a private copy of Supabase on your computer | `docker --version` |
+| Docker Desktop | Runs a private copy of Supabase on your computer | `docker --version` |
 
 ## First-time setup
 
@@ -20,7 +20,31 @@ npm ci
 
 # 2. Download Playwright's test browsers (Chromium and WebKit)
 npx playwright install chromium webkit
+
+# 3. Start Docker Desktop, then start the local Supabase (first time: a few minutes of downloads).
+#    This also writes the git-ignored settings files .env.local (app) and .env.test (tests).
+npm run db:start
 ```
+
+## Local Supabase (database, login, fake inbox)
+
+The app talks to a **private copy of Supabase running in Docker on your computer**. Nothing here touches the cloud projects.
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:start` | Starts the local Supabase and writes `.env.local` and `.env.test` |
+| `npm run db:env` | Only re-writes `.env.local` and `.env.test` (Supabase already running) |
+| `npm run db:reset` | Wipes the local database and rebuilds it from `supabase/migrations/` |
+| `npm run db:stop` | Stops the local Supabase (data is kept for next time) |
+| `npm run db:check` | Database safety checks: RLS on every table, an access test for every table, no rights for not-logged-in visitors |
+
+| Address | What it is |
+| --- | --- |
+| http://127.0.0.1:54323 | **Supabase Studio**: look inside the database (tables, users) |
+| http://127.0.0.1:54324 | **Mailpit**: the fake inbox. Every email the app "sends" lands here; no real email is sent |
+| http://127.0.0.1:54321 | The Supabase API the app talks to |
+
+The CAPTCHA uses Cloudflare's public **test keys** locally: the box says "Testing only" and always passes.
 
 ## Everyday commands
 
@@ -33,7 +57,7 @@ npx playwright install chromium webkit
 | `npm run format` | Tidies the code formatting (Prettier). `format:check` only checks |
 | `npm run typecheck` | Checks TypeScript types |
 | `npm run test:unit` | Runs the unit tests (Vitest, files ending in `.test.ts`) |
-| `npm run test:e2e` | Runs the Playwright tests (files ending in `.spec.ts`) on Desktop Chrome, Pixel and iPhone |
+| `npm run test:e2e` | Runs the Playwright tests (files ending in `.spec.ts`): API and access-control tests once, screen tests on Desktop Chrome, Pixel and iPhone. Needs the local Supabase running |
 | `npm test` | Unit tests, then Playwright tests |
 | `npm run check` | Lint + format check + type-check + unit tests (quick check before committing) |
 | `npx playwright show-report` | Opens the last Playwright HTML report |
@@ -55,12 +79,17 @@ Playwright refuses to start if the app or database address could be **live**. Te
 | Folder | Contents |
 | --- | --- |
 | `docs/` | Requirements, architecture, test strategy, test plan, traceability |
-| `src/` | The app (React + TypeScript) |
+| `src/` | The app (React + TypeScript). `router.tsx` lists every page and its address |
+| `src/features/` | One folder per feature, e.g. `accounts/` (sign up, log in, password reset), `events/` |
+| `src/components/` | Shared building blocks: page frame, language switch, form field, CAPTCHA box |
+| `src/lib/` | Shared helpers: Supabase connection, login state, form rules, translations setup |
 | `src/locales/` | All on-screen text in `en.json`, `si.json`, `ta.json` |
 | `public/` | Files served as-is (icons) |
 | `tests/e2e/`, `tests/api/`, `tests/access/`, `tests/visual/` | Playwright tests |
 | `tests/pages/` | Page Objects |
 | `tests/fixtures/` | Shared test helpers and the safety guard |
+| `tests/config/` | Unit tests that lock in security settings (e.g. `supabase/config.jsonc`) |
 | `tests/manual/` | Manual test cases |
-| `scripts/` | Helper scripts |
+| `supabase/` | Local Supabase settings (`config.jsonc`), database migrations, email templates |
+| `scripts/` | Helper scripts (local Supabase, database safety checks, icons) |
 | `.github/` | CI pipeline and Dependabot settings |

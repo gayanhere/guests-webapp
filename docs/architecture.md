@@ -86,7 +86,7 @@ flowchart LR
 | --- | --- | --- |
 | **React PWA** | All screens: login, events, guests, import, card designer, sending queue, headcount, RSVP page, add-guests page. Card generation happens here (canvas + pdf-lib). | Couple's or guest's browser; files served by Cloudflare Pages |
 | **Pages Function (link preview)** | Runs on Cloudflare for `/r/<token>` requests only. Adds link-preview tags (event title, couple names, generic image) to the page so WhatsApp shows a nice preview. Never includes the guest's name. Wrong token = generic preview. | Cloudflare (server side) |
-| **Supabase Auth** | Sign-up, login (Google, email + password), password reset, sessions (JWT tokens). CAPTCHA turned on for sign-up/login/reset. | Supabase |
+| **Supabase Auth** | Sign-up, login (Google, email + password), password reset, sessions (JWT tokens). CAPTCHA turned on for sign-up/login/reset. Required settings (same locally and on both cloud projects): confirm email **on**; **confirm phone on** even though phone sign-in is off (only then does sign-up hide whether an email already has an account); minimum password 8; email link expiry ≤ 1 hour; email templates from `supabase/templates/`. Local values live in `supabase/config.jsonc` and are locked in by `tests/config/supabase-config.test.ts`. | Supabase |
 | **Data API (PostgREST)** | Turns database tables into a web API. Only the `authenticated` role has grants; `anon` has none on app tables. | Supabase |
 | **Postgres** | Stores all data. RLS on every table. | Supabase |
 | **Storage** | Private buckets: `templates` (uploaded card designs) and `cards` (generated cards). No public buckets. | Supabase |
@@ -461,7 +461,7 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 
 | Environment | Frontend | Supabase project | Used for |
 | --- | --- | --- | --- |
-| **Local** | `vite dev` on the laptop | Local Supabase (CLI + Docker) | Development, fast test runs |
+| **Local** | `vite dev` on the laptop | Local Supabase (CLI + Docker), with **Mailpit** as a fake inbox (no real email is sent) and Cloudflare's public Turnstile **test keys** (always pass). CI starts the same throw-away stack for every run | Development, fast test runs, CI access/API/E2E tests |
 | **Preview** | Cloudflare Pages preview URL per pull request | `invite-test` | Testing a pull request on real phones; CI E2E tests |
 | **Production** | Cloudflare Pages main domain | `invite-live` | Real couples |
 
@@ -489,9 +489,10 @@ guests_webapp/
 ├─ CLAUDE.md                  # project rules for Claude
 ├─ docs/                      # requirements, architecture, test docs
 ├─ functions/                 # Cloudflare Pages Functions (link preview for /r/*)
-├─ src/                       # React app
+├─ src/                       # React app; main.tsx, App.tsx, router.tsx (all pages) and the "page not found" page sit here
 │  ├─ features/               # one folder per feature: accounts, events, guests, import, cards, sending, rsvp, headcount
-│  ├─ lib/                    # shared helpers: supabase client, phone, i18n, validation schemas
+│  ├─ components/             # shared building blocks used by several features: page frame, language switch, form field, CAPTCHA box
+│  ├─ lib/                    # shared helpers: supabase client, login state and route guards, phone, i18n, validation schemas
 │  ├─ locales/                # si.json, ta.json, en.json
 │  └─ assets/fonts/           # Noto Sans Sinhala / Tamil, etc.
 ├─ supabase/
@@ -526,3 +527,4 @@ guests_webapp/
 | --- | --- | --- |
 | 0.1 | 2026-12-08 | First draft for owner review. |
 | 0.2 | 2026-12-08 | Owner decisions: pdf.js approved (AD-03); keep FR-29 AC5, add link-preview Pages Function (AD-08, section 3.4); Resend and Turnstile approved; AD-02 accepted. |
+| 0.3 | 2026-12-10 | Issue #2: required Supabase Auth settings listed (incl. "Confirm phone" on to prevent sign-up revealing existing accounts); local environment uses Mailpit and Turnstile test keys; CI runs a throw-away local Supabase. Folder structure: added `src/components/` (shared building blocks) and noted that the router and "page not found" page sit in `src/`. |
