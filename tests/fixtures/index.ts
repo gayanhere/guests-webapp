@@ -5,8 +5,9 @@
 // and Playwright creates it before the test and cleans it up after (even if the test fails).
 //
 // What is available:
-//   Page Objects : homePage, signUpPage, loginPage, dashboardPage,
+//   Page Objects : homePage, signUpPage, loginPage, dashboardPage, eventFormPage,
 //                  forgotPasswordPage, authConfirmPage, resetPasswordPage
+//   Shortcut     : logIn(user): log in through the login screen and wait for "My events"
 //   API helpers  : api (Supabase, like RestAssured), mailpit (the fake inbox)
 //   Test users   : userA, userB: fresh, confirmed accounts, DELETED after each test
 //   Cleanup list : emailsToCleanUp: push any email you sign up through the SCREEN,
@@ -21,6 +22,7 @@ import { HomePage } from '../pages/HomePage';
 import { SignUpPage } from '../pages/SignUpPage';
 import { LoginPage } from '../pages/LoginPage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { EventFormPage } from '../pages/EventFormPage';
 import {
   AuthConfirmPage,
   ForgotPasswordPage,
@@ -40,6 +42,7 @@ interface Fixtures {
   signUpPage: SignUpPage;
   loginPage: LoginPage;
   dashboardPage: DashboardPage;
+  eventFormPage: EventFormPage;
   forgotPasswordPage: ForgotPasswordPage;
   authConfirmPage: AuthConfirmPage;
   resetPasswordPage: ResetPasswordPage;
@@ -53,6 +56,11 @@ interface Fixtures {
   userB: TestUser;
   /** Emails of accounts the test created through the sign-up SCREEN; deleted after the test. */
   emailsToCleanUp: string[];
+  /**
+   * Log a test user in through the login SCREEN (with the test CAPTCHA) and wait until
+   * "My events" is shown. Like a @BeforeMethod "login" step, but called inside the test.
+   */
+  logIn: (user: TestUser) => Promise<void>;
   /**
    * Runs an axe accessibility scan on the current page and returns only the
    * SERIOUS and CRITICAL problems (our CI gate: there must be none).
@@ -73,6 +81,9 @@ export const test = base.extend<Fixtures>({
   },
   dashboardPage: async ({ page }, use) => {
     await use(new DashboardPage(page));
+  },
+  eventFormPage: async ({ page }, use) => {
+    await use(new EventFormPage(page));
   },
   forgotPasswordPage: async ({ page }, use) => {
     await use(new ForgotPasswordPage(page));
@@ -112,6 +123,15 @@ export const test = base.extend<Fixtures>({
     await use(emails);
     // After: delete every account in the list (if it was created at all).
     for (const email of emails) await api.deleteUserByEmail(email);
+  },
+
+  // ---- Shortcut: log in through the screen ----
+  logIn: async ({ loginPage, dashboardPage }, use) => {
+    await use(async (user: TestUser) => {
+      await loginPage.goto();
+      await loginPage.logIn(user.email, user.password);
+      await expect(dashboardPage.heading).toBeVisible();
+    });
   },
 
   // ---- Accessibility scan ----

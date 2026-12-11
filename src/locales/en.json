@@ -75,17 +75,104 @@
     "emailInvalid": "Enter a valid email address, like name@example.com.",
     "passwordTooShort": "Use at least 8 characters.",
     "passwordTooLong": "Use 72 characters or fewer.",
-    "passwordsDontMatch": "The passwords don't match."
+    "passwordsDontMatch": "The passwords don't match.",
+    "chooseOne": "Please choose one.",
+    "tooLong": "Use {{max}} characters or fewer.",
+    "dateInvalid": "Enter a real date.",
+    "timeInvalid": "Enter a real time."
   },
   "dashboard": {
     "title": "My events",
     "loggedInAs": "Logged in as {{email}}",
-    "comingSoon": "Your events will appear here soon.",
     "logOut": "Log out",
     "notices": {
       "emailConfirmed": "Your email is confirmed. Welcome!",
-      "passwordChanged": "Your password has been changed."
+      "passwordChanged": "Your password has been changed.",
+      "eventCreated": "Event created.",
+      "eventSaved": "Changes saved.",
+      "eventDeleted": "Event deleted."
     }
+  },
+  "events": {
+    "createButton": "Create event",
+    "empty": "You have no events yet. Create your first event to start inviting guests.",
+    "loading": "Loading your events…",
+    "loadError": "We couldn't load your events. Check your connection and try again.",
+    "retry": "Try again",
+    "listLabel": "Your events",
+    "edit": "Edit",
+    "editLabel": "Edit {{title}}",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{title}}",
+    "types": {
+      "wedding": "Wedding",
+      "homecoming": "Homecoming"
+    },
+    "card": {
+      "date": "Date",
+      "time": "Time",
+      "venue": "Venue"
+    },
+    "form": {
+      "createTitle": "Create an event",
+      "editTitle": "Edit event",
+      "type": "Event type",
+      "title": "Event title",
+      "titleHint": "For example: Nimali & Kasun's Wedding",
+      "coupleNames": "Couple's names (optional)",
+      "coupleNamesHint": "Shown to guests, for example: Nimali & Kasun",
+      "date": "Date",
+      "startTime": "Start time (optional)",
+      "startTimeHint": "Sri Lanka time.",
+      "venueName": "Venue name",
+      "venueAddress": "Venue address (optional)",
+      "mapUrl": "Map link (optional)",
+      "mapUrlHint": "Paste a link from Google Maps. It must start with https://",
+      "rsvpDeadline": "Last day to reply (optional)",
+      "rsvpDeadlineHint": "On or before the event date.",
+      "language": "Invitation language",
+      "languageHint": "Used for the wording on cards and messages for this event.",
+      "create": "Create event",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "saveError": "We couldn't save the event. Check your connection and try again."
+    },
+    "notFound": {
+      "title": "Event not found",
+      "body": "This event doesn't exist or isn't yours.",
+      "back": "Back to my events"
+    },
+    "deleteDialog": {
+      "title": "Delete this event?",
+      "body": "\"{{title}}\" will be deleted permanently. This can't be undone.",
+      "confirm": "Delete event",
+      "cancel": "Cancel",
+      "error": "We couldn't delete the event. Please try again."
+    },
+    "errors": {
+      "mapUrlHttps": "Enter a link that starts with https://, for example from Google Maps.",
+      "deadlineAfterEvent": "The last day to reply can't be after the event."
+    }
+  },
+  "dates": {
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    },
+    "date": "{{day}} {{month}} {{year}}",
+    "time": "{{hour}}:{{minute}} {{period}}",
+    "am": "am",
+    "pm": "pm"
   },
   "notFound": {
     "title": "Page not found",
