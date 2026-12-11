@@ -265,6 +265,26 @@ export class SupabaseApi {
       params: filters,
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // Test data shortcuts (Arrange steps), done AS the user, like the app would.
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Create an event owned by a user (fast setup, no screen clicking).
+   * In: the user's access token and the event's columns (see fixtures/data/events.ts).
+   * Out: the saved row, including its new id. Cleanup: deleting the user deletes their events.
+   */
+  async createEvent(
+    as: string,
+    row: Record<string, unknown>,
+  ): Promise<{ id: string; owner_id: string; title: string }> {
+    const response = await this.insert('events', as, row);
+    await expectOk(response, 'create test event');
+    const [saved] = (await response.json()) as { id: string; owner_id: string; title: string }[];
+    if (!saved) throw new Error('Could not create test event: the database returned no row');
+    return saved;
+  }
 }
 
 // Helper: stop with a clear message if a setup/cleanup call failed.

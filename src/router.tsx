@@ -4,7 +4,8 @@
 //   - Visitors only (logged-in users are sent to /dashboard): welcome, sign up, log in.
 //   - Anyone: check-email, forgot-password, the email-link landing page, reset-password,
 //             and "page not found".
-//   - Logged-in users only (others are sent to /login): the dashboard.
+//   - Logged-in users only (others are sent to /login): the dashboard ("My events"),
+//     create an event, edit an event.
 
 import { createBrowserRouter } from 'react-router';
 import { Layout } from './components/Layout';
@@ -17,6 +18,8 @@ import { ForgotPasswordPage } from './features/accounts/ForgotPasswordPage';
 import { AuthConfirmPage } from './features/accounts/AuthConfirmPage';
 import { ResetPasswordPage } from './features/accounts/ResetPasswordPage';
 import { DashboardPage } from './features/events/DashboardPage';
+import { CreateEventPage } from './features/events/CreateEventPage';
+import { EditEventPage } from './features/events/EditEventPage';
 import { NotFoundPage } from './NotFoundPage';
 
 export const router = createBrowserRouter([
@@ -42,7 +45,11 @@ export const router = createBrowserRouter([
       // Logged-in users only.
       {
         element: <RequireAuth />,
-        children: [{ path: '/dashboard', element: <DashboardPage /> }],
+        children: [
+          { path: '/dashboard', element: <DashboardPage /> },
+          { path: '/events/new', element: <CreateEventPage /> },
+          { path: '/events/:eventId/edit', element: <EditEventPage /> },
+        ],
       },
 
       // Any other address.

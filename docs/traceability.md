@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements-to-tests traceability |
-| Version | 0.3 |
+| Version | 0.4 |
 | Date | 2026-12-10 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
@@ -63,15 +63,15 @@ Update when statuses change.
 | Feature | Total rows | Not covered | Planned | Pass | Fail | Blocked |
 | --- | --- | --- | --- | --- | --- | --- |
 | F1 Accounts | 15 | 8 | 6 | 0 | 0 | 1 |
-| F2 Events | 9 | 9 | 0 | 0 | 0 | 0 |
+| F2 Events | 9 | 3 | 6 | 0 | 0 | 0 |
 | F3 Guests | 24 | 24 | 0 | 0 | 0 | 0 |
 | F4 Import | 27 | 27 | 0 | 0 | 0 | 0 |
 | F5 Cards | 24 | 24 | 0 | 0 | 0 | 0 |
 | F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
 | F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
 | F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
-| Non-functional | 15 | 9 | 6 | 0 | 0 | 0 |
-| **Total** | **156** | **143** | **12** | **0** | **0** | **1** |
+| Non-functional | 15 | 8 | 7 | 0 | 0 | 0 |
+| **Total** | **156** | **136** | **19** | **0** | **0** | **1** |
 
 ---
 
@@ -101,15 +101,15 @@ Update when statuses change.
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-05-AC1 | Create event with all fields | Must | | | Not covered | |
-| FR-05-AC2 | Required fields validated | Must | | | Not covered | |
-| FR-05-AC3 | Map link must be https | Must | | | Not covered | |
-| FR-05-AC4 | Sinhala/Tamil title and venue saved and shown | Must | | | Not covered | |
-| FR-06-AC1 | Edits shown in app and RSVP pages | Must | | | Not covered | |
-| FR-06-AC2 | Warning when date/time changed after cards sent | Must | | | Not covered | |
-| FR-07-AC1 | Delete confirmation shows guest/RSVP counts | Must | | | Not covered | |
-| FR-07-AC2 | Event data deleted; guests kept without tag | Must | | | Not covered | |
-| FR-07-AC3 | Deleted event's RSVP links show "no longer valid" | Must | | | Not covered | |
+| FR-05-AC1 | Create event with all fields | Must | TC-EVENT-001, TC-EVENT-006, TC-EVENT-008 | `src/lib/validation/events.test.ts`, `tests/api/events.spec.ts`, `tests/e2e/events.spec.ts` | Planned | #3: automated tests pass; manual not run (TC-EVENT-008 blocked until preview + invite-test). Also checked: RSVP deadline not after the event; text length limits |
+| FR-05-AC2 | Required fields validated | Must | TC-EVENT-002 | `src/lib/validation/events.test.ts`, `tests/api/events.spec.ts`, `tests/e2e/events.spec.ts` | Planned | #3: form and database both refuse missing type, title, date, venue name |
+| FR-05-AC3 | Map link must be https | Must | TC-EVENT-001, TC-EVENT-002 | `src/lib/validation/events.test.ts`, `tests/api/events.spec.ts`, `tests/e2e/events.spec.ts` | Planned | #3: form and database refuse http, javascript:, links hiding the real site with @, spaces |
+| FR-05-AC4 | Sinhala/Tamil title and venue saved and shown | Must | TC-EVENT-003 | `src/lib/validation/events.test.ts`, `tests/api/events.spec.ts`, `tests/e2e/events.spec.ts` | Planned | #3: stored and shown character for character; drawing quality checked manually |
+| FR-06-AC1 | Edits shown in app and RSVP pages | Must | TC-EVENT-004, TC-EVENT-006, TC-EVENT-008 | `src/lib/validation/events.test.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#3): edits shown in the app. RSVP pages part waits for F7 |
+| FR-06-AC2 | Warning when date/time changed after cards sent | Must | | | Not covered | Waits for F3/F6 (needs invitations and sent cards) |
+| FR-07-AC1 | Delete confirmation shows guest/RSVP counts | Must | TC-EVENT-005, TC-EVENT-006, TC-EVENT-008 | `tests/e2e/events.spec.ts`, `tests/e2e/events-a11y.spec.ts` | Planned | Partial (#3): confirmation dialog (Cancel, Escape, confirm). Guest/RSVP counts added when those tables exist (F3/F7) |
+| FR-07-AC2 | Event data deleted; guests kept without tag | Must | | | Not covered | Waits for F3/F7. #3 deletes the event row; later tables will use `on delete cascade` to it |
+| FR-07-AC3 | Deleted event's RSVP links show "no longer valid" | Must | | | Not covered | Waits for F7 (RSVP pages) |
 
 ### F3 Guests
 
@@ -264,18 +264,18 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-01 | Data isolation: RLS, A vs B for every table | Must | | `tests/access/profiles.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table |
+| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 blocked until invite-test |
 | NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | | Not covered | gitleaks, bundle scan |
 | NFR-03 | Random tokens ≥ 128 bits; WhatsApp only via wa.me / share | Must | | | Not covered | |
 | NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | | | Not covered | |
 | NFR-05 | Rate limits and CAPTCHA on public pages | Must | TC-ACCOUNT-008, TC-ACCOUNT-009, TC-ACCOUNT-011, TC-ACCOUNT-012 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts` | Planned | Partial (#2): CAPTCHA token required on login, sign-up and reset. Fake-token rejection and rate limits need invite-test (Cloudflare's test secret accepts any token). RSVP and add-guests pages come later |
 | NFR-06 | Upload types, sizes, private buckets | Must | | | Not covered | |
-| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | | Not covered | ZAP nightly |
+| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | `tests/e2e/events.spec.ts` | Planned | Partial (#3): HTML in event titles shown as text, never run. Headers, HTTPS and ZAP come with previews (#1 Part 1b) |
 | NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
 | NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
-| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010 | `src/locales/locales.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts` | Planned | Partial (#1, #2): language switch, detection, memory, key completeness; account screens and emails in si/ta/en. Automated tests pass; manual not run. Dates and native-speaker review still to come |
-| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010 | | Planned | Partial (#2): account screens at 360 px (manual). PWA and offline message still to come |
-| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts` | Planned | Partial (#1, #2): axe on home and all account screens in si/ta/en passes, including form errors; manual not run |
+| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010, TC-EVENT-002, TC-EVENT-003 | `src/locales/locales.test.ts`, `src/lib/dates.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): language switch, detection, memory, key completeness; account and event screens and emails in si/ta/en; event dates and times in the NFR-10 formats (month names from the translation files, Sri Lanka wall-clock time, never converted). Automated tests pass; manual not run. Native-speaker review still to come |
+| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010, TC-EVENT-007, TC-EVENT-008 | | Planned | Partial (#2, #3): account and event screens at 360 px (manual). PWA and offline message still to come |
+| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; manual not run |
 | NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
 | NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). SonarQube and later gates still to come |
@@ -287,3 +287,4 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | 0.1 | 2026-12-08 | First draft: all v1 acceptance criteria listed, no tests yet. |
 | 0.2 | 2026-12-08 | Issue #1 Part 1a: first tests linked to NFR-10, NFR-12, NFR-15 (partial coverage). |
 | 0.3 | 2026-12-10 | Issue #2 (F1a, email accounts): tests linked to FR-02-AC1 to AC4, FR-03-AC1/AC2, NFR-01, NFR-05, NFR-11 (partial); FR-02-AC5 blocked until invite-test. Manual cases TC-ACCOUNT-001 to 012. |
+| 0.4 | 2026-12-10 | Issue #3 (F2 Events): tests linked to FR-05-AC1 to AC4, FR-06-AC1 and FR-07-AC1 (partial), NFR-01, NFR-07, NFR-10, NFR-11, NFR-12. FR-06-AC2, FR-07-AC2 and FR-07-AC3 wait for F3/F6/F7. Manual cases TC-EVENT-001 to 009 (008 and 009 blocked until invite-test). |

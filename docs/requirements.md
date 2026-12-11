@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.2 |
-| Date | 2026-12-08 |
+| Version | 0.3 |
+| Date | 2026-12-10 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
 
@@ -498,7 +498,7 @@ Measured on a mid-range Android phone (e.g. Samsung Galaxy A15 class) over a 4G 
 
 ## 8. Assumptions and open questions (please review)
 
-These are defaults chosen where the feature list left a decision open. **All accepted by the owner on 2026-12-08.**
+These are defaults chosen where the feature list left a decision open. **Q1 to Q10 accepted by the owner on 2026-12-08; Q11 to Q13 on 2026-12-10 (issue #3).**
 
 | # | Question | Proposed default |
 | --- | --- | --- |
@@ -512,6 +512,9 @@ These are defaults chosen where the feature list left a decision open. **All acc
 | Q8 | Email provider for automatic email? | **Resend** (see [architecture.md](architecture.md) section 6.2). Needs a verified sending domain. |
 | Q9 | Do guests reply per event if invited to both wedding and homecoming? | Yes: one RSVP page, separate yes/no and counts per event (FR-30 AC1). |
 | Q10 | "Opened" status for email? | Counted only when the RSVP link is opened, with no tracking pixels (FR-28 AC2), for privacy. |
+| Q11 | Which extra fields does the event form have (FR-05)? | Also **couple's names** (optional; used on RSVP pages and link previews, FR-29 AC5) and **invitation language** (si / ta / en, FR-21 AC3; starts as the app's current language). Start time and venue address are optional. |
+| Q12 | Can the RSVP deadline be after the event? | No: it must be on or before the event date. Event dates in the past are allowed (no rule forbids them). |
+| Q13 | Text limits for events? | Title 120, couple's names 120, venue name 150, venue address 300, map link 500 characters (enforced by the form and the database). |
 
 ## 9. Change log
 
@@ -519,3 +522,4 @@ These are defaults chosen where the feature list left a decision open. **All acc
 | --- | --- | --- |
 | 0.1 | 2026-12-08 | First draft for owner review. |
 | 0.2 | 2026-12-08 | Owner accepted all defaults in section 8; Q8 resolved (Resend). FR-29 AC5 kept as written. |
+| 0.3 | 2026-12-10 | Issue #3 (F2 Events): owner decisions Q11 to Q13 (extra event fields, RSVP deadline rule, text limits). No acceptance criteria changed. |

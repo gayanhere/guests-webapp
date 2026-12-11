@@ -2,11 +2,13 @@
 //
 // It wraps the app (see App.tsx). It:
 //   1. checks at start-up whether a login is saved in this browser,
-//   2. listens for changes (log in, log out, token renewed) and updates everyone.
+//   2. listens for changes (log in, log out, token renewed) and updates everyone,
+//   3. on log out, empties the data cache so nothing of this user stays in memory.
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
+import { queryClient } from '../query-client';
 import { AuthContext, type AuthState } from './auth-context';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -23,7 +25,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     // Step 2: from now on, update whenever the login changes.
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // Privacy: when the user logs out (here or in another tab), forget all their loaded data
+      // (events and, later, guests), so the next person on this browser can't see any of it.
+      if (event === 'SIGNED_OUT') queryClient.clear();
       setSession(newSession);
       setLoading(false);
     });
