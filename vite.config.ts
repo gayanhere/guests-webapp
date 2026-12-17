@@ -4,14 +4,40 @@
 //         "npm run build"   → packs the app into small files in dist/ for the web.
 // Vitest: "npm run test:unit" → runs the unit tests (files ending in .test.ts / .test.tsx).
 
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { localPreviewHeaders } from './config/security-headers.ts';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // "npm run preview" (the built app on your laptop, used by ALL Playwright tests) sends the
+  // same security headers as Cloudflare (public/_headers), plus the local Supabase address.
+  // Not for "npm run dev": its instant-reload tools need things the strict policy forbids.
+  preview: {
+    headers: localPreviewHeaders(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL),
+  },
+
   plugins: [
     // Plugin 1: lets Vite understand React's .tsx files.
     react(),
+
+    // Plugin 1b (our own, a few lines): writes dist/version.json = { "commit": "<git commit id>" }.
+    // Why: the "Preview checks" CI job opens the pull request's preview address and must know
+    // it is looking at THIS commit, not an older build (scripts/wait-for-preview.ts).
+    // Cloudflare Pages tells the build its commit id in CF_PAGES_COMMIT_SHA; elsewhere
+    // (laptop, GitHub CI) the file just says "local". The commit id is not secret: the
+    // repository is public.
+    {
+      name: 'version-file',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: JSON.stringify({ commit: process.env.CF_PAGES_COMMIT_SHA ?? 'local' }),
+        });
+      },
+    },
 
     // Plugin 2: makes the app a PWA (Progressive Web App), so phones can
     // "install" it to the home screen and it opens like a normal app.
@@ -59,4 +85,4 @@ export default defineConfig({
     // Run in plain Node.js (no browser needed for these small tests).
     environment: 'node',
   },
-});
+}));

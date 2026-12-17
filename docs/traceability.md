@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements-to-tests traceability |
-| Version | 0.4 |
-| Date | 2026-12-10 |
+| Version | 0.5 |
+| Date | 2026-12-16 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -70,8 +70,8 @@ Update when statuses change.
 | F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
 | F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
 | F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
-| Non-functional | 15 | 8 | 7 | 0 | 0 | 0 |
-| **Total** | **156** | **136** | **19** | **0** | **0** | **1** |
+| Non-functional | 15 | 7 | 8 | 0 | 0 | 0 |
+| **Total** | **156** | **135** | **20** | **0** | **0** | **1** |
 
 ---
 
@@ -264,13 +264,13 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 blocked until invite-test |
-| NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | | Not covered | gitleaks, bundle scan |
+| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts`, `tests/preview/public-api.spec.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 blocked until invite-test |
+| NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | `tests/fixtures/supabase-api.test.ts`, `.github/workflows/ci.yml` | Planned | Partial (#1 Part 1b): the tests' admin key never goes through Playwright, so it can't appear in failure traces or CI reports; preview checks run with no admin key at all. gitleaks and the bundle scan run in CI (gates 2 and 6) |
 | NFR-03 | Random tokens ≥ 128 bits; WhatsApp only via wa.me / share | Must | | | Not covered | |
 | NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | | | Not covered | |
-| NFR-05 | Rate limits and CAPTCHA on public pages | Must | TC-ACCOUNT-008, TC-ACCOUNT-009, TC-ACCOUNT-011, TC-ACCOUNT-012 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts` | Planned | Partial (#2): CAPTCHA token required on login, sign-up and reset. Fake-token rejection and rate limits need invite-test (Cloudflare's test secret accepts any token). RSVP and add-guests pages come later |
+| NFR-05 | Rate limits and CAPTCHA on public pages | Must | TC-ACCOUNT-008, TC-ACCOUNT-009, TC-ACCOUNT-011, TC-ACCOUNT-012 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts`, `tests/preview/public-api.spec.ts`, `tests/preview/public-pages.spec.ts` | Planned | Partial (#2, #1 Part 1b): CAPTCHA token required on login, sign-up and reset. On invite-test (preview checks): a missing or fake token is refused on all three, proving the real secret is set; the real CAPTCHA box appears on the three pages in si/ta/en. Rate limits still manual (TC-ACCOUNT-008). RSVP and add-guests pages come later |
 | NFR-06 | Upload types, sizes, private buckets | Must | | | Not covered | |
-| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | `tests/e2e/events.spec.ts` | Planned | Partial (#3): HTML in event titles shown as text, never run. Headers, HTTPS and ZAP come with previews (#1 Part 1b) |
+| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | `tests/e2e/events.spec.ts`, `tests/config/security-headers.test.ts`, `tests/preview/security-headers.spec.ts`, `tests/preview/public-pages.spec.ts`, `tests/fixtures/index.ts` | Planned | Partial (#3, #1 Part 1b): HTML in event titles shown as text, never run. Security headers (HSTS, CSP, no framing, nosniff, referrer, permissions) defined in `public/_headers`, locked in by a unit test, checked on the real preview; the local copy sends the same headers, and every browser test fails on a CSP violation. ZAP comes later |
 | NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
 | NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
 | NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010, TC-EVENT-002, TC-EVENT-003 | `src/locales/locales.test.ts`, `src/lib/dates.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): language switch, detection, memory, key completeness; account and event screens and emails in si/ta/en; event dates and times in the NFR-10 formats (month names from the translation files, Sri Lanka wall-clock time, never converted). Automated tests pass; manual not run. Native-speaker review still to come |
@@ -278,7 +278,7 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; manual not run |
 | NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
-| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). SonarQube and later gates still to come |
+| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `tests/config/preview-address.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs`, `scripts/wait-for-preview.ts` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). #1 Part 1b: gate 14 preview checks (CI waits for the pull request's Cloudflare preview of this commit, then runs `tests/preview/`). SonarQube and later gates still to come |
 
 ## 7. Change log
 
@@ -288,3 +288,4 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | 0.2 | 2026-12-08 | Issue #1 Part 1a: first tests linked to NFR-10, NFR-12, NFR-15 (partial coverage). |
 | 0.3 | 2026-12-10 | Issue #2 (F1a, email accounts): tests linked to FR-02-AC1 to AC4, FR-03-AC1/AC2, NFR-01, NFR-05, NFR-11 (partial); FR-02-AC5 blocked until invite-test. Manual cases TC-ACCOUNT-001 to 012. |
 | 0.4 | 2026-12-10 | Issue #3 (F2 Events): tests linked to FR-05-AC1 to AC4, FR-06-AC1 and FR-07-AC1 (partial), NFR-01, NFR-07, NFR-10, NFR-11, NFR-12. FR-06-AC2, FR-07-AC2 and FR-07-AC3 wait for F3/F6/F7. Manual cases TC-EVENT-001 to 009 (008 and 009 blocked until invite-test). |
+| 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): tests linked to NFR-01, NFR-05, NFR-07 (preview checks against Cloudflare + invite-test; security headers), NFR-02 (admin key kept out of Playwright, now Planned) and NFR-15 (preview address, CI job). TC-ACCOUNT-012 partly automated. |

@@ -64,9 +64,15 @@ export function uniquePassword(): string {
 export class SupabaseApi {
   private readonly url = requiredEnv('SUPABASE_URL');
   private readonly publishableKey = requiredEnv('SUPABASE_PUBLISHABLE_KEY');
-  private readonly secretKey = requiredEnv('SUPABASE_SECRET_KEY');
 
   constructor(private readonly request: APIRequestContext) {}
+
+  // The admin key is read only when an admin call is actually made, not when the helper is
+  // created. Why: the preview checks (tests/preview/) use only PUBLIC calls and run WITHOUT any
+  // admin key, by design (no invite-test admin key exists in CI).
+  private get secretKey(): string {
+    return requiredEnv('SUPABASE_SECRET_KEY');
+  }
 
   // ---------------------------------------------------------------------------
   // Admin actions (use the SECRET key). Only for setting up and cleaning up tests.
@@ -93,12 +99,13 @@ export class SupabaseApi {
     }
 
     // Step 2: send it. The secret key goes in both places Supabase checks ("I am the admin").
+    const secretKey = this.secretKey;
     try {
       return await fetch(address, {
         method,
         headers: {
-          apikey: this.secretKey,
-          Authorization: `Bearer ${this.secretKey}`,
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
           ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -113,7 +120,7 @@ export class SupabaseApi {
         error instanceof Error && error.cause instanceof Error
           ? error.cause.message
           : 'network error';
-      const reason = rawReason.replaceAll(this.secretKey, '[hidden]');
+      const reason = rawReason.replaceAll(secretKey, '[hidden]');
       // The original error is deliberately NOT attached as "cause": error reports print the
       // cause in full, which would bring back the un-blanked text. The lint rule that asks for
       // it is switched off for this one line only.

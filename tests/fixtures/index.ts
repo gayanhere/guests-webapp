@@ -13,6 +13,8 @@
 //   Cleanup list : emailsToCleanUp: push any email you sign up through the SCREEN,
 //                  and that account is deleted after the test
 //   Accessibility: findSeriousA11yIssues()
+//   Automatic    : every test that uses the browser page FAILS if the browser blocked
+//                  something because of our security policy (see "page" below, NFR-07)
 //
 // Test files import { test, expect } from this file, NOT from '@playwright/test'.
 
@@ -69,6 +71,23 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  // ---- The browser page, with a security-policy watch (NFR-07) ----
+  // The app is served with a strict Content-Security-Policy (public/_headers). When the
+  // browser blocks something because of it, it writes "...Content Security Policy..." to the
+  // console, and the blocked feature may break quietly. We collect those messages during the
+  // test and fail the test if there were any, so a policy that's too strict (or code that
+  // breaks the rules) is caught in every browser test, on every pull request.
+  page: async ({ page }, use) => {
+    // Before: start listening to the browser console.
+    const violations: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) violations.push(message.text());
+    });
+    await use(page);
+    // After: there must have been no violations.
+    expect(violations, 'The browser blocked something because of the security policy').toEqual([]);
+  },
+
   // ---- Page Objects: created before the test, nothing to clean up ----
   homePage: async ({ page }, use) => {
     await use(new HomePage(page));

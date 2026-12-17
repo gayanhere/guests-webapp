@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.2 |
-| Date | 2026-12-08 |
+| Version | 0.3 |
+| Date | 2026-12-16 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -115,7 +115,7 @@ Rule: if a manual test finds a bug that could be caught automatically, an automa
 | --- | --- | --- | --- | --- |
 | **Local** | `vite dev` on laptop | Local Supabase stack (Supabase CLI + Docker), local Edge Functions, local email catcher | Developer runs; unit/API/access/E2E before commit | Created and deleted per test |
 | **CI (pull request)** | Built app served in the CI runner | **Fresh** local Supabase stack started in GitHub Actions, migrations applied from scratch | Full automated suite on every pull request. Starting from empty also proves the migrations work. | Created and deleted per test |
-| **Preview** | Cloudflare Pages preview URL for the pull request | `invite-test` Supabase project | Smoke E2E in CI, Lighthouse CI, manual and real-device testing, nightly full suite and ZAP scan | Test users and synthetic data only |
+| **Preview** | Cloudflare Pages preview URL for the pull request | `invite-test` Supabase project | Logged-out preview checks in CI (`tests/preview/`, gate 14), Lighthouse CI, manual and real-device testing, nightly ZAP scan. **No automated logins:** `invite-test` has the real CAPTCHA, which stops scripts by design, so logged-in journeys run on the CI copy (local stack) and by hand on previews | Test users and synthetic data only |
 | **Production** | Main domain | `invite-live` | **No automated tests.** After a release: manual read-only checks (pages load, version number, security headers). No test data created. | Real couples' data |
 
 **Guard against touching live:** the Playwright config and test fixtures check the Supabase URL before any test runs. If it isn't the local stack or the `invite-test` project, the run stops immediately with an error. CI never has `invite-live` credentials.
@@ -125,8 +125,8 @@ Rule: if a manual test finds a bug that could be caught automatically, an automa
 | Service | Local / CI | `invite-test` |
 | --- | --- | --- |
 | Google login | Not used in automation (email login used instead); Google sign-in checked manually on preview | Separate Google OAuth app for test |
-| Turnstile CAPTCHA | Official Cloudflare test keys (always pass / always fail) | Test site key |
-| Resend email | Stub HTTP server that records requests | Resend test recipient addresses (e.g. `delivered@resend.dev`, `bounced@resend.dev`) |
+| Turnstile CAPTCHA | Official Cloudflare test keys (always pass / always fail) | **Real** keys (widget `guests-webapp (invite-test)`); preview checks prove a fake token is refused |
+| Resend email | Stub HTTP server that records requests | Login emails: Resend's free test sender as Supabase's SMTP (delivers only to the owner's address). Invitation emails (F6): Resend test recipient addresses (e.g. `delivered@resend.dev`, `bounced@resend.dev`) |
 
 ## 7. Test data
 
@@ -166,7 +166,7 @@ test('FR-12-AC1 warns about duplicate when phone formats differ @regression', as
 
 | Tag | Meaning | When it runs |
 | --- | --- | --- |
-| `@smoke` | Critical paths, fast (< 5 min) | Against every preview deployment |
+| `@smoke` | Critical paths, fast (< 5 min) | Every pull request (CI copy). Previews get the logged-out checks in `tests/preview/` instead (gate 14) |
 | `@regression` | Full functional suite | Every pull request |
 | `@security` | Access, token, rate-limit, upload, header tests | Every pull request |
 | `@a11y` | axe and keyboard checks | Every pull request |
@@ -253,7 +253,7 @@ Every pull request to `main` must pass **all** gates. `main` is protected: no di
 | 11 | Visual tests | Playwright `tests/visual/` | No unapproved differences |
 | 12 | Dependency audit | `npm audit --audit-level=high` + Dependabot alerts | No new High/Critical vulnerabilities |
 | 13 | Code quality | SonarQube Cloud quality gate | No new bugs or vulnerabilities; security hotspots reviewed; coverage on new code ≥ 80%; duplication on new code ≤ 3% |
-| 14 | Preview smoke | Playwright `@smoke` against Cloudflare preview + `invite-test` | All pass |
+| 14 | Preview checks | Playwright `tests/preview/` (project `Preview`) against the pull request's Cloudflare preview + `invite-test`, after CI has seen that the preview serves this commit (`version.json`). Logged out only, no admin key: real security headers, public pages with the real CAPTCHA in si/ta/en, CAPTCHA enforced (missing or fake token refused), visitors can't read tables | All pass. Required for merging after 3 green runs |
 | 15 | Performance budget | Lighthouse CI on preview (mobile) | RSVP page LCP ≤ 2.5 s, page weight ≤ 300 KB (excl. card), Performance score ≥ 90, Accessibility score ≥ 95 |
 | 16 | Traceability check | Script | Every test title with a requirement ID matches an ID in `requirements.md`; new `tests/manual/*.md` cases are listed in `traceability.md` |
 
@@ -286,3 +286,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | --- | --- | --- |
 | 0.1 | 2026-12-08 | First draft for owner review. |
 | 0.2 | 2026-12-08 | Owner approved test-only tools added to the stack: gitleaks, Lighthouse CI, OWASP ZAP, k6, Vitest, Deno test. Added warning that test phone numbers may be real. |
+| 0.3 | 2026-12-16 | Issue #1 Part 1b (owner decision): `invite-test` uses the real CAPTCHA, so automated tests can't log in there. Gate 14 becomes logged-out **preview checks** (`tests/preview/`) with no admin key in CI; logged-in journeys stay on the CI copy and are checked by hand on previews. Preview environment, Turnstile and Resend rows updated. Every browser test now also fails on a security-policy (CSP) violation, because the local copy sends the same headers as Cloudflare. |

@@ -165,3 +165,22 @@ describe('Admin key stays out of Playwright (traces, call logs, CI reports)', ()
     await expect(failure).rejects.not.toThrow(FAKE_SECRET_KEY);
   });
 });
+
+describe('Without an admin key (preview checks run like this, by design)', () => {
+  test('NFR-02 public calls work, and admin calls stop with a clear message', async () => {
+    // Arrange: no admin key at all, like the "Preview checks" CI job.
+    vi.stubEnv('SUPABASE_SECRET_KEY', '');
+    const { request, calls } = makeRecordingRequest();
+
+    // Act 1: creating the helper and making a PUBLIC call both work.
+    const api = new SupabaseApi(request);
+    await api.tryRequestPasswordReset('a@example.test', null);
+
+    // Assert 1: the public call went out (through Playwright, as public calls should).
+    expect(calls.map((call) => call.url)).toEqual([`${FAKE_URL}/auth/v1/recover`]);
+
+    // Act 2 + Assert 2: an ADMIN call refuses to start, naming the missing setting.
+    await expect(api.deleteUser('user-1')).rejects.toThrow('SUPABASE_SECRET_KEY is not set');
+    expect(fakeFetch).not.toHaveBeenCalled();
+  });
+});

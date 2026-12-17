@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Architecture description |
-| Version | 0.4 |
-| Date | 2026-12-10 |
+| Version | 0.5 |
+| Date | 2026-12-16 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md) |
 
@@ -462,9 +462,12 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 | Environment | Frontend | Supabase project | Used for |
 | --- | --- | --- | --- |
 | **Local** | `vite dev` on the laptop | Local Supabase (CLI + Docker), with **Mailpit** as a fake inbox (no real email is sent) and Cloudflare's public Turnstile **test keys** (always pass). CI starts the same throw-away stack for every run | Development, fast test runs, CI access/API/E2E tests |
-| **Preview** | Cloudflare Pages preview URL per pull request | `invite-test` | Testing a pull request on real phones; CI E2E tests |
+| **Preview** | Cloudflare Pages preview URL per pull request | `invite-test` | Testing a pull request on real phones; CI preview checks (logged out only: the real CAPTCHA stops automated logins; `tests/preview/`) |
 | **Production** | Cloudflare Pages main domain | `invite-live` | Real couples |
 
+- **Regions:** `invite-live` is in **Singapore** (requirements Q6). `invite-test` was created in **Seoul** (`ap-northeast-2`) and the owner chose to keep it (2026-12-16): a test project holds only synthetic data, and moving it means deleting and recreating it. Consequence: requests from Sri Lanka to `invite-test` take longer than to `invite-live`, so speed measured on previews (Lighthouse, NFR-08) is a little **pessimistic**. Final performance sign-off is done on the reference phone against a Singapore project.
+- **Cloudflare Pages project `guests-webapp`** (created 2026-12-16): every pull request branch gets a preview address `<branch-or-id>.guests-webapp.pages.dev` (using `invite-test`). `guests-webapp.pages.dev` itself is the future **production** address: its automatic deployments stay **off** until go-live. The one deployment made when the project was created sits there meanwhile and uses `invite-test` (synthetic data only). The "never touch live" guard already refuses this address for tests.
+- **Login emails on the cloud projects** (sign-up confirmation, password reset) go through **custom SMTP**, because Supabase's built-in sender only allows its default emails: those are English-only and their links lead to a code our `/auth/confirm` page doesn't accept. `invite-test` uses **Resend's free test sender** (`onboarding@resend.dev`, no own domain), which delivers only to the owner's own address: enough for manual tests. `invite-live` will use the own sending domain set up for F6. Settings checklist: TC-ACCOUNT-011.
 - **Tests never touch `invite-live`.** CI only has `invite-test` credentials. The test setup refuses to run if the Supabase URL isn't the test project.
 - Database changes are **migration files** in `supabase/migrations/`, applied to `invite-test` first, then to `invite-live` after approval.
 
@@ -474,7 +477,7 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 | --- | --- | --- |
 | Supabase URL and **publishable (anon) key** | Cloudflare Pages environment variables; local `.env` (git-ignored) | Yes, by design. It's public and only allows what RLS allows. |
 | Supabase **secret (service_role) key** | Supabase Edge Function secrets only (provided automatically) | **Never** |
-| Resend API key | Supabase Edge Function secrets | **Never** |
+| Resend API key | Supabase Edge Function secrets; a separate **sending-only** key as the SMTP password in Supabase Auth settings (login emails, see section 7) | **Never** |
 | Turnstile site key | Cloudflare Pages env variable | Yes (public by design) |
 | Turnstile secret key | Supabase Edge Function secrets and Supabase Auth settings | **Never** |
 | Google OAuth client secret | Supabase Auth settings (dashboard) | **Never** |
@@ -520,6 +523,7 @@ guests_webapp/
 | A service-role bug in an Edge Function bypasses RLS | Data leak across couples | Functions query only by token; code review checklist; API tests for every function with wrong tokens and other users' ids. |
 | Link preview cached or logged with the token | One couple's event title shown for another link, or tokens in logs | `Cache-Control: private, no-store`; no URL logging in the Pages Function; API test checks headers. |
 | Free-tier limits (storage, function calls, emails) | Service stops during a busy week | Monitor usage; upgrade before launch; generated cards stored at web size. |
+| Cloudflare labels Pages "legacy" (new features go to Workers first; seen 2026-12-16) | Pages could lose features or be retired, forcing a move | Pages kept for v1 (approved stack, preview links work as planned). If Cloudflare announces an end date, move to Workers with static assets: config file, the guard's preview address pattern, and the link-preview function (AD-08) change. |
 
 ## 11. Change log
 
@@ -529,3 +533,4 @@ guests_webapp/
 | 0.2 | 2026-12-08 | Owner decisions: pdf.js approved (AD-03); keep FR-29 AC5, add link-preview Pages Function (AD-08, section 3.4); Resend and Turnstile approved; AD-02 accepted. |
 | 0.3 | 2026-12-10 | Issue #2: required Supabase Auth settings listed (incl. "Confirm phone" on to prevent sign-up revealing existing accounts); local environment uses Mailpit and Turnstile test keys; CI runs a throw-away local Supabase. Folder structure: added `src/components/` (shared building blocks) and noted that the router and "page not found" page sit in `src/`. |
 | 0.4 | 2026-12-10 | Issue #3 (F2 Events): `events` table built (limits, deadline rule, column-level grants; `retention_until` deferred to NFR-04 work). Logged-in screens use TanStack Query; its cache is emptied on log out so the next person on the same browser sees nothing of the previous user. Event dates and times are shown using month names and patterns from the translation files (browsers disagree on Sinhala month names), never converted between time zones. |
+| 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): `invite-test` stays in Seoul (owner decision); `invite-live` remains Singapore. Recorded in section 7 with its effect on performance measurements. Login emails on cloud projects go through custom SMTP (Resend's test sender on `invite-test`); section 8 lists the sending-only Resend key. Cloudflare Pages project `guests-webapp` created (previews per branch; production deployments off until go-live); risk added: Pages labelled "legacy". Security headers in `public/_headers` (NFR-07). Preview row: CI runs logged-out preview checks there. |

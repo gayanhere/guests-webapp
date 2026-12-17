@@ -15,6 +15,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - **Real phones:** the local Supabase only runs on the laptop, and email links point to `localhost`, so phone testing of accounts waits for the invite-test project and Cloudflare preview links (issue #1 Part 1b). Cases that need it are marked *Blocked* until then.
 - **CAPTCHA:** locally the CAPTCHA uses Cloudflare's **test keys**: the box shows "Testing only, always pass" and never asks a question. Real CAPTCHA behaviour can only be checked on invite-test with real keys.
 - **Test emails:** always use made-up `@example.test` addresses (they can never belong to a real person). Choose a new password for each run (10+ characters); never reuse a real password.
+- **Exception: emails on invite-test (preview links).** invite-test sends its emails through **Resend's free test sender** (`onboarding@resend.dev`), which delivers **only to the email address the owner signed up to Resend with**. On preview links, sign up with **that** address; `@example.test` addresses get no email there. One address = one account: to repeat a sign-up test, first delete that user in the Supabase dashboard (invite-test → **Authentication → Users**). (Decision 2026-12-16; an own sending domain comes with F6.)
 - Sinhala and Tamil wording is **draft** until native-speaker review (exit criterion X-09).
 
 ## Test cases
@@ -289,7 +290,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Steps**
 1. On each phone, open the preview link and go to **Create an account**.
 2. Wait 5 seconds, then look at the area above the button.
-3. Sign up with a new `@example.test` address.
+3. Sign up with the owner's Resend address (invite-test only delivers there; see Scope notes). If that account already exists, delete it first in invite-test → Authentication → Users.
 
 **Expected result**
 - After step 2: at most a small "Verifying… / Success" box. No puzzle, and the button becomes active by itself.
@@ -348,14 +349,21 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 4. Open **Authentication → Rate Limits**.
 5. Open **Authentication → URL Configuration**.
 6. Open **Authentication → Emails → Templates**.
+7. Open **Authentication → Multi-Factor**.
+8. Open **Authentication → Emails → SMTP Settings**.
+9. On a preview link, sign up (invite-test: with the owner's Resend address, see Scope notes), then open the email that arrives. Repeat with **Forgot your password?**.
 
 **Expected result**
-- After step 1: Confirm email **on**; minimum password length **8**; email OTP expiration **3600** seconds or less.
+- After step 1: Confirm email **on**; minimum password length **8**; email OTP length **6**; email OTP expiration **3600** seconds or less.
 - After step 2: Phone provider **off**, and **Confirm phone on** (needed so sign-up doesn't reveal existing accounts).
 - After step 3: CAPTCHA **on**, provider **Turnstile**, real secret key saved (never shown in any file or chat).
 - After step 4: sign-in/sign-up and token verification limits at the **defaults** (not the raised local values of 1000).
 - After step 5: Site URL and redirect URLs list only the app's own addresses, each ending in `/auth/confirm`.
-- After step 6: "Confirm signup" and "Reset password" use the texts from `supabase/templates/` (three languages).
+- After step 6: "Confirm signup" and "Reset password" use the texts from `supabase/templates/` (three languages) and the subjects from `supabase/config.jsonc`, character for character. (The dashboard **Preview** shows the template commands and all three languages as plain text: that's normal.)
+- After step 7: TOTP (app authenticator) **Disabled** (the app has no such feature).
+- After step 8: custom SMTP **on** (Supabase's built-in sender only allows its default emails, whose links our `/auth/confirm` page can't use). invite-test: host `smtp.resend.com`, port `465`, user `resend`, sender `onboarding@resend.dev`, password = a Resend "sending access" key (entered only here, never shown in any file or chat). invite-live: the own sending domain from F6.
+- After step 9: each email shows **only** the language chosen at sign-up, no `{{ }}` text and no note; the button opens the app's `/auth/confirm` page and works (account confirmed, or "choose a new password" page).
+- Quick check of steps 1-8 without clicking: `npx supabase config diff` (read-only) after `npx supabase link`. Differences that are **expected**: rate limits, email frequency, site/redirect URLs and CAPTCHA secret (local values are test-only), SMTP (local uses Mailpit), pooler and storage vector settings. Template **bodies** are not compared by the tool: step 9 covers them.
 
 **Actual result**
 -
@@ -371,7 +379,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 | Priority | High |
 | Type | Security |
 | Devices | Laptop |
-| Automated by | none locally: Cloudflare's test secret accepts any token by design (see `tests/api/auth.spec.ts`). Can be automated against invite-test later |
+| Automated by | `tests/preview/public-api.spec.ts` (partial, since #1 Part 1b: on every pull request, sign up, log in and reset with a missing or fake token are refused on invite-test). Kept manual for the look of the refusal on a real page. Locally impossible: Cloudflare's test secret accepts any token by design |
 
 **Preconditions**
 - invite-test exists with a **real** Turnstile secret. A confirmed test account on invite-test.

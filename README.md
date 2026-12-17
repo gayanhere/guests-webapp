@@ -64,6 +64,23 @@ The CAPTCHA uses Cloudflare's public **test keys** locally: the box says "Testin
 | `npx playwright test --ui` | Opens Playwright's visual test runner (good for watching tests step by step) |
 | `npm run icons` | Re-creates the app icons from the design in `scripts/generate-icons.mjs` |
 
+## Cloud test setup and preview links
+
+- **Every pull request gets its own test address** from Cloudflare Pages: `https://<branch>.guests-webapp.pages.dev` (e.g. branch `chore/1-cloud-setup` → `chore-1-cloud-setup.guests-webapp.pages.dev`). Open it on a phone to test. It uses the `invite-test` Supabase project (synthetic data only) and the **real** CAPTCHA.
+- `https://guests-webapp.pages.dev` (no branch in front) is the future **live** address. Its automatic updates stay off until go-live, and tests refuse to run against it.
+- **Emails on preview links** (sign-up confirmation, password reset) only reach the owner's own Resend address. See the scope notes in [tests/manual/accounts.md](tests/manual/accounts.md).
+- **Preview checks:** CI job "Preview checks" waits until the preview shows the pull request's newest commit (`/version.json`), then runs [tests/preview/](tests/preview/): security headers, public pages with the real CAPTCHA, CAPTCHA enforced, visitors can't read tables. No login (the real CAPTCHA stops scripts) and no admin key. To run them yourself against a preview (all values are public; the publishable key is in Supabase → invite-test → Project Settings → API Keys):
+
+```bash
+BASE_URL=https://<branch>.guests-webapp.pages.dev \
+SUPABASE_URL=https://<invite-test id>.supabase.co \
+SUPABASE_PUBLISHABLE_KEY=<publishable key> \
+INVITE_TEST_PROJECT_REF=<invite-test id> \
+npx playwright test --project=Preview
+```
+
+- **Security headers** for every page are in [public/_headers](public/_headers). `npm run preview` (used by all Playwright tests) sends the same headers, and every browser test fails if the browser blocks something because of them.
+
 ## Settings and secrets
 
 - The list of settings is in [.env.example](.env.example) (names only, no values).
@@ -84,12 +101,14 @@ Playwright refuses to start if the app or database address could be **live**. Te
 | `src/components/` | Shared building blocks: page frame, language switch, form field, CAPTCHA box |
 | `src/lib/` | Shared helpers: Supabase connection, login state, form rules, translations setup |
 | `src/locales/` | All on-screen text in `en.json`, `si.json`, `ta.json` |
-| `public/` | Files served as-is (icons) |
+| `public/` | Files served as-is (icons, `_headers` security headers) |
 | `tests/e2e/`, `tests/api/`, `tests/access/`, `tests/visual/` | Playwright tests |
+| `tests/preview/` | Preview checks: run only against a Cloudflare preview link (project `Preview`) |
 | `tests/pages/` | Page Objects |
 | `tests/fixtures/` | Shared test helpers and the safety guard |
-| `tests/config/` | Unit tests that lock in security settings (e.g. `supabase/config.jsonc`) |
+| `tests/config/` | Unit tests that lock in security settings (`supabase/config.jsonc`, `public/_headers`) and the preview address rule |
+| `config/` | Helpers for tool settings: reading the security headers, working out preview addresses |
 | `tests/manual/` | Manual test cases |
 | `supabase/` | Local Supabase settings (`config.jsonc`), database migrations, email templates |
-| `scripts/` | Helper scripts (local Supabase, database safety checks, icons) |
+| `scripts/` | Helper scripts (local Supabase, database safety checks, icons, waiting for a preview in CI) |
 | `.github/` | CI pipeline and Dependabot settings |
