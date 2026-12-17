@@ -79,24 +79,39 @@ export default defineConfig({
       testMatch: ['api/**/*.spec.ts', 'access/**/*.spec.ts'],
     },
 
+    // "Preview checks" (tests/preview/): only when BASE_URL points at a Cloudflare preview link.
+    // They check what can only be seen there (real security headers, real CAPTCHA, invite-test)
+    // and need NO login and NO admin key: invite-test has a real CAPTCHA, so automated logins
+    // can't work there (decision 2026-12-16). Logged-in journeys run on the local copy instead.
+    // Run: npx playwright test --project=Preview  (CI job "Preview checks" in ci.yml).
+    ...(process.env.BASE_URL
+      ? [
+          {
+            name: 'Preview',
+            testMatch: 'preview/**/*.spec.ts',
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
+          },
+        ]
+      : []),
+
     // The three device setups every pull request is tested on, for the screen (E2E) tests.
     // (Like running a TestNG suite on three Selenium Grid nodes.)
     {
       name: 'Desktop Chrome',
-      testIgnore: ['api/**', 'access/**'],
+      testIgnore: ['api/**', 'access/**', 'preview/**'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
     },
     {
       // Android phone emulation (Chrome engine).
       name: 'Pixel',
-      testIgnore: ['api/**', 'access/**'],
+      testIgnore: ['api/**', 'access/**', 'preview/**'],
       use: { ...devices['Pixel 7'] },
     },
     {
       // iPhone emulation (Safari's WebKit engine). Not a real iPhone: real devices are
       // still tested manually (test plan risk R-10).
       name: 'iPhone',
-      testIgnore: ['api/**', 'access/**'],
+      testIgnore: ['api/**', 'access/**', 'preview/**'],
       use: { ...devices['iPhone 13'] },
     },
   ],

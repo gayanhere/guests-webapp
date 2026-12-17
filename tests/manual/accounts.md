@@ -15,6 +15,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - **Real phones:** the local Supabase only runs on the laptop, and email links point to `localhost`, so phone testing of accounts waits for the invite-test project and Cloudflare preview links (issue #1 Part 1b). Cases that need it are marked *Blocked* until then.
 - **CAPTCHA:** locally the CAPTCHA uses Cloudflare's **test keys**: the box shows "Testing only, always pass" and never asks a question. Real CAPTCHA behaviour can only be checked on invite-test with real keys.
 - **Test emails:** always use made-up `@example.test` addresses (they can never belong to a real person). Choose a new password for each run (10+ characters); never reuse a real password.
+- **Exception: emails on invite-test (preview links).** invite-test sends its emails through **Resend's free test sender** (`onboarding@resend.dev`), which delivers **only to the email address the owner signed up to Resend with**. On preview links, sign up with **that** address; `@example.test` addresses get no email there. One address = one account: to repeat a sign-up test, first delete that user in the Supabase dashboard (invite-test → **Authentication → Users**). (Decision 2026-12-16; an own sending domain comes with F6.)
 - Sinhala and Tamil wording is **draft** until native-speaker review (exit criterion X-09).
 
 ## Test cases
@@ -270,7 +271,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Not run (invite-test available since #1 Part 1b) · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-009: CAPTCHA stays invisible for a normal user on real phones (cloud project)
 
@@ -289,16 +290,17 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Steps**
 1. On each phone, open the preview link and go to **Create an account**.
 2. Wait 5 seconds, then look at the area above the button.
-3. Sign up with a new `@example.test` address.
+3. Sign up with the owner's Resend address (invite-test only delivers there; see Scope notes). If that account already exists, delete it first in invite-test → Authentication → Users.
 
 **Expected result**
 - After step 2: at most a small "Verifying… / Success" box. No puzzle, and the button becomes active by itself.
 - After step 3: the "Check your email" page.
 
 **Actual result**
--
+- iPhone, Safari: no puzzle; the button became active by itself; sign-up reached "Check your email". As expected.
+- Android Tier 1 phones (Samsung, Redmi): not run yet; due in the system test cycle (all High cases on all Tier 1 devices, X-02).
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Pass (iPhone only) · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari · Owner
 
 ### TC-ACCOUNT-010: Email screens fit a 360 px phone screen in all three languages
 
@@ -348,19 +350,28 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 4. Open **Authentication → Rate Limits**.
 5. Open **Authentication → URL Configuration**.
 6. Open **Authentication → Emails → Templates**.
+7. Open **Authentication → Multi-Factor**.
+8. Open **Authentication → Emails → SMTP Settings**.
+9. On a preview link, sign up (invite-test: with the owner's Resend address, see Scope notes), then open the email that arrives. Repeat with **Forgot your password?**.
 
 **Expected result**
-- After step 1: Confirm email **on**; minimum password length **8**; email OTP expiration **3600** seconds or less.
+- After step 1: Confirm email **on**; minimum password length **8**; email OTP length **6**; email OTP expiration **3600** seconds or less.
 - After step 2: Phone provider **off**, and **Confirm phone on** (needed so sign-up doesn't reveal existing accounts).
 - After step 3: CAPTCHA **on**, provider **Turnstile**, real secret key saved (never shown in any file or chat).
 - After step 4: sign-in/sign-up and token verification limits at the **defaults** (not the raised local values of 1000).
 - After step 5: Site URL and redirect URLs list only the app's own addresses, each ending in `/auth/confirm`.
-- After step 6: "Confirm signup" and "Reset password" use the texts from `supabase/templates/` (three languages).
+- After step 6: "Confirm signup" and "Reset password" use the texts from `supabase/templates/` (three languages) and the subjects from `supabase/config.jsonc`, character for character. (The dashboard **Preview** shows the template commands and all three languages as plain text: that's normal.)
+- After step 7: TOTP (app authenticator) **Disabled** (the app has no such feature).
+- After step 8: custom SMTP **on** (Supabase's built-in sender only allows its default emails, whose links our `/auth/confirm` page can't use). invite-test: host `smtp.resend.com`, port `465`, user `resend`, sender `onboarding@resend.dev`, password = a Resend "sending access" key (entered only here, never shown in any file or chat). invite-live: the own sending domain from F6.
+- After step 9: each email shows **only** the language chosen at sign-up, no `{{ }}` text and no note; the button opens the app's `/auth/confirm` page and works (account confirmed, or "choose a new password" page).
+- Quick check of steps 1-8 without clicking: `npx supabase config diff` (read-only) after `npx supabase link`. Differences that are **expected**: rate limits, email frequency, site/redirect URLs and CAPTCHA secret (local values are test-only), SMTP (local uses Mailpit), pooler and storage vector settings. Template **bodies** are not compared by the tool: step 9 covers them.
 
 **Actual result**
--
+- invite-test, steps 1-8 (2026-12-16): set by the owner in the dashboard; `npx supabase config diff` showed only the expected differences listed above. As expected.
+- invite-test, step 9 (2026-12-17): the sign-up email arrived through Resend in the chosen language only, no `{{ }}` text; its button confirmed the account and log-in worked. The reset email likewise; its button opened the "choose a new password" page and the new password worked. As expected.
+- invite-live: not run yet (project not created; due before go-live).
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Pass (invite-test) · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari · Owner
 
 ### TC-ACCOUNT-012: A fake CAPTCHA token is refused (cloud project)
 
@@ -371,7 +382,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 | Priority | High |
 | Type | Security |
 | Devices | Laptop |
-| Automated by | none locally: Cloudflare's test secret accepts any token by design (see `tests/api/auth.spec.ts`). Can be automated against invite-test later |
+| Automated by | `tests/preview/public-api.spec.ts` (partial, since #1 Part 1b: on every pull request, sign up, log in and reset with a missing or fake token are refused on invite-test). Kept manual for the look of the refusal on a real page. Locally impossible: Cloudflare's test secret accepts any token by design |
 
 **Preconditions**
 - invite-test exists with a **real** Turnstile secret. A confirmed test account on invite-test.
@@ -386,11 +397,13 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - After step 2: the answer is an error with `captcha_failed`, and no access token.
 
 **Actual result**
--
+- Step 1: logged in normally on the preview link (iPhone, Safari). As expected.
+- Step 2: done by the automated preview check `tests/preview/public-api.spec.ts` (green on pull request #16): log in, sign up and reset with the fake token, and with no token, all answered 400 `captcha_failed`, no access token. As expected.
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari (step 1); CI (step 2) · Owner
 
 ## Execution log
 
 | Cycle | Date | Build / URL | Tester | Device(s) | Run | Pass | Fail | Blocked | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| #1 Part 1b (cloud setup) | 2026-12-17 | https://chore-1-cloud-setup.guests-webapp.pages.dev (PR #16) | Owner | iPhone, Safari | 3 | 3 | 0 | 0 | TC-ACCOUNT-009 (iPhone only; Android still to run), 011 (invite-test), 012. TC-ACCOUNT-008 now runnable (was Blocked). |

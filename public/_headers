@@ -1,0 +1,40 @@
+# _headers: security headers Cloudflare Pages sends with EVERY page and file of the app (NFR-07).
+#
+# Format (Cloudflare's): a line with an address pattern ("/*" = everything), then indented
+# "Name: value" lines. Lines starting with # are notes and are ignored. Each value stays on ONE line.
+#
+# The same file is also used by the local copy of the app ("npm run preview", which all
+# Playwright tests use), see config/security-headers.ts. So every test run proves these rules
+# don't break the app. tests/config/security-headers.test.ts checks the rules themselves.
+#
+# What each header does, in plain words:
+#   Strict-Transport-Security : "only ever open this site over HTTPS" (for a year, sub-sites too).
+#   Content-Security-Policy   : the list of places the page may load code, styles, pictures and
+#                               frames from, and talk to. Anything else is blocked by the browser,
+#                               so even sneaked-in <script> text can't run (second lock behind React).
+#       default-src 'self'                 → by default, only files from our own site
+#       script-src  + challenges.cloudflare.com → code: ours + the CAPTCHA (Turnstile) script
+#       style-src 'self'                   → styles: only our own CSS file (no inline styles)
+#       img-src 'self' data:               → pictures: ours + tiny built-in ones
+#       font-src 'self'                    → fonts: our bundled Noto fonts only
+#       connect-src + https://*.supabase.co → the page may only call our site and Supabase
+#       frame-src challenges.cloudflare.com → only the CAPTCHA box may be shown in a frame
+#       worker-src / manifest-src 'self'   → the PWA's background script and app card are ours
+#       object-src 'none'                  → no old plug-ins (Flash etc.)
+#       base-uri / form-action 'self'      → links and forms can't be redirected to other sites
+#       frame-ancestors 'none'             → no other site may show OUR pages inside a frame
+#                                            (stops "click-jacking" tricks)
+#   X-Frame-Options: DENY      : the same "no framing" rule, for older browsers.
+#   X-Content-Type-Options     : the browser must trust our file types, never guess them.
+#   Referrer-Policy            : other sites only learn our site's name, never the full address
+#                                (RSVP links carry secret tokens in the address).
+#   Permissions-Policy         : the app never uses the camera, microphone, location, payments
+#                                or USB, so the browser refuses them outright.
+
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

@@ -2,15 +2,19 @@
 #
 # What it is: every time a pull request is opened or updated (and every time something lands
 # on main), GitHub starts fresh Linux machines and runs these checks. A pull request can only
-# be merged when they all pass (once branch protection is turned on in Part 1b).
+# be merged when the required ones pass (the "Protect main" ruleset lists which).
 #
-# The three jobs run side by side to save time:
+# The jobs run side by side to save time:
 #   1. secret-scan : looks for accidentally committed passwords/keys (gate 2)
 #   2. quality     : lint, formatting, type-check, unit tests, build, bundle scan, audit (gates 3-6, 12)
 #   3. e2e         : a throw-away local Supabase, database safety checks (gate 7), then
 #                    Playwright API + access-control tests and E2E tests on Desktop Chrome,
 #                    Pixel and iPhone (gates 8-10)
-# More gates (SonarQube, Lighthouse...) are added in later features.
+#   4. preview     : pull requests only: waits for the Cloudflare preview link, then checks it
+#                    with invite-test (gate 14). See the job for details.
+#   5. sonar       : SonarQube Cloud scan: bugs, security weak spots, copy-paste, tested
+#                    share of new code (gate 13)
+# More gates (Lighthouse, ZAP...) are added in later features.
 # Full list: docs/test-strategy.md section 10.
 
 name: CI
@@ -150,3 +154,140 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+  # ------------------------------------------------------------------
+  # Job 4: preview checks (Cloudflare preview link + invite-test)
+  # ------------------------------------------------------------------
+  # Cloudflare Pages builds every pull request branch by itself (connected to GitHub) and puts
+  # it at https://<branch>.guests-webapp.pages.dev, using the invite-test database and the REAL
+  # CAPTCHA. This job waits for that build of THIS commit, then runs tests/preview/:
+  # real security headers, public pages with the real CAPTCHA in si/ta/en, CAPTCHA enforced
+  # with the real secret, visitors can't read tables. No login, no admin key (gate 14,
+  # docs/test-strategy.md; decision 2026-12-16).
+  #
+  # It needs only PUBLIC values, kept as GitHub repository VARIABLES (not secrets):
+  #   INVITE_TEST_SUPABASE_URL, INVITE_TEST_PUBLISHABLE_KEY, INVITE_TEST_PROJECT_REF
+  # Not required for merging yet: added to the "Protect main" ruleset after 3 green runs.
+  preview:
+    name: Preview checks (Cloudflare + invite-test)
+    # Only for pull requests (pushes to main have no preview: production builds are off).
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Least privilege: the three values are given ONLY to the steps that use them (the check
+    # below and "Run the preview checks"), not to the whole job. Package installs can run code
+    # from the packages, so those steps get nothing (SonarQube rule githubactions:S6505).
+    steps:
+      - name: Check the three repository variables are set
+        # A clear message instead of a confusing failure later.
+        env:
+          SUPABASE_URL: ${{ vars.INVITE_TEST_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.INVITE_TEST_PUBLISHABLE_KEY }}
+          INVITE_TEST_PROJECT_REF: ${{ vars.INVITE_TEST_PROJECT_REF }}
+        run: |
+          for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY INVITE_TEST_PROJECT_REF; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository variable for $name is missing (Settings → Secrets and variables → Actions → Variables)."
+              exit 1
+            fi
+          done
+
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install packages exactly as in package-lock.json
+        run: npm ci
+
+      - name: Wait until Cloudflare's preview shows this commit (up to 15 minutes)
+        id: preview
+        # Branch and commit come in as environment variables, never pasted into the command,
+        # so an unusual branch name can't be run as a shell command.
+        env:
+          BRANCH: ${{ github.head_ref }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/wait-for-preview.ts
+
+      - name: Download the test browser (Chromium)
+        # The Playwright program installed by "npm ci" (exact version from package-lock.json),
+        # run directly: "npx" could download a different version on the fly (rule S8543).
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run the preview checks
+        env:
+          BASE_URL: ${{ steps.preview.outputs.url }}
+          # Where the tests call invite-test directly. The safety guard in playwright.config.ts
+          # accepts this address only because INVITE_TEST_PROJECT_REF names it as the test project.
+          SUPABASE_URL: ${{ vars.INVITE_TEST_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.INVITE_TEST_PUBLISHABLE_KEY }}
+          INVITE_TEST_PROJECT_REF: ${{ vars.INVITE_TEST_PROJECT_REF }}
+        # "npm run" uses only what package-lock.json installed (see package.json "test:preview").
+        run: npm run test:preview
+
+      - name: Save the test report (kept 14 days; download it from the run's Summary page)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-preview
+          path: playwright-report/
+          retention-days: 14
+
+  # ------------------------------------------------------------------
+  # Job 5: SonarQube Cloud scan (code quality, gate 13)
+  # ------------------------------------------------------------------
+  # SonarQube Cloud reads the code like a strict reviewer (bugs, security weak spots,
+  # copy-paste, how much new code is tested) and posts its pass/fail on the pull request as
+  # its own check. Settings: sonar-project.properties. Pass rules: the "Sonar way" quality
+  # gate in SonarQube Cloud (docs/test-strategy.md gate 13).
+  #
+  # It runs on pull requests AND on main: the main result is the baseline that tells
+  # SonarQube which code is "new" in the next pull request.
+  #
+  # Needs the GitHub SECRET SONAR_TOKEN (Settings → Secrets and variables → Actions →
+  # Secrets; Dependabot's pull requests read the copy under "Dependabot" secrets). The token
+  # only lets this job upload scan results; it is never printed.
+  # Not required for merging yet: the owner adds SonarQube's check to the "Protect main"
+  # ruleset after 3 green runs.
+  sonar:
+    name: SonarQube Cloud scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the SONAR_TOKEN secret is set
+        # A clear message instead of a confusing failure later. Only checks that the secret
+        # is not empty; its value is never shown.
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Secret SONAR_TOKEN is missing (Settings → Secrets and variables → Actions → Secrets; for Dependabot pull requests also under Dependabot)."
+            exit 1
+          fi
+
+      - name: Get the code (full history, so SonarQube can tell new code from old)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install packages exactly as in package-lock.json
+        run: npm ci
+
+      - name: Unit tests with coverage report (writes coverage/lcov.info for SonarQube)
+        run: npm run test:coverage
+
+      - name: Scan with SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          # Lets the scanner upload results to our SonarQube Cloud project (secret, never printed).
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

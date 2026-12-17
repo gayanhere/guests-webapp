@@ -6,8 +6,15 @@
 //   - read/write tables AS that user, or as a visitor who is not logged in,
 //   - delete the user again after the test (cleanup).
 //
-// It uses Playwright's built-in `request` object (an HTTP client), so every call
-// shows up in the Playwright trace when a test fails.
+// Two HTTP clients, on purpose:
+//   - PUBLIC calls (log in, sign up, table reads/writes) use Playwright's built-in `request`
+//     object, so they show up in the Playwright trace when a test fails (useful evidence).
+//   - ADMIN calls (create/find/delete test users) use Node's own `fetch` instead.
+//     Why: Playwright writes every `request` call, WITH its headers, into failure traces and
+//     error "call logs". Admin calls carry the secret key in their headers, so through
+//     Playwright the key would land in CI logs and downloadable reports (security rule 3).
+//     Playwright never sees Node's `fetch`, so the key stays out of every log and trace.
+//     tests/fixtures/supabase-api.test.ts checks this.
 //
 // Keys: read from the git-ignored .env.test file (written by `npm run db:env`).
 //   SUPABASE_PUBLISHABLE_KEY = the public key the app also uses (safe to be public).
@@ -57,17 +64,69 @@ export function uniquePassword(): string {
 export class SupabaseApi {
   private readonly url = requiredEnv('SUPABASE_URL');
   private readonly publishableKey = requiredEnv('SUPABASE_PUBLISHABLE_KEY');
-  private readonly secretKey = requiredEnv('SUPABASE_SECRET_KEY');
 
   constructor(private readonly request: APIRequestContext) {}
 
+  // The admin key is read only when an admin call is actually made, not when the helper is
+  // created. Why: the preview checks (tests/preview/) use only PUBLIC calls and run WITHOUT any
+  // admin key, by design (no invite-test admin key exists in CI).
+  private get secretKey(): string {
+    return requiredEnv('SUPABASE_SECRET_KEY');
+  }
+
   // ---------------------------------------------------------------------------
   // Admin actions (use the SECRET key). Only for setting up and cleaning up tests.
+  // All of them go through adminFetch() below, never through Playwright's `request`.
   // ---------------------------------------------------------------------------
 
-  // The headers that say "I am the admin". The secret key goes in both places Supabase checks.
-  private adminHeaders(): Record<string, string> {
-    return { apikey: this.secretKey, Authorization: `Bearer ${this.secretKey}` };
+  /**
+   * Send one admin call to Supabase's Auth admin API with Node's own `fetch`.
+   * In: HTTP method, path after /auth/v1/admin/ (e.g. "users"), optional query values and body.
+   * Out: Node's Response (status and body). Throws a message WITHOUT the key if the network fails.
+   *
+   * Why not Playwright's `request`: see the comment at the top of this file (keeps the secret
+   * key out of failure traces, error call logs and CI reports).
+   */
+  private async adminFetch(
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    options: { params?: Record<string, string>; body?: unknown } = {},
+  ): Promise<Response> {
+    // Step 1: build the full address, e.g. http://127.0.0.1:54321/auth/v1/admin/users?filter=...
+    const address = new URL(`${this.url}/auth/v1/admin/${path}`);
+    for (const [name, value] of Object.entries(options.params ?? {})) {
+      address.searchParams.set(name, value);
+    }
+
+    // Step 2: send it. The secret key goes in both places Supabase checks ("I am the admin").
+    const secretKey = this.secretKey;
+    try {
+      return await fetch(address, {
+        method,
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
+          ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      });
+    } catch (error) {
+      // Step 3: a network failure (Supabase not running, connection reset...).
+      // We build our OWN message: method, path and Node's short reason (e.g. "connect
+      // ECONNREFUSED 127.0.0.1:54321", handy for spotting the Docker/WSL glitch).
+      // Node's reason never contains headers, but as a second safety net any copy of the
+      // secret key in it is blanked out before the message can reach a log.
+      const rawReason =
+        error instanceof Error && error.cause instanceof Error
+          ? error.cause.message
+          : 'network error';
+      const reason = rawReason.replaceAll(secretKey, '[hidden]');
+      // The original error is deliberately NOT attached as "cause": error reports print the
+      // cause in full, which would bring back the un-blanked text. The lint rule that asks for
+      // it is switched off for this one line only.
+      // eslint-disable-next-line preserve-caught-error
+      throw new Error(`Admin call ${method} ${path} failed: ${reason}`);
+    }
   }
 
   /**
@@ -80,9 +139,8 @@ export class SupabaseApi {
     const password = uniquePassword();
 
     // Step 1: create the user through the admin API.
-    const response = await this.request.post(`${this.url}/auth/v1/admin/users`, {
-      headers: this.adminHeaders(),
-      data: {
+    const response = await this.adminFetch('POST', 'users', {
+      body: {
         email,
         password,
         email_confirm: true,
@@ -90,21 +148,19 @@ export class SupabaseApi {
         user_metadata: { language: options.language ?? 'en' },
       },
     });
-    await expectOk(response, 'create test user');
+    await expectAdminOk(response, 'create test user');
     const { id } = (await response.json()) as { id: string };
 
-    // Step 2: log in to get the user's access token.
+    // Step 2: log in to get the user's access token (a PUBLIC call, so Playwright may see it).
     const accessToken = await this.logIn(email, password);
     return { id, email, password, accessToken };
   }
 
   /** Delete a user by id. Their profile is deleted with them (ON DELETE CASCADE). */
   async deleteUser(id: string): Promise<void> {
-    const response = await this.request.delete(`${this.url}/auth/v1/admin/users/${id}`, {
-      headers: this.adminHeaders(),
-    });
+    const response = await this.adminFetch('DELETE', `users/${id}`);
     // 404 = already gone (e.g. the test deleted it itself): fine for cleanup.
-    if (response.status() !== 404) await expectOk(response, 'delete test user');
+    if (response.status !== 404) await expectAdminOk(response, 'delete test user');
   }
 
   /**
@@ -113,11 +169,8 @@ export class SupabaseApi {
    */
   async findUserIdByEmail(email: string): Promise<string | undefined> {
     // Supabase's "filter" matches part of the email, so we double-check the full address below.
-    const response = await this.request.get(`${this.url}/auth/v1/admin/users`, {
-      headers: this.adminHeaders(),
-      params: { filter: email },
-    });
-    await expectOk(response, 'find test user');
+    const response = await this.adminFetch('GET', 'users', { params: { filter: email } });
+    await expectAdminOk(response, 'find test user');
     const { users } = (await response.json()) as { users: { id: string; email?: string }[] };
     return users.find((user) => user.email === email)?.id;
   }
@@ -132,10 +185,8 @@ export class SupabaseApi {
   async isEmailConfirmed(email: string): Promise<boolean> {
     const id = await this.findUserIdByEmail(email);
     if (!id) return false;
-    const response = await this.request.get(`${this.url}/auth/v1/admin/users/${id}`, {
-      headers: this.adminHeaders(),
-    });
-    await expectOk(response, 'read test user');
+    const response = await this.adminFetch('GET', `users/${id}`);
+    await expectAdminOk(response, 'read test user');
     const user = (await response.json()) as { email_confirmed_at?: string | null };
     return Boolean(user.email_confirmed_at);
   }
@@ -292,5 +343,12 @@ export class SupabaseApi {
 async function expectOk(response: APIResponse, what: string): Promise<void> {
   if (!response.ok()) {
     throw new Error(`Could not ${what}: HTTP ${response.status()} ${await response.text()}`);
+  }
+}
+
+// Same as expectOk, for admin calls (Node's Response: `ok` and `status` are values, not methods).
+async function expectAdminOk(response: Response, what: string): Promise<void> {
+  if (!response.ok) {
+    throw new Error(`Could not ${what}: HTTP ${response.status} ${await response.text()}`);
   }
 }
