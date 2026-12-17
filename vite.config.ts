@@ -3,12 +3,14 @@
 // Vite:   "npm run dev"     → runs the app on your laptop with instant reload.
 //         "npm run build"   → packs the app into small files in dist/ for the web.
 // Vitest: "npm run test:unit" → runs the unit tests (files ending in .test.ts / .test.tsx).
+//         "npm run test:coverage" → the same, plus a report of which code lines the tests ran.
 
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { localPreviewHeaders } from './config/security-headers.ts';
+import { COVERAGE_EXCLUDE, COVERAGE_INCLUDE } from './config/coverage-scope.ts';
 
 export default defineConfig(({ mode }) => ({
   // "npm run preview" (the built app on your laptop, used by ALL Playwright tests) sends the
@@ -84,5 +86,20 @@ export default defineConfig(({ mode }) => ({
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.ts'],
     // Run in plain Node.js (no browser needed for these small tests).
     environment: 'node',
+
+    // Coverage report ("npm run test:coverage"): which lines of the logic files the unit tests
+    // ran. Only switched on when asked for, so "npm run test:unit" stays fast.
+    coverage: {
+      // v8 = Node's own built-in line counter (no code rewriting needed).
+      provider: 'v8',
+      // Which files count: the logic files (list and reasons in config/coverage-scope.ts).
+      include: COVERAGE_INCLUDE,
+      exclude: COVERAGE_EXCLUDE,
+      // Report formats: "text" = the table printed in the terminal; "lcov" = the file
+      // SonarQube reads (coverage/lcov.info); "html" = a clickable report in coverage/index.html.
+      reporter: ['text', 'lcov', 'html'],
+      // Output folder (git-ignored).
+      reportsDirectory: 'coverage',
+    },
   },
 }));

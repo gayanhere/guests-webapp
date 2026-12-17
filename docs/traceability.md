@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements-to-tests traceability |
-| Version | 0.5 |
+| Version | 0.6 |
 | Date | 2026-12-16 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
@@ -278,7 +278,7 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; manual not run |
 | NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
-| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `tests/config/preview-address.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs`, `scripts/wait-for-preview.ts` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). #1 Part 1b: gate 14 preview checks (CI waits for the pull request's Cloudflare preview of this commit, then runs `tests/preview/`). SonarQube and later gates still to come |
+| NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `tests/config/preview-address.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs`, `scripts/wait-for-preview.ts`, `sonar-project.properties`, `tests/config/coverage-scope.test.ts` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). #1 Part 1b: gate 14 preview checks (CI waits for the pull request's Cloudflare preview of this commit, then runs `tests/preview/`); gate 13 SonarQube Cloud scan (coverage of logic files; a unit test keeps the local and SonarQube coverage lists the same). Lighthouse, ZAP and later gates still to come |
 
 ## 7. Change log
 
@@ -289,3 +289,4 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | 0.3 | 2026-12-10 | Issue #2 (F1a, email accounts): tests linked to FR-02-AC1 to AC4, FR-03-AC1/AC2, NFR-01, NFR-05, NFR-11 (partial); FR-02-AC5 blocked until invite-test. Manual cases TC-ACCOUNT-001 to 012. |
 | 0.4 | 2026-12-10 | Issue #3 (F2 Events): tests linked to FR-05-AC1 to AC4, FR-06-AC1 and FR-07-AC1 (partial), NFR-01, NFR-07, NFR-10, NFR-11, NFR-12. FR-06-AC2, FR-07-AC2 and FR-07-AC3 wait for F3/F6/F7. Manual cases TC-EVENT-001 to 009 (008 and 009 blocked until invite-test). |
 | 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): tests linked to NFR-01, NFR-05, NFR-07 (preview checks against Cloudflare + invite-test; security headers), NFR-02 (admin key kept out of Playwright, now Planned) and NFR-15 (preview address, CI job). TC-ACCOUNT-012 partly automated. |
+| 0.6 | 2026-12-17 | Issue #1 Part 1b: NFR-15 adds the SonarQube Cloud scan (gate 13) and the coverage-scope test. |

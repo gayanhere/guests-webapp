@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.3 |
+| Version | 0.4 |
 | Date | 2026-12-16 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
@@ -252,7 +252,7 @@ Every pull request to `main` must pass **all** gates. `main` is protected: no di
 | 10 | E2E + a11y tests | Playwright `tests/e2e/` on Desktop Chrome, Pixel, iPhone | All pass; axe 0 serious/critical |
 | 11 | Visual tests | Playwright `tests/visual/` | No unapproved differences |
 | 12 | Dependency audit | `npm audit --audit-level=high` + Dependabot alerts | No new High/Critical vulnerabilities |
-| 13 | Code quality | SonarQube Cloud quality gate | No new bugs or vulnerabilities; security hotspots reviewed; coverage on new code ≥ 80%; duplication on new code ≤ 3% |
+| 13 | Code quality | SonarQube Cloud quality gate | No new bugs or vulnerabilities; security hotspots reviewed; coverage on new code ≥ 80%; duplication on new code ≤ 3%. Coverage counts **logic files** (unit tests via `npm run test:coverage`); screens and files that only call Supabase are covered by Playwright and left out of the number (list and reasons: `config/coverage-scope.ts`). CI job "SonarQube Cloud scan"; required for merging after 3 green runs |
 | 14 | Preview checks | Playwright `tests/preview/` (project `Preview`) against the pull request's Cloudflare preview + `invite-test`, after CI has seen that the preview serves this commit (`version.json`). Logged out only, no admin key: real security headers, public pages with the real CAPTCHA in si/ta/en, CAPTCHA enforced (missing or fake token refused), visitors can't read tables | All pass. Required for merging after 3 green runs |
 | 15 | Performance budget | Lighthouse CI on preview (mobile) | RSVP page LCP ≤ 2.5 s, page weight ≤ 300 KB (excl. card), Performance score ≥ 90, Accessibility score ≥ 95 |
 | 16 | Traceability check | Script | Every test title with a requirement ID matches an ID in `requirements.md`; new `tests/manual/*.md` cases are listed in `traceability.md` |
@@ -277,7 +277,7 @@ A release to production needs: all gates green on `main`, the release's test pla
 | Automated pass rate on `main` | GitHub Actions | 100% (any failure is fixed first) |
 | Flaky tests | Playwright report (passed on retry) | 0 open at release |
 | Open defects by severity | GitHub Issues | 0 S1, 0 S2 at release |
-| Coverage on new code | SonarQube Cloud | ≥ 80% |
+| Coverage on new code (logic files, see gate 13) | SonarQube Cloud | ≥ 80% |
 | Escaped defects (found in production) | Issues labelled `escaped` | Tracked; each gets a root-cause note |
 
 ## 12. Change log
@@ -287,3 +287,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | 0.1 | 2026-12-08 | First draft for owner review. |
 | 0.2 | 2026-12-08 | Owner approved test-only tools added to the stack: gitleaks, Lighthouse CI, OWASP ZAP, k6, Vitest, Deno test. Added warning that test phone numbers may be real. |
 | 0.3 | 2026-12-16 | Issue #1 Part 1b (owner decision): `invite-test` uses the real CAPTCHA, so automated tests can't log in there. Gate 14 becomes logged-out **preview checks** (`tests/preview/`) with no admin key in CI; logged-in journeys stay on the CI copy and are checked by hand on previews. Preview environment, Turnstile and Resend rows updated. Every browser test now also fails on a security-policy (CSP) violation, because the local copy sends the same headers as Cloudflare. |
+| 0.4 | 2026-12-17 | Issue #1 Part 1b (owner decision): gate 13 SonarQube Cloud scan added to CI. The 80% coverage rule counts logic files only (unit tests); screens and Supabase-calling files are covered by Playwright and left out of the number. Required for merging after 3 green runs. |

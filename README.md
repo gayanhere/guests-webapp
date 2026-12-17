@@ -57,6 +57,7 @@ The CAPTCHA uses Cloudflare's public **test keys** locally: the box says "Testin
 | `npm run format` | Tidies the code formatting (Prettier). `format:check` only checks |
 | `npm run typecheck` | Checks TypeScript types |
 | `npm run test:unit` | Runs the unit tests (Vitest, files ending in `.test.ts`) |
+| `npm run test:coverage` | Unit tests plus a coverage report: which lines of the logic files they ran. Open `coverage/index.html` to click through it |
 | `npm run test:e2e` | Runs the Playwright tests (files ending in `.spec.ts`): API and access-control tests once, screen tests on Desktop Chrome, Pixel and iPhone. Needs the local Supabase running |
 | `npm test` | Unit tests, then Playwright tests |
 | `npm run check` | Lint + format check + type-check + unit tests (quick check before committing) |
@@ -80,6 +81,7 @@ npx playwright test --project=Preview
 ```
 
 - **Security headers** for every page are in [public/_headers](public/_headers). `npm run preview` (used by all Playwright tests) sends the same headers, and every browser test fails if the browser blocks something because of them.
+- **SonarQube Cloud** scans every pull request and `main` (CI job "SonarQube Cloud scan", settings in [sonar-project.properties](sonar-project.properties)) and posts pass/fail on the pull request: no new bugs or vulnerabilities, security hotspots reviewed, at least 80% of new logic code tested, at most 3% copy-paste. Which files count towards the 80%, and why: [config/coverage-scope.ts](config/coverage-scope.ts).
 
 ## Settings and secrets
 
@@ -106,8 +108,8 @@ Playwright refuses to start if the app or database address could be **live**. Te
 | `tests/preview/` | Preview checks: run only against a Cloudflare preview link (project `Preview`) |
 | `tests/pages/` | Page Objects |
 | `tests/fixtures/` | Shared test helpers and the safety guard |
-| `tests/config/` | Unit tests that lock in security settings (`supabase/config.jsonc`, `public/_headers`) and the preview address rule |
-| `config/` | Helpers for tool settings: reading the security headers, working out preview addresses |
+| `tests/config/` | Unit tests that lock in security settings (`supabase/config.jsonc`, `public/_headers`) the preview address rule and the coverage file list |
+| `config/` | Helpers for tool settings: reading the security headers, working out preview addresses, which files count for test coverage |
 | `tests/manual/` | Manual test cases |
 | `supabase/` | Local Supabase settings (`config.jsonc`), database migrations, email templates |
 | `scripts/` | Helper scripts (local Supabase, database safety checks, icons, waiting for a preview in CI) |

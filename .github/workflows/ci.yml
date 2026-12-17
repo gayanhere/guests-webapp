@@ -12,7 +12,9 @@
 #                    Pixel and iPhone (gates 8-10)
 #   4. preview     : pull requests only: waits for the Cloudflare preview link, then checks it
 #                    with invite-test (gate 14). See the job for details.
-# More gates (SonarQube, Lighthouse...) are added in later features.
+#   5. sonar       : SonarQube Cloud scan: bugs, security weak spots, copy-paste, tested
+#                    share of new code (gate 13)
+# More gates (Lighthouse, ZAP...) are added in later features.
 # Full list: docs/test-strategy.md section 10.
 
 name: CI
@@ -225,3 +227,58 @@ jobs:
           name: playwright-report-preview
           path: playwright-report/
           retention-days: 14
+
+  # ------------------------------------------------------------------
+  # Job 5: SonarQube Cloud scan (code quality, gate 13)
+  # ------------------------------------------------------------------
+  # SonarQube Cloud reads the code like a strict reviewer (bugs, security weak spots,
+  # copy-paste, how much new code is tested) and posts its pass/fail on the pull request as
+  # its own check. Settings: sonar-project.properties. Pass rules: the "Sonar way" quality
+  # gate in SonarQube Cloud (docs/test-strategy.md gate 13).
+  #
+  # It runs on pull requests AND on main: the main result is the baseline that tells
+  # SonarQube which code is "new" in the next pull request.
+  #
+  # Needs the GitHub SECRET SONAR_TOKEN (Settings → Secrets and variables → Actions →
+  # Secrets; Dependabot's pull requests read the copy under "Dependabot" secrets). The token
+  # only lets this job upload scan results; it is never printed.
+  # Not required for merging yet: the owner adds SonarQube's check to the "Protect main"
+  # ruleset after 3 green runs.
+  sonar:
+    name: SonarQube Cloud scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the SONAR_TOKEN secret is set
+        # A clear message instead of a confusing failure later. Only checks that the secret
+        # is not empty; its value is never shown.
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Secret SONAR_TOKEN is missing (Settings → Secrets and variables → Actions → Secrets; for Dependabot pull requests also under Dependabot)."
+            exit 1
+          fi
+
+      - name: Get the code (full history, so SonarQube can tell new code from old)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install packages exactly as in package-lock.json
+        run: npm ci
+
+      - name: Unit tests with coverage report (writes coverage/lcov.info for SonarQube)
+        run: npm run test:coverage
+
+      - name: Scan with SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          # Lets the scanner upload results to our SonarQube Cloud project (secret, never printed).
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

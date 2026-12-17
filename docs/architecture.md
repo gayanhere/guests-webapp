@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Architecture description |
-| Version | 0.5 |
+| Version | 0.6 |
 | Date | 2026-12-16 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md) |
@@ -452,7 +452,7 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 | ZIP | JSZip | Builds the ZIP in the browser. | fflate (faster, lower-level) |
 | Translations | i18next + react-i18next | Mature, supports fallbacks and plurals. | FormatJS |
 | PWA | vite-plugin-pwa (Workbox) | Generates the service worker and manifest. | Hand-written service worker |
-| Unit tests | Vitest | Fast, works with Vite and TypeScript (for parsers, phone normalisation, text fitting). | Jest |
+| Unit tests | Vitest (+ `@vitest/coverage-v8` for the coverage report SonarQube reads, approved 2026-12-17) | Fast, works with Vite and TypeScript (for parsers, phone normalisation, text fitting). | Jest |
 | Edge runtime tests | Deno test | Edge Functions run on Deno. | |
 | Local backend | Supabase CLI (local stack with Docker) | Run database, migrations and functions on the laptop; migrations are files in Git. | Using only the cloud test project |
 | Error tracking | Sentry (with personal data scrubbing) | Catch crashes in the field. Configured to strip names, phones, emails and tokens. | None in v1 |
@@ -534,3 +534,4 @@ guests_webapp/
 | 0.3 | 2026-12-10 | Issue #2: required Supabase Auth settings listed (incl. "Confirm phone" on to prevent sign-up revealing existing accounts); local environment uses Mailpit and Turnstile test keys; CI runs a throw-away local Supabase. Folder structure: added `src/components/` (shared building blocks) and noted that the router and "page not found" page sit in `src/`. |
 | 0.4 | 2026-12-10 | Issue #3 (F2 Events): `events` table built (limits, deadline rule, column-level grants; `retention_until` deferred to NFR-04 work). Logged-in screens use TanStack Query; its cache is emptied on log out so the next person on the same browser sees nothing of the previous user. Event dates and times are shown using month names and patterns from the translation files (browsers disagree on Sinhala month names), never converted between time zones. |
 | 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): `invite-test` stays in Seoul (owner decision); `invite-live` remains Singapore. Recorded in section 7 with its effect on performance measurements. Login emails on cloud projects go through custom SMTP (Resend's test sender on `invite-test`); section 8 lists the sending-only Resend key. Cloudflare Pages project `guests-webapp` created (previews per branch; production deployments off until go-live); risk added: Pages labelled "legacy". Security headers in `public/_headers` (NFR-07). Preview row: CI runs logged-out preview checks there. |
+| 0.6 | 2026-12-17 | Issue #1 Part 1b: SonarQube Cloud connected (CI job, `sonar-project.properties`); `@vitest/coverage-v8` added to section 6.2 (owner approved). |
