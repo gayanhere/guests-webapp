@@ -16,6 +16,8 @@ describe('Cloudflare branch alias', () => {
     ['dependabot/npm_and_yarn/typescript-7.0.2', 'dependabot-npm-and-yarn-type'],
     // A cut that ends on "-" loses that "-" (an address part can't end with it).
     ['feature/4-guests-households-tags', 'feature-4-guests-households'],
+    // Odd characters at both ends become "-" and are then dropped; the middle ones stay.
+    ['_hotfix/x_', 'hotfix-x'],
   ])('NFR-15 branch "%s" → "%s"', (branch, alias) => {
     expect(branchAlias(branch)).toBe(alias);
   });

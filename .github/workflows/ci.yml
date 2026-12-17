@@ -174,15 +174,16 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # Where the tests call invite-test directly. The safety guard in playwright.config.ts
-      # accepts this address only because INVITE_TEST_PROJECT_REF names it as the test project.
-      SUPABASE_URL: ${{ vars.INVITE_TEST_SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ vars.INVITE_TEST_PUBLISHABLE_KEY }}
-      INVITE_TEST_PROJECT_REF: ${{ vars.INVITE_TEST_PROJECT_REF }}
+    # Least privilege: the three values are given ONLY to the steps that use them (the check
+    # below and "Run the preview checks"), not to the whole job. Package installs can run code
+    # from the packages, so those steps get nothing (SonarQube rule githubactions:S6505).
     steps:
       - name: Check the three repository variables are set
         # A clear message instead of a confusing failure later.
+        env:
+          SUPABASE_URL: ${{ vars.INVITE_TEST_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.INVITE_TEST_PUBLISHABLE_KEY }}
+          INVITE_TEST_PROJECT_REF: ${{ vars.INVITE_TEST_PROJECT_REF }}
         run: |
           for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY INVITE_TEST_PROJECT_REF; do
             if [ -z "${!name}" ]; then
@@ -213,12 +214,20 @@ jobs:
         run: node scripts/wait-for-preview.ts
 
       - name: Download the test browser (Chromium)
-        run: npx playwright install --with-deps chromium
+        # The Playwright program installed by "npm ci" (exact version from package-lock.json),
+        # run directly: "npx" could download a different version on the fly (rule S8543).
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Run the preview checks
         env:
           BASE_URL: ${{ steps.preview.outputs.url }}
-        run: npx playwright test --project=Preview
+          # Where the tests call invite-test directly. The safety guard in playwright.config.ts
+          # accepts this address only because INVITE_TEST_PROJECT_REF names it as the test project.
+          SUPABASE_URL: ${{ vars.INVITE_TEST_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.INVITE_TEST_PUBLISHABLE_KEY }}
+          INVITE_TEST_PROJECT_REF: ${{ vars.INVITE_TEST_PROJECT_REF }}
+        # "npm run" uses only what package-lock.json installed (see package.json "test:preview").
+        run: npm run test:preview
 
       - name: Save the test report (kept 14 days; download it from the run's Summary page)
         if: ${{ !cancelled() }}

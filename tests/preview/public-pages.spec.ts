@@ -32,9 +32,23 @@ test.describe('Preview link: public pages with the real CAPTCHA', () => {
 
         // Assert 1: the page is now in that language (the lang attribute screen readers use).
         await expect.poll(() => homePage.pageLanguage()).toBe(language);
-        // Assert 2: Cloudflare's script filled the CAPTCHA box (an empty box = script blocked
-        // or not loaded). The "page" fixture also fails the test on any blocked content.
-        await expect(page.getByTestId('captcha')).not.toBeEmpty();
+        // Assert 2: our CAPTCHA box is on the page...
+        await expect(page.getByTestId('captcha')).toBeVisible();
+        // ...and Cloudflare's widget really loaded in it. The widget draws itself inside its own
+        // frame from challenges.cloudflare.com, so we look for that frame (checking the box for
+        // text doesn't work: the box itself holds no text, the frame does). If the security
+        // headers blocked Cloudflare's script, or it didn't load, the frame never appears.
+        // Up to 15 seconds: the script comes from Cloudflare's servers, not from our preview.
+        await expect
+          .poll(
+            () =>
+              page
+                .frames()
+                .some((frame) => frame.url().startsWith('https://challenges.cloudflare.com/')),
+            { message: "Cloudflare's CAPTCHA widget frame loaded", timeout: 15_000 },
+          )
+          .toBe(true);
+        // (The "page" fixture also fails the test on any content blocked by the security policy.)
       });
     }
   }

@@ -13,7 +13,9 @@
 // Run: BRANCH=<branch> COMMIT_SHA=<full commit id> node scripts/wait-for-preview.ts
 // The values come in through environment variables, not the command line, so a branch name
 // with odd characters can never be run as a shell command.
-// Prints only public things: the address and commit ids. No keys exist in this script.
+// Prints only public things: the address, OUR commit id and fixed status words. It never
+// prints text it received from the internet (a page could put fake GitHub commands or
+// confusing text into the CI log that way). No keys exist in this script.
 
 import { appendFileSync } from 'node:fs';
 import { previewUrl } from '../config/preview-address.ts';
@@ -30,17 +32,24 @@ function requiredEnv(name: string): string {
   return value;
 }
 
-/** Ask the preview which commit it was built from. Out: the commit id, or a short reason. */
-async function deployedCommit(address: string): Promise<string> {
+/**
+ * Ask the preview which commit it was built from, and compare it with ours.
+ * In: the preview address and our commit id.
+ * Out: 'ready' when the preview shows our commit; otherwise a short status made only of our
+ * own words and the HTTP status number (never text from the page, see the top of this file).
+ */
+async function previewStatus(address: string, commit: string): Promise<string> {
   try {
     // "no-store" + a changing "?t=" so no cache anywhere hands us an old answer.
     const response = await fetch(`${address}/version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!response.ok) return `HTTP ${response.status}`;
+    // No build at this address yet (Cloudflare answers 404), or another server error.
+    if (!response.ok) return `no build yet (HTTP ${response.status})`;
     const body = (await response.json()) as { commit?: unknown };
-    return typeof body.commit === 'string' ? body.commit : 'no commit in version.json';
-  } catch (error) {
-    // Not built yet (no such address) or a network hiccup: keep waiting.
-    return error instanceof Error ? error.message : 'network error';
+    // Compare inside this function, so the page's text never leaves it.
+    return body.commit === commit ? 'ready' : 'an older build';
+  } catch {
+    // Address not reachable yet, a network hiccup, or a reply that isn't JSON: keep waiting.
+    return 'not reachable yet';
   }
 }
 
@@ -54,14 +63,14 @@ async function main(): Promise<void> {
   // Step 2: look every 15 seconds until the preview shows our commit, or time runs out.
   const deadline = Date.now() + MAX_WAIT_MS;
   while (Date.now() < deadline) {
-    const seen = await deployedCommit(address);
-    if (seen === commit) {
+    const status = await previewStatus(address, commit);
+    if (status === 'ready') {
       // Step 3: found it. Hand the address to the next steps of the CI job.
       console.log(`Preview is ready: ${address}`);
       if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${address}\n`);
       return;
     }
-    console.log(`  not yet (preview shows: ${seen.slice(0, 60)}), checking again in 15 s`);
+    console.log(`  not yet (preview shows ${status}), checking again in 15 s`);
     await new Promise((resolve) => setTimeout(resolve, POLL_EVERY_MS));
   }
 

@@ -77,7 +77,7 @@ BASE_URL=https://<branch>.guests-webapp.pages.dev \
 SUPABASE_URL=https://<invite-test id>.supabase.co \
 SUPABASE_PUBLISHABLE_KEY=<publishable key> \
 INVITE_TEST_PROJECT_REF=<invite-test id> \
-npx playwright test --project=Preview
+npm run test:preview
 ```
 
 - **Security headers** for every page are in [public/_headers](public/_headers). `npm run preview` (used by all Playwright tests) sends the same headers, and every browser test fails if the browser blocks something because of them.
