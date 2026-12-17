@@ -271,7 +271,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Not run (invite-test available since #1 Part 1b) · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-009: CAPTCHA stays invisible for a normal user on real phones (cloud project)
 
@@ -297,9 +297,10 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - After step 3: the "Check your email" page.
 
 **Actual result**
--
+- iPhone, Safari: no puzzle; the button became active by itself; sign-up reached "Check your email". As expected.
+- Android Tier 1 phones (Samsung, Redmi): not run yet; due in the system test cycle (all High cases on all Tier 1 devices, X-02).
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Pass (iPhone only) · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari · Owner
 
 ### TC-ACCOUNT-010: Email screens fit a 360 px phone screen in all three languages
 
@@ -366,9 +367,11 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - Quick check of steps 1-8 without clicking: `npx supabase config diff` (read-only) after `npx supabase link`. Differences that are **expected**: rate limits, email frequency, site/redirect URLs and CAPTCHA secret (local values are test-only), SMTP (local uses Mailpit), pooler and storage vector settings. Template **bodies** are not compared by the tool: step 9 covers them.
 
 **Actual result**
--
+- invite-test, steps 1-8 (2026-12-16): set by the owner in the dashboard; `npx supabase config diff` showed only the expected differences listed above. As expected.
+- invite-test, step 9 (2026-12-17): the sign-up email arrived through Resend in the chosen language only, no `{{ }}` text; its button confirmed the account and log-in worked. The reset email likewise; its button opened the "choose a new password" page and the new password worked. As expected.
+- invite-live: not run yet (project not created; due before go-live).
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Pass (invite-test) · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari · Owner
 
 ### TC-ACCOUNT-012: A fake CAPTCHA token is refused (cloud project)
 
@@ -394,11 +397,13 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - After step 2: the answer is an error with `captcha_failed`, and no access token.
 
 **Actual result**
--
+- Step 1: logged in normally on the preview link (iPhone, Safari). As expected.
+- Step 2: done by the automated preview check `tests/preview/public-api.spec.ts` (green on pull request #16): log in, sign up and reset with the fake token, and with no token, all answered 400 `captcha_failed`, no access token. As expected.
 
-**Status:** Blocked (needs invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari (step 1); CI (step 2) · Owner
 
 ## Execution log
 
 | Cycle | Date | Build / URL | Tester | Device(s) | Run | Pass | Fail | Blocked | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| #1 Part 1b (cloud setup) | 2026-12-17 | https://chore-1-cloud-setup.guests-webapp.pages.dev (PR #16) | Owner | iPhone, Safari | 3 | 3 | 0 | 0 | TC-ACCOUNT-009 (iPhone only; Android still to run), 011 (invite-test), 012. TC-ACCOUNT-008 now runnable (was Blocked). |

@@ -339,7 +339,7 @@ Requirements: FR-05 to FR-07 · Feature code: EVENT
 **Actual result**
 -
 
-**Status:** Blocked (needs preview + invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Not run (preview + invite-test available since #1 Part 1b) · **Last run:** – · – · – · –
 
 ---
 
@@ -374,7 +374,7 @@ Requirements: FR-05 to FR-07 · Feature code: EVENT
 **Actual result**
 -
 
-**Status:** Blocked (needs preview + invite-test, issue #1 Part 1b) · **Last run:** – · – · – · –
+**Status:** Not run (preview + invite-test available since #1 Part 1b) · **Last run:** – · – · – · –
 
 ---
 
