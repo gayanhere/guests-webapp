@@ -411,13 +411,14 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 | Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
 | Priority | High |
 | Type | Functional, Security |
-| Devices | Laptop Chrome (local) now; Tier 1 phones on the preview link once the function is on invite-test (F1b step 3) |
+| Devices | Laptop Chrome (local); Tier 1 phones on the preview link (the function is on invite-test since 2026-12-19) |
 | Automated by | `tests/e2e/delete-account.spec.ts`, `tests/api/delete-account.spec.ts` (partial: emulated devices, local Supabase). Kept manual for real phone keyboards (capital letters, auto-correct) and to look inside the database yourself |
 
 **Preconditions**
 - Local app running (see "How to run locally" above).
 - A confirmed account made for this test only, e.g. `delete-test-013@example.test` (it will be deleted).
 - One event in it, e.g. title `සඳුනි & කසුන් Wedding`, date 2027-02-20, venue `Galle Face Hotel`.
+- **On a phone (preview link):** sign-up emails on invite-test reach only your own Resend email address (see "Exception" above), so the test account uses that address. Deleting it frees the address for the next sign-up. In step 8 use the Supabase dashboard (invite-test → **Authentication → Users**, and **Table Editor → events**) instead of Studio.
 
 **Steps**
 1. Log in. On **My events**, tap **Settings** (under "Logged in as").
@@ -453,7 +454,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 | Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
 | Priority | High |
 | Type | Security |
-| Devices | Laptop: Chrome + Edge (local) now; laptop + a Tier 1 phone on the preview link after F1b step 3 |
+| Devices | Laptop: Chrome + Edge (local); laptop + a Tier 1 phone on the preview link |
 | Automated by | `tests/e2e/delete-account.spec.ts` (partial: a second emulated browser; "switching back to the tab" is simulated). Kept manual for real phones: switching apps, locking and unlocking the screen |
 
 **Preconditions**

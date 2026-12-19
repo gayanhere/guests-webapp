@@ -103,7 +103,7 @@ flowchart LR
 | `public-add-guests` | Family contributor page | Check link token and expiry, check CAPTCHA, rate-limit, insert into `pending_guests`. | FR-17 |
 | `send-email` | Couple (logged in) | Check the user owns the event, queue one email job per unsent guest with an email address. | FR-27 |
 | `email-worker` | pg_cron (every minute) | Send queued emails in batches of 50 through Resend, update status. | FR-27, FR-28 |
-| `delete-account` | Couple (logged in) | Ask the Auth server who the caller is (the user id comes **only** from the login pass; the body must be exactly `{"confirm":"DELETE"}`). Delete storage files (step added with F5), then the auth user: database rows are removed by `ON DELETE CASCADE` in the same database transaction, so it is all-or-nothing. Up to 3 attempts. Confirmation email added with F6 (through the email queue). **Built (#2, F1b):** `supabase/functions/delete-account/`. | FR-04 |
+| `delete-account` | Couple (logged in) | Ask the Auth server who the caller is (the user id comes **only** from the login pass; the body must be exactly `{"confirm":"DELETE"}`). Delete storage files (step added with F5), then the auth user: database rows are removed by `ON DELETE CASCADE` in the same database transaction, so it is all-or-nothing. Up to 3 attempts. Confirmation email added with F6 (through the email queue). **Built (#2, F1b):** `supabase/functions/delete-account/`; on invite-test since 2026-12-19. | FR-04 |
 | `retention-cleanup` | pg_cron (daily) | Send 14-day reminders; delete event data 180 days after the last event. | NFR-04 |
 
 **Rules for every Edge Function:**

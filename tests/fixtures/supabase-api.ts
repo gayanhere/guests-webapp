@@ -351,6 +351,24 @@ export class SupabaseApi {
     });
   }
 
+  /**
+   * Ask an Edge Function "may a page from this website call you?" the way a browser does before
+   * a real call (a CORS "preflight": method OPTIONS, with an Origin header).
+   * In:  the function's name (e.g. "delete-account") and the website address to ask for.
+   * Out: the raw response; its "access-control-allow-origin" header holds the answer.
+   */
+  async tryFunctionPreflight(name: string, origin: string) {
+    return this.request.fetch(`${this.url}/functions/v1/${name}`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        // The headers supabase-js sends with a real call.
+        'Access-Control-Request-Headers': 'authorization, apikey, content-type, x-client-info',
+      },
+    });
+  }
+
   // ---------------------------------------------------------------------------
   // Test data shortcuts (Arrange steps), done AS the user, like the app would.
   // ---------------------------------------------------------------------------
