@@ -27,6 +27,8 @@ interface SupabaseConfig {
     email: { enable_confirmations: boolean; otp_expiry: number };
     sms: { enabled: boolean; enable_confirmations: boolean };
   };
+  edge_runtime: { enabled: boolean };
+  functions: Record<string, { verify_jwt?: boolean }>;
 }
 const config = parsed.config as SupabaseConfig;
 
@@ -69,5 +71,15 @@ describe('supabase/config.jsonc security settings', () => {
   it('no sign-in methods outside v1: phone (SMS) and anonymous sign-in are off', () => {
     expect(config.auth.sms.enabled).toBe(false);
     expect(config.auth.enable_anonymous_sign_ins).toBe(false);
+  });
+
+  it('FR-04-AC2 the Edge Function runner is on, so tests call the real delete-account code', () => {
+    expect(config.edge_runtime.enabled).toBe(true);
+  });
+
+  it('FR-04-AC2 delete-account refuses calls without a login token before its code runs', () => {
+    // verify_jwt is Supabase's own token check in front of the function. It must stay on
+    // (the function's own getUser check comes on top of it, not instead of it).
+    expect(config.functions['delete-account']?.verify_jwt).toBe(true);
   });
 });

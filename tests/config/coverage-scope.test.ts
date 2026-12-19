@@ -8,7 +8,11 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { COVERAGE_EXCLUDE, COVERAGE_INCLUDE } from '../../config/coverage-scope';
+import {
+  COVERAGE_EXCLUDE,
+  COVERAGE_INCLUDE,
+  FUNCTIONS_COVERAGE_EXCLUDE,
+} from '../../config/coverage-scope';
 
 // Helper: read one setting from sonar-project.properties and split its comma-separated list.
 // Input: the setting name, e.g. "sonar.coverage.exclusions". Output: the list of patterns.
@@ -27,9 +31,9 @@ function sonarSetting(name: string): string[] {
 
 describe('Coverage scope: the same files locally and in SonarQube', () => {
   test('NFR-15 SonarQube leaves out exactly the files in config/coverage-scope.ts (plus scripts) @regression', () => {
-    // Arrange: the list used by the local coverage report, plus the CI/laptop tools folder
-    // that only SonarQube scans.
-    const expected = [...COVERAGE_EXCLUDE, 'scripts/**'];
+    // Arrange: the lists used by the local coverage reports (app and Edge Functions), plus the
+    // CI/laptop tools folder that only SonarQube scans.
+    const expected = [...COVERAGE_EXCLUDE, ...FUNCTIONS_COVERAGE_EXCLUDE, 'scripts/**'];
 
     // Act: read SonarQube's list.
     const sonarList = sonarSetting('sonar.coverage.exclusions');
@@ -38,12 +42,25 @@ describe('Coverage scope: the same files locally and in SonarQube', () => {
     expect([...sonarList].sort()).toEqual([...expected].sort());
   });
 
-  test('NFR-15 SonarQube reads the coverage report the local run writes @regression', () => {
-    // Arrange + Act: where SonarQube looks for the coverage file.
+  test('NFR-15 SonarQube reads the coverage reports the local runs write @regression', () => {
+    // Arrange + Act: where SonarQube looks for the coverage files.
     const reportPaths = sonarSetting('sonar.javascript.lcov.reportPaths');
 
-    // Assert: it is the lcov file Vitest writes into the coverage/ folder.
-    expect(reportPaths).toEqual(['coverage/lcov.info']);
+    // Assert: the lcov files Vitest (app) and Deno (Edge Functions) write into coverage/
+    // (see package.json "test:coverage" and "test:functions:coverage").
+    expect(reportPaths).toEqual(['coverage/lcov.info', 'coverage/deno/lcov.info']);
+  });
+
+  test('NFR-15 the Edge Functions are scanned as app code, their _test.ts files as tests @regression', () => {
+    // Arrange + Act: SonarQube's lists of app code, excluded files and test files.
+    const sources = sonarSetting('sonar.sources');
+    const excluded = sonarSetting('sonar.exclusions');
+    const tests = sonarSetting('sonar.test.inclusions');
+
+    // Assert: the functions folder is scanned; Deno test files count as tests, not app code.
+    expect(sources).toContain('supabase/functions');
+    expect(excluded).toContain('**/*_test.ts');
+    expect(tests).toContain('**/*_test.ts');
   });
 
   test('NFR-15 every measured folder is app code SonarQube scans @regression', () => {
@@ -58,8 +75,8 @@ describe('Coverage scope: the same files locally and in SonarQube', () => {
   });
 
   test('NFR-15 patterns avoid {a,b} shortcuts, which SonarQube does not understand @regression', () => {
-    // Arrange: every pattern from both lists.
-    const all = [...COVERAGE_INCLUDE, ...COVERAGE_EXCLUDE];
+    // Arrange: every pattern from the lists.
+    const all = [...COVERAGE_INCLUDE, ...COVERAGE_EXCLUDE, ...FUNCTIONS_COVERAGE_EXCLUDE];
 
     // Act + Assert: none contains a curly bracket.
     for (const pattern of all) expect(pattern).not.toMatch(/[{}]/);

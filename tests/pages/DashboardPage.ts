@@ -1,7 +1,8 @@
 // DashboardPage.ts: Page Object for "My events" (/dashboard), the first page after login.
 //
 // It knows how to find: the heading, notices, the "Create event" button, the event cards with
-// their Edit / Delete buttons, the "Delete this event?" dialog, and the Log out button.
+// their Edit / Delete buttons, the "Delete this event?" dialog, the Settings link and the Log out
+// button.
 // Tests run in English, so buttons are found by their English names.
 
 import type { Locator, Page } from '@playwright/test';
@@ -13,6 +14,8 @@ export class DashboardPage {
   /** Green notice, e.g. "Event created." or "Your email is confirmed. Welcome!". */
   readonly notice: Locator;
   readonly logOutButton: Locator;
+  /** The "Settings" link at the bottom (where the account can be deleted, FR-04). */
+  readonly settingsLink: Locator;
   /** The "Create event" button above the list. */
   readonly createEventLink: Locator;
   /** Every event card in the list. */
@@ -29,6 +32,7 @@ export class DashboardPage {
     this.loggedInAs = page.getByTestId('logged-in-as');
     this.notice = page.getByTestId('form-success');
     this.logOutButton = page.getByRole('button', { name: 'Log out' });
+    this.settingsLink = page.getByRole('link', { name: 'Settings' });
     this.createEventLink = page.getByRole('link', { name: 'Create event' });
     this.eventCards = page.getByTestId('event-card');
     this.emptyMessage = page.getByTestId('events-empty');

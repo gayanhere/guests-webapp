@@ -85,6 +85,7 @@
     "title": "My events",
     "loggedInAs": "Logged in as {{email}}",
     "logOut": "Log out",
+    "settings": "Settings",
     "notices": {
       "emailConfirmed": "Your email is confirmed. Welcome!",
       "passwordChanged": "Your password has been changed.",
@@ -153,6 +154,27 @@
       "mapUrlHttps": "Enter a link that starts with https://, for example from Google Maps.",
       "deadlineAfterEvent": "The last day to reply can't be after the event."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "backToEvents": "Back to my events",
+    "deleteAccount": {
+      "title": "Delete my account",
+      "whichAccount": "Account: {{email}}",
+      "whatHappens": "Deleting your account permanently removes your login and everything in it: your events, guest lists, cards and RSVP replies. Links you sent to guests will stop working.",
+      "cannotUndo": "This can't be undone.",
+      "typeLabel": "To confirm, type {{word}}",
+      "typeHint": "Type the word {{word}} in English capital letters. The button works once it matches.",
+      "button": "Delete my account",
+      "deleting": "Deleting…",
+      "error": "We couldn't delete your account. Check your connection and try again."
+    }
+  },
+  "accountDeleted": {
+    "title": "Your account has been deleted",
+    "body": "Your login, events and guest lists have been deleted, and you've been logged out on this device.",
+    "backups": "Backup copies are erased automatically within 7 days.",
+    "home": "Go to the home page"
   },
   "dates": {
     "months": {

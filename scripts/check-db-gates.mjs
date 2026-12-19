@@ -7,6 +7,9 @@
 //   Gate B: any table in "public" has no access-control test file tests/access/<table>.spec.ts.
 //   Gate C: any table in "public" grants ANY right to "anon" (not-logged-in visitors).
 //           Public pages must go through Edge Functions instead (architecture AD-04).
+//   Gate D: any table in "public" is NOT linked to a login (auth.users) with "on delete
+//           cascade". That link is what makes "Delete my account" remove the table's rows
+//           (FR-04-AC2): without it, a new table's rows would stay behind after deletion.
 //
 // These turn security rules 1 and 2 from "please remember" into "CI won't let you forget".
 
@@ -70,6 +73,23 @@ const anonGrants = query(`
   order by table_name, privilege_type;
 `);
 
+// Step 3b: list the tables that ARE linked to a login with "on delete cascade".
+// pg_constraint holds every rule on every table: contype 'f' = foreign key ("this column points
+// at a row in another table"), confrelid = the table pointed at, confdeltype 'c' = cascade
+// (when that row is deleted, delete this row too).
+const cascadeTables = new Set(
+  query(`
+    select distinct c.relname
+    from pg_constraint k
+    join pg_class c on c.oid = k.conrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and k.contype = 'f'
+      and k.confrelid = 'auth.users'::regclass
+      and k.confdeltype = 'c';
+  `).map(([name]) => name),
+);
+
 const problems = [];
 
 // Gate A: RLS must be on everywhere.
@@ -90,6 +110,16 @@ for (const [tableName, privilege] of anonGrants) {
   problems.push(`Gate C: "anon" (not logged in) has ${privilege} on table "${tableName}".`);
 }
 
+// Gate D: every table must be deleted together with its owner's login.
+for (const table of tables) {
+  if (!cascadeTables.has(table.name)) {
+    problems.push(
+      `Gate D: table "${table.name}" has no "references auth.users ... on delete cascade" link, ` +
+        'so deleting an account would leave its rows behind (FR-04-AC2).',
+    );
+  }
+}
+
 // Step 4: report.
 console.log(
   `Checked ${tables.length} table(s) in "public": ${tables.map((t) => t.name).join(', ')}`,
@@ -99,4 +129,7 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  - ${problem}`);
   process.exit(1);
 }
-console.log('Database safety checks passed: RLS on, access tests present, no rights for anon.');
+console.log(
+  'Database safety checks passed: RLS on, access tests present, no rights for anon, ' +
+    'every table deleted together with its login.',
+);

@@ -49,6 +49,18 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
+  // ---- 3b. Edge Functions (run on Supabase's servers, in Deno) ----
+  {
+    files: ['supabase/functions/**/*.ts'],
+    // "Deno" is the runtime's built-in toolbox (environment variables, starting the server).
+    languageOptions: { globals: { Deno: 'readonly' } },
+    rules: {
+      // Security rule 7: logs hold only ids, status codes and timings. console.info is the one
+      // place a function writes its log line (see delete-account/index.ts); no console.log.
+      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
+    },
+  },
+
   // ---- 4. Playwright test code: project test rules (see CLAUDE.md section 7) ----
   {
     files: ['tests/**/*.ts'],

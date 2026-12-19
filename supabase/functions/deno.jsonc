@@ -1,0 +1,15 @@
+// deno.jsonc: settings for Deno when it runs the Edge Functions' unit tests and type-checks them
+// on this computer and in CI ("npm run test:functions"). Supabase itself runs the functions;
+// this file is only for our checks.
+{
+  // Never create a node_modules folder here: Deno keeps the libraries (zod, supabase-js) in its
+  // own cache, so it can't interfere with the app's node_modules (npm).
+  "nodeModulesDir": "none",
+  // Record the exact library versions and their fingerprints in deno.lock (committed), so a
+  // changed or tampered download is refused.
+  "lock": "deno.lock",
+  "compilerOptions": {
+    // Strict type checks, like the app.
+    "strict": true,
+  },
+}

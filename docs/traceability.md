@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements-to-tests traceability |
-| Version | 0.6 |
-| Date | 2026-12-16 |
+| Version | 0.7 |
+| Date | 2026-12-19 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -62,7 +62,7 @@ Update when statuses change.
 
 | Feature | Total rows | Not covered | Planned | Pass | Fail | Blocked |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 Accounts | 15 | 8 | 6 | 0 | 0 | 1 |
+| F1 Accounts | 15 | 5 | 9 | 0 | 0 | 1 |
 | F2 Events | 9 | 3 | 6 | 0 | 0 | 0 |
 | F3 Guests | 24 | 24 | 0 | 0 | 0 | 0 |
 | F4 Import | 27 | 27 | 0 | 0 | 0 | 0 |
@@ -70,8 +70,8 @@ Update when statuses change.
 | F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
 | F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
 | F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
-| Non-functional | 15 | 7 | 8 | 0 | 0 | 0 |
-| **Total** | **156** | **135** | **20** | **0** | **0** | **1** |
+| Non-functional | 15 | 6 | 9 | 0 | 0 | 0 |
+| **Total** | **156** | **131** | **24** | **0** | **0** | **1** |
 
 ---
 
@@ -91,11 +91,11 @@ Update when statuses change.
 | FR-02-AC5 | Login throttled after 5 failures in 15 min | Must | TC-ACCOUNT-008, TC-ACCOUNT-011 | | Blocked | invite-test now available (#1 Part 1b; TC-ACCOUNT-008 runnable): local limits are raised for tests. Supabase limits per IP only; "5 per 15 min per IP and email" can't be set exactly on the current plan. Owner decision pending |
 | FR-03-AC1 | Logout returns to login, session removed | Must | TC-ACCOUNT-006 | `tests/e2e/logout.spec.ts` | Planned | #2: automated tests pass; manual not run |
 | FR-03-AC2 | Back button / saved URL after logout shows login | Must | TC-ACCOUNT-006 | `tests/e2e/logout.spec.ts` | Planned | #2: includes Back to an older dashboard page (back-forward cache) on Chrome, Pixel and iPhone emulation |
-| FR-04-AC1 | Delete account needs typed confirmation | Must | | | Not covered | |
-| FR-04-AC2 | All data, files and login deleted | Must | | | Not covered | |
-| FR-04-AC3 | Old RSVP / add-guests links show "no longer valid" | Must | | | Not covered | |
-| FR-04-AC4 | Deletion confirmation email, no guest data | Must | | | Not covered | |
-| FR-04-AC5 | Partial failure retried; no partial data accessible | Must | | | Not covered | |
+| FR-04-AC1 | Delete account needs typed confirmation | Must | TC-ACCOUNT-013, TC-ACCOUNT-015 | `supabase/functions/delete-account/handler_test.ts`, `tests/api/delete-account.spec.ts`, `tests/e2e/delete-account.spec.ts` | Planned | #2 F1b: the button works only after typing `DELETE` (same word in every language, owner decision 2026-12-17); the server also refuses any body other than exactly `{"confirm":"DELETE"}`. Automated tests pass (local); manual not run |
+| FR-04-AC2 | All data, files and login deleted | Must | TC-ACCOUNT-013, TC-ACCOUNT-014 | `supabase/functions/delete-account/handler_test.ts`, `supabase/functions/_shared/admin-key_test.ts`, `supabase/functions/_shared/cors_test.ts`, `src/lib/auth/account-gone.test.ts`, `tests/config/supabase-config.test.ts`, `scripts/check-db-gates.mjs`, `tests/api/delete-account.spec.ts`, `tests/access/delete-account.spec.ts`, `tests/e2e/delete-account.spec.ts` | Planned | #2 F1b: login and every row deleted together (gate D: every table cascades from the login); only the caller's own account; this browser and other logged-in devices are logged out. **Files:** none exist yet; the storage-deletion step is added with F5 (cards/templates). Function not yet on invite-test (F1b step 3) |
+| FR-04-AC3 | Old RSVP / add-guests links show "no longer valid" | Must | | | Not covered | Waits for the links themselves (F4 add-guests, F7 RSVP); E2E-05 in the test plan covers it then |
+| FR-04-AC4 | Deletion confirmation email, no guest data | Must | | | Not covered | Built in F6 with the email queue (owner decision 2026-12-17) |
+| FR-04-AC5 | Partial failure retried; no partial data accessible | Must | TC-ACCOUNT-013 | `supabase/functions/delete-account/handler_test.ts`, `tests/e2e/delete-account.spec.ts` | Planned | #2 F1b: up to 3 attempts on the server (unit tests with a failing fake); if all fail, the user sees a message and can try again (E2E). No partial state is possible today: the login and all rows go in one database transaction. The F5 storage step must keep "no partial data accessible" |
 
 ### F2 Events
 
@@ -264,18 +264,18 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts`, `tests/preview/public-api.spec.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 runnable since #1 Part 1b, not run yet |
+| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/access/delete-account.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts`, `tests/preview/public-api.spec.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 runnable since #1 Part 1b, not run yet. #2 F1b: the delete-account function can't be pointed at another user, and a visitor can't use it |
 | NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | `tests/fixtures/supabase-api.test.ts`, `.github/workflows/ci.yml` | Planned | Partial (#1 Part 1b): the tests' admin key never goes through Playwright, so it can't appear in failure traces or CI reports; preview checks run with no admin key at all. gitleaks and the bundle scan run in CI (gates 2 and 6) |
 | NFR-03 | Random tokens ≥ 128 bits; WhatsApp only via wa.me / share | Must | | | Not covered | |
-| NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | | | Not covered | |
+| NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | TC-ACCOUNT-013 | `supabase/functions/delete-account/handler_test.ts`, `tests/api/delete-account.spec.ts` | Planned | Partial (#2 F1b): account deletion removes the login and all rows at once (FR-04); the function's logs contain only the user id and attempt counts, never the login pass (unit test). Retention job and guest "Remove my details" come later |
 | NFR-05 | Rate limits and CAPTCHA on public pages | Must | TC-ACCOUNT-008, TC-ACCOUNT-009, TC-ACCOUNT-011, TC-ACCOUNT-012 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts`, `tests/preview/public-api.spec.ts`, `tests/preview/public-pages.spec.ts` | Planned | Partial (#2, #1 Part 1b): CAPTCHA token required on login, sign-up and reset. On invite-test (preview checks): a missing or fake token is refused on all three, proving the real secret is set; the real CAPTCHA box appears on the three pages in si/ta/en. Manual on invite-test 2026-12-17: TC-ACCOUNT-009 (iPhone; Android still to run), TC-ACCOUNT-011 and TC-ACCOUNT-012 passed. Rate limits still manual (TC-ACCOUNT-008, not run). RSVP and add-guests pages come later |
 | NFR-06 | Upload types, sizes, private buckets | Must | | | Not covered | |
 | NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | `tests/e2e/events.spec.ts`, `tests/config/security-headers.test.ts`, `tests/preview/security-headers.spec.ts`, `tests/preview/public-pages.spec.ts`, `tests/fixtures/index.ts` | Planned | Partial (#3, #1 Part 1b): HTML in event titles shown as text, never run. Security headers (HSTS, CSP, no framing, nosniff, referrer, permissions) defined in `public/_headers`, locked in by a unit test, checked on the real preview; the local copy sends the same headers, and every browser test fails on a CSP violation. ZAP comes later |
 | NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
 | NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
-| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010, TC-EVENT-002, TC-EVENT-003 | `src/locales/locales.test.ts`, `src/lib/dates.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): language switch, detection, memory, key completeness; account and event screens and emails in si/ta/en; event dates and times in the NFR-10 formats (month names from the translation files, Sri Lanka wall-clock time, never converted). Automated tests pass; manual not run. Native-speaker review still to come |
-| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010, TC-EVENT-007, TC-EVENT-008 | | Planned | Partial (#2, #3): account and event screens at 360 px (manual). PWA and offline message still to come |
-| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; manual not run |
+| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010, TC-ACCOUNT-015, TC-EVENT-002, TC-EVENT-003 | `src/locales/locales.test.ts`, `src/lib/dates.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/events.spec.ts`, `tests/e2e/delete-account.spec.ts` | Planned | Partial (#1, #2, #3): language switch, detection, memory, key completeness; account and event screens and emails in si/ta/en; event dates and times in the NFR-10 formats (month names from the translation files, Sri Lanka wall-clock time, never converted). Automated tests pass; manual not run. Native-speaker review still to come |
+| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010, TC-ACCOUNT-015, TC-EVENT-007, TC-EVENT-008 | | Planned | Partial (#2, #3): account and event screens at 360 px (manual). PWA and offline message still to come |
+| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-ACCOUNT-015, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts`, `tests/e2e/delete-account.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; #2 F1b: Settings (also with its error) and "account deleted" pages in si/ta/en; manual not run |
 | NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
 | NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `tests/config/preview-address.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs`, `scripts/wait-for-preview.ts`, `sonar-project.properties`, `tests/config/coverage-scope.test.ts` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). #1 Part 1b: gate 14 preview checks (CI waits for the pull request's Cloudflare preview of this commit, then runs `tests/preview/`); gate 13 SonarQube Cloud scan (coverage of logic files; a unit test keeps the local and SonarQube coverage lists the same). Lighthouse, ZAP and later gates still to come |
@@ -290,3 +290,4 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | 0.4 | 2026-12-10 | Issue #3 (F2 Events): tests linked to FR-05-AC1 to AC4, FR-06-AC1 and FR-07-AC1 (partial), NFR-01, NFR-07, NFR-10, NFR-11, NFR-12. FR-06-AC2, FR-07-AC2 and FR-07-AC3 wait for F3/F6/F7. Manual cases TC-EVENT-001 to 009 (008 and 009 blocked until invite-test). |
 | 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): tests linked to NFR-01, NFR-05, NFR-07 (preview checks against Cloudflare + invite-test; security headers), NFR-02 (admin key kept out of Playwright, now Planned) and NFR-15 (preview address, CI job). TC-ACCOUNT-012 partly automated. |
 | 0.6 | 2026-12-17 | Issue #1 Part 1b: NFR-15 adds the SonarQube Cloud scan (gate 13) and the coverage-scope test. Manual results on invite-test: TC-ACCOUNT-009 (iPhone), 011, 012 passed; TC-ACCOUNT-008, TC-EVENT-008 and 009 unblocked. |
+| 0.7 | 2026-12-19 | Issue #2 F1b (delete account): tests linked to FR-04-AC1, AC2 and AC5 (Deno unit tests of the function, API, access and E2E tests, gate D); NFR-01, NFR-10, NFR-11, NFR-12 extended; NFR-04 partly covered. FR-04-AC3 waits for F4/F7 links, AC4 for the F6 email queue. Manual cases TC-ACCOUNT-013 to 015. |

@@ -1,0 +1,83 @@
+# Risks and things not to forget
+
+| Item | Value |
+| --- | --- |
+| Document | Living list of open risks, pending decisions and reminders |
+| Version | 0.1 |
+| Date | 2026-12-19 |
+| Status | Draft: waiting for owner review |
+| Related docs | [plain-guide.md](plain-guide.md), [test-plan-v1.md](test-plan-v1.md) section 7 (testing risks R-01 to R-15), [architecture.md](architecture.md) section 10 (technical risks) |
+
+**What this page is for:** one place for the things that are easy to forget between features: decisions still owed, work promised for a later feature, known weak spots, and setup that must be repeated for the live project. The long-term risk tables stay in the test plan and the architecture; this page links to them instead of copying them.
+
+**How to keep it useful:**
+1. Add a row when something is postponed ("we'll do that in F5"), when a decision is pending, or when we accept a risk.
+2. When an item is done, set **Status** to `Closed` with the date and the PR. **Never delete a row**, so we can see what was decided and why.
+3. Check this page at the start of every feature, and before go-live (section 4).
+
+Status values: `Open` (needs action), `Decision needed` (waiting for the owner), `Accepted` (we live with it, on purpose), `Closed`.
+
+---
+
+## 1. Decisions waiting for the owner
+
+| ID | What | Why it matters | Options / next step | Status |
+| --- | --- | --- | --- | --- |
+| K-01 | **Login throttling (FR-02-AC5):** the requirement says "block after 5 failed logins in 15 minutes for that email". Supabase can only limit attempts per internet address (IP), not per email, on our plan | Someone could slowly guess one person's password from many addresses | Accept the per-IP limit + CAPTCHA and change the AC wording, or look for another way. Currently `Blocked` in traceability | Decision needed |
+| K-02 | **Second flaky test:** the password-reset browser test failed once because the local email step took 7-8 seconds | A flaky test hides real failures | Proposed: longer wait only on email steps; needs a bug ticket | Decision needed |
+| K-03 | **Repository ruleset:** add "Preview checks" and "SonarCloud Code Analysis" as required checks and allow **Squash** merges only | Without it, a pull request could be merged with these checks red | Owner sets it in GitHub → Settings → Rules; Claude can confirm it from the public API | Open (not yet confirmed) |
+
+## 2. Work promised for later features
+
+| ID | What | Promised for | Why it matters | Status |
+| --- | --- | --- | --- | --- |
+| K-10 | **Delete account must also delete uploaded files** (card designs, finished cards) before deleting the login, and still be all-or-nothing (FR-04-AC2, AC5) | F5 Cards | Otherwise a deleted couple's files would stay in storage | Open |
+| K-11 | **Old guest and family links must say "This link is no longer valid"** after an account is deleted (FR-04-AC3), tested by end-to-end scenario E2E-05 | F4 (family links), F7 (RSVP links) | Guests must not see anything of a deleted account | Open |
+| K-12 | **"Your account was deleted" confirmation email** (FR-04-AC4) | F6 Sending (with the email queue; owner decision 2026-12-17) | Required by the requirement; reassures the couple | Open |
+| K-13 | **Own email domain:** invite-test sends through Resend's free test sender, which delivers **only to the owner's own email** | F6 Sending | Real couples and guests can't get emails until a domain with SPF/DKIM/DMARC is set up | Open |
+| K-14 | **Make the app smaller to download** (about 236 KB compressed now): load each page's code only when needed | Before F7 RSVP | The RSVP page must open fast on slow phones (NFR-08) | Open |
+| K-15 | **Flaky CAPTCHA in automated iPhone tests:** Cloudflare's CAPTCHA script sometimes takes 25+ seconds to load in WebKit, so a login test times out (seen again 2026-12-19) | Bug ticket `bug/<n>-turnstile-flaky` (agreed 2026-12-11), not yet raised | Flaky tests waste time and hide real failures | Open |
+| K-16 | **Automatic deletion 180 days after the last event**, with a reminder email 14 days before (NFR-04) | After F6 (needs email) | Privacy promise to couples | Open |
+
+## 3. Known weak spots we have accepted (or are watching)
+
+| ID | What | Why it's OK for now / what we do | Status |
+| --- | --- | --- | --- |
+| K-20 | **Delete account asks for the typed word only, not the password again.** Someone holding an unlocked, logged-in phone could delete the account | Owner decision 2026-12-17: keeps it simple; the word must be typed exactly | Accepted |
+| K-21 | **Other devices find out about a deletion only when the app checks:** at start-up or when the user switches back to the app. Until then an open screen may still show the old page | The data is already deleted on the server, so nothing more can be read or saved. Tested automatically and in TC-ACCOUNT-014 | Accepted |
+| K-22 | **Backups keep deleted data for up to 7 days** (Supabase's standard backup period on the planned plan) | Stated in the requirements (NFR-04) and on the "account deleted" page. Check the real backup period of the plan chosen for live | Accepted (check before go-live) |
+| K-23 | **The allowed-websites list of our server functions (CORS) can't be tested locally.** The local Supabase answers "anyone may call" by itself | Checked against invite-test by an automatic preview check (F1b step 3) | Open (until step 3) |
+| K-24 | **Supabase login signing keys:** if they are ever rotated on a cloud project, Supabase's own check in front of our functions may refuse real users | Before any rotation, switch that check off for the functions (our own check inside stays). See architecture section 10 | Accepted (remember before rotating) |
+| K-25 | **Changes to server functions are not live until deployed**, separately from the website | Deploy to invite-test with the owner's OK after each function change; deploying to live is a release step | Open (process) |
+| K-26 | **The Sinhala and Tamil wording is a draft** written without a native speaker | Native-speaker review of all screens and emails before release (exit criterion X-09; test-plan risk R-13) | Open |
+| K-27 | **Moderate security warnings in build-only tools** (glob/minimatch inside the PWA plugin). There is no fix yet that doesn't break things | They never reach users' browsers; CI blocks only high and critical warnings. Dependabot may fix it later | Accepted |
+| K-28 | **Dependabot pull request #15 (TypeScript 7) fails** | Don't merge it until the tools support TypeScript 7 | Open |
+| K-29 | **Cloudflare now calls Pages "legacy"** (new features go to Workers first) | Pages kept for v1; move only if Cloudflare announces an end date (architecture section 10) | Accepted |
+| K-30 | **Automated tests that fake a server failure** are ignored on the iPhone setup unless the app's service worker is switched off (found in F1b: a test account was really deleted) | Rule added to test-strategy section 8: such tests use `serviceWorkers: 'block'` | Closed 2026-12-19 (F1b) |
+| K-31 | **The first call to a server function can be slow** (the function runner starts a fresh copy: up to ~17 s locally while all tests run at once). A browser test waiting the default 5 s failed once on Pixel (2026-12-19) | Tests wait up to 20 s only where they wait for the delete function's answer. Watch the time on invite-test/live too: if a real user waits long on "Deleting…", consider a "this can take a few seconds" hint | Open (watch) |
+
+## 4. Before go-live: repeat on the live project
+
+The live Supabase project (`invite-live`) doesn't exist yet. When it's created, these must be done again and checked. Most are in test case **TC-ACCOUNT-011**:
+
+| ID | What | Status |
+| --- | --- | --- |
+| K-40 | Create `invite-live` in **Singapore** (invite-test is in Seoul, owner's choice 2026-12-16; live must be close to Sri Lanka) | Open |
+| K-41 | Copy the login settings exactly: confirm email **on**, confirm phone **on** (otherwise sign-up reveals which emails have accounts), password at least 8 characters, link expiry 1 hour or less, real CAPTCHA keys, our email templates. **Not** the local test values (raised limits, localhost addresses, test CAPTCHA key) | Open |
+| K-42 | Push the database migrations, deploy every Edge Function, set the allowed redirect addresses, and set the real Cloudflare Turnstile and Resend keys (in dashboards only, never in chat or code) | Open |
+| K-43 | Check the free-tier limits (storage, function calls, emails) and plan the upgrade before launch (test-plan risk R-11) | Open |
+| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 015, TC-EVENT-008, TC-EVENT-009 | Open |
+
+## 5. Process reminders
+
+- **Squash and merge uses the commit message, not the pull request title**, when a pull request has a single commit. Type the agreed message (for example `feat: delete account (#2)`) in the merge box.
+- **`npm run db:reset` wipes the local accounts.** Claude warns before running it. After a reset, log out in the browser and sign up again.
+- **Local Docker glitch:** if tests suddenly fail with "connection reset", quit Docker Desktop fully, run `wsl --shutdown`, start Docker, then `npm run db:start`.
+- **After linking the CLI to invite-test,** the local start may try a program version that only exists in the cloud. Fix: delete `supabase/.temp/rest-version` (a git-ignored cache note) and start again.
+- **Never paste keys or passwords into chat.** They go in the Supabase / Cloudflare dashboards, GitHub secrets or the git-ignored `.env` files.
+
+## 6. Change log
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.1 | 2026-12-19 | First version, written during F1b (delete account) at the owner's request: decisions owed, work promised for later features, accepted weak spots, go-live checklist, process reminders. |

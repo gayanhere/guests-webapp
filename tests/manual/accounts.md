@@ -4,7 +4,8 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 
 ## Scope notes
 
-- **This file currently covers F1a (issue #2): email sign-up, login, password reset and log out** (FR-02, FR-03, plus NFR-05 and NFR-12 for these screens). Google login (FR-01) and account deletion (FR-04) cases are added with F1c and F1b.
+- **This file covers F1a and F1b (issue #2): email sign-up, login, password reset, log out, and deleting the account** (FR-02, FR-03, FR-04, plus NFR-05 and NFR-12 for these screens). Google login (FR-01) cases are added with F1c. FR-04-AC3 (old guest links say "no longer valid") and AC4 (confirmation email) are tested when those links (F4/F7) and the email queue (F6) exist.
+- **Deleting accounts:** always use an account made just for that test. Never delete your own main test account.
 - **Already automated** (Playwright, emulated Desktop Chrome, Pixel and iPhone): the main flows: sign up, then confirm, then log in; same message for wrong password and unknown email; log out and Back; reset link works once; broken links; CAPTCHA token required; access control on `profiles`. See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how emails look, other browsers, real browser restarts, keyboard and screen reader, and settings on the cloud projects.
 - **How to run locally (laptop):**
   1. Start Docker Desktop.
@@ -401,6 +402,116 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - Step 2: done by the automated preview check `tests/preview/public-api.spec.ts` (green on pull request #16): log in, sign up and reset with the fake token, and with no token, all answered 400 `captcha_failed`, no access token. As expected.
 
 **Status:** Pass · **Last run:** 2026-12-17 · https://chore-1-cloud-setup.guests-webapp.pages.dev · iPhone, Safari (step 1); CI (step 2) · Owner
+
+### TC-ACCOUNT-013: Delete my account: typed confirmation, then everything is gone
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-04-AC1, FR-04-AC2 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Functional, Security |
+| Devices | Laptop Chrome (local) now; Tier 1 phones on the preview link once the function is on invite-test (F1b step 3) |
+| Automated by | `tests/e2e/delete-account.spec.ts`, `tests/api/delete-account.spec.ts` (partial: emulated devices, local Supabase). Kept manual for real phone keyboards (capital letters, auto-correct) and to look inside the database yourself |
+
+**Preconditions**
+- Local app running (see "How to run locally" above).
+- A confirmed account made for this test only, e.g. `delete-test-013@example.test` (it will be deleted).
+- One event in it, e.g. title `සඳුනි & කසුන් Wedding`, date 2027-02-20, venue `Galle Face Hotel`.
+
+**Steps**
+1. Log in. On **My events**, tap **Settings** (under "Logged in as").
+2. Check the page shows **Account: delete-test-013@example.test**.
+3. Type `delete` (small letters) in the box. Look at the red button.
+4. Clear the box and type `DELETE`. Look at the button again.
+5. Tap **Delete my account**.
+6. Press the browser **Back** button twice.
+7. Go to the **Log in** page and log in with the same email and password.
+8. In Supabase Studio (http://127.0.0.1:54323): **Authentication → Users**: search for the email. Then **Table Editor → events**: look for the event title.
+
+**Test data**
+- Email `delete-test-013@example.test`; event title `සඳුනි & කසුන් Wedding`; confirmation words `delete`, then `DELETE`.
+
+**Expected result**
+- Step 3: the button stays greyed out and can't be tapped.
+- Step 4: the button becomes red and can be tapped. On a phone, the keyboard starts in capital letters and doesn't "correct" the word.
+- Step 5: the button shows "Deleting…", then the page **Your account has been deleted**. It says backup copies are erased within 7 days. No email address or event is shown.
+- Step 6: never **My events** or the event title, not even for a moment.
+- Step 7: "Email or password is incorrect."
+- Step 8: no user with that email, and no row with that event title.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-014: Another device that is still logged in finds out the account was deleted
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-04-AC2 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Laptop: Chrome + Edge (local) now; laptop + a Tier 1 phone on the preview link after F1b step 3 |
+| Automated by | `tests/e2e/delete-account.spec.ts` (partial: a second emulated browser; "switching back to the tab" is simulated). Kept manual for real phones: switching apps, locking and unlocking the screen |
+
+**Preconditions**
+- A confirmed account made for this test only, e.g. `delete-test-014@example.test`, with one event.
+- Two browsers: "device 1" (e.g. Chrome) and "device 2" (e.g. Edge, or a phone on the preview link).
+
+**Steps**
+1. Log in with the same account on device 1 and device 2. Both show **My events** with the event.
+2. On device 2, switch to another app or tab (on a phone: open WhatsApp, or lock the screen).
+3. On device 1: **Settings** → type `DELETE` → **Delete my account**.
+4. On device 2, come back to the app's tab (unlock the phone, or switch back from WhatsApp).
+5. On device 2, if it still shows **My events**, reload the page.
+
+**Test data**
+- Email `delete-test-014@example.test`; event title `நிலானி & ராஜ் Homecoming`.
+
+**Expected result**
+- Step 3: device 1 shows **Your account has been deleted**.
+- Step 4: within a few seconds, device 2 shows **Your account has been deleted** by itself. Step 5 should not be needed. Note it in "Actual result" if it was.
+- After step 4 or 5, tapping **Settings** or creating an event on device 2 is impossible; device 2 is logged out.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-015: Settings and "account deleted" pages in Sinhala and Tamil, on a 360 px phone, with a screen reader
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-04-AC1, NFR-10, NFR-11, NFR-12 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Localisation, Accessibility |
+| Devices | Laptop Chrome with device toolbar at 360 px; NVDA (Windows) or VoiceOver (iPhone) |
+| Automated by | `tests/e2e/delete-account.spec.ts` (partial: axe scans in si, ta, en, also with the error message showing). Kept manual for wording, layout and how a screen reader reads it |
+
+**Preconditions**
+- A confirmed account, e.g. `si-test-015@example.test`. This test does **not** delete it.
+
+**Steps**
+1. Log in, switch to **සිංහල**, open **Settings** (සැකසුම්). Set the window to 360 px wide (Chrome device toolbar).
+2. Read the page. Check nothing is cut off or overlaps and the red button fits.
+3. Switch to **தமிழ்** and repeat step 2.
+4. Open http://localhost:5173/account-deleted in Sinhala, then Tamil, and repeat step 2. (The page can be opened directly: it shows no data.)
+5. In English, with the screen reader on, move through the Settings page with **Tab** only.
+
+**Test data**
+- Languages si, ta; width 360 px.
+
+**Expected result**
+- Steps 2-4: all text is in the chosen language except the word `DELETE`, which the text tells you to type in English capital letters. The instructions make sense to a native speaker (note any odd wording).
+- Step 5: the screen reader reads the box label "To confirm, type DELETE" and its hint. The greyed-out button is skipped until `DELETE` is typed, then it is read as "Delete my account, button".
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
 
 ## Execution log
 

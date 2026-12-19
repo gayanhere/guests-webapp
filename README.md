@@ -2,7 +2,7 @@
 
 A web app (PWA) where couples import guests, generate a personalised e-card per guest, send through a guided WhatsApp queue, email or share button, and track RSVPs for the hotel headcount. Sinhala, Tamil and English.
 
-**Start here:** the project documents are in [docs/](docs/) and the rules for working on the project are in [CLAUDE.md](CLAUDE.md).
+**Start here:** the project documents are in [docs/](docs/) and the rules for working on the project are in [CLAUDE.md](CLAUDE.md). For a jargon-free overview read [docs/plain-guide.md](docs/plain-guide.md); open risks and reminders are in [docs/risks.md](docs/risks.md).
 
 ## What you need on your computer
 
@@ -11,6 +11,7 @@ A web app (PWA) where couples import guests, generate a personalised e-card per 
 | Node.js 24 or newer (project uses 26, see `.nvmrc`) | Runs the build tools and tests | `node --version` |
 | Git | Version control | `git --version` |
 | Docker Desktop | Runs a private copy of Supabase on your computer | `docker --version` |
+| Deno 2 (project uses 2.9.9, see `.dvmrc`). Install: `winget install DenoLand.Deno` | Runs the Edge Functions' unit tests (`npm run test:functions`) | `deno --version` |
 
 ## First-time setup
 
@@ -57,10 +58,11 @@ The CAPTCHA uses Cloudflare's public **test keys** locally: the box says "Testin
 | `npm run format` | Tidies the code formatting (Prettier). `format:check` only checks |
 | `npm run typecheck` | Checks TypeScript types |
 | `npm run test:unit` | Runs the unit tests (Vitest, files ending in `.test.ts`) |
+| `npm run test:functions` | Edge Function unit tests and type-check (Deno, files ending in `_test.ts` in `supabase/functions/`) |
 | `npm run test:coverage` | Unit tests plus a coverage report: which lines of the logic files they ran. Open `coverage/index.html` to click through it |
 | `npm run test:e2e` | Runs the Playwright tests (files ending in `.spec.ts`): API and access-control tests once, screen tests on Desktop Chrome, Pixel and iPhone. Needs the local Supabase running |
 | `npm test` | Unit tests, then Playwright tests |
-| `npm run check` | Lint + format check + type-check + unit tests (quick check before committing) |
+| `npm run check` | Lint + format check + type-check + unit tests + Edge Function tests (quick check before committing) |
 | `npx playwright show-report` | Opens the last Playwright HTML report |
 | `npx playwright test --ui` | Opens Playwright's visual test runner (good for watching tests step by step) |
 | `npm run icons` | Re-creates the app icons from the design in `scripts/generate-icons.mjs` |
@@ -97,7 +99,7 @@ Playwright refuses to start if the app or database address could be **live**. Te
 
 | Folder | Contents |
 | --- | --- |
-| `docs/` | Requirements, architecture, test strategy, test plan, traceability |
+| `docs/` | Requirements, architecture, test strategy, test plan, traceability, plain-language guide, risks and reminders |
 | `src/` | The app (React + TypeScript). `router.tsx` lists every page and its address |
 | `src/features/` | One folder per feature, e.g. `accounts/` (sign up, log in, password reset), `events/` |
 | `src/components/` | Shared building blocks: page frame, language switch, form field, CAPTCHA box |
@@ -112,5 +114,6 @@ Playwright refuses to start if the app or database address could be **live**. Te
 | `config/` | Helpers for tool settings: reading the security headers, working out preview addresses, which files count for test coverage |
 | `tests/manual/` | Manual test cases |
 | `supabase/` | Local Supabase settings (`config.jsonc`), database migrations, email templates |
+| `supabase/functions/` | Edge Functions (server code, Deno): one folder each, e.g. `delete-account/`; shared helpers in `_shared/`; unit tests end in `_test.ts` |
 | `scripts/` | Helper scripts (local Supabase, database safety checks, icons, waiting for a preview in CI) |
 | `.github/` | CI pipeline and Dependabot settings |
