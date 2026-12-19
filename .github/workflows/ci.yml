@@ -88,6 +88,14 @@ jobs:
       - name: Unit tests (Vitest)
         run: npm run test:unit
 
+      - name: Install Deno (version from .dvmrc), which runs the Edge Function tests
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Edge Function unit tests and type-check (Deno)
+        run: npm run test:functions
+
       - name: Build the app
         run: npm run build
 
@@ -132,8 +140,9 @@ jobs:
       - name: Start a throw-away local Supabase (Docker) and write the test settings
         # Same as "npm run db:start" on your computer: a fresh database built from
         # supabase/migrations, plus the fake inbox (Mailpit). Parts the tests don't use are
-        # skipped (-x) to save time. Nothing here touches invite-test or live.
-        run: npm run db:start -- -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime,storage-api,edge-runtime
+        # skipped (-x) to save time. The Edge Function runner stays ON: the tests call the real
+        # function code (e.g. delete-account). Nothing here touches invite-test or live.
+        run: npm run db:start -- -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime,storage-api
 
       - name: Database safety checks (RLS on, access test per table, no rights for anon)
         run: npm run db:check
@@ -285,6 +294,14 @@ jobs:
 
       - name: Unit tests with coverage report (writes coverage/lcov.info for SonarQube)
         run: npm run test:coverage
+
+      - name: Install Deno (version from .dvmrc)
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version-file: .dvmrc
+
+      - name: Edge Function tests with coverage report (writes coverage/deno/lcov.info for SonarQube)
+        run: npm run test:functions:coverage
 
       - name: Scan with SonarQube Cloud
         uses: SonarSource/sonarqube-scan-action@v9

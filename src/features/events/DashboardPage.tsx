@@ -7,7 +7,8 @@
 //   3. The couple's events, soonest first, each with Edit (FR-06) and Delete (FR-07).
 //      While loading: "Loading your events…". If loading fails: a message and "Try again".
 //      With no events yet: a short explanation.
-//   4. Who is logged in, and the Log out button (FR-03).
+//   4. Who is logged in, a link to Settings (where the account can be deleted, FR-04), and the
+//      Log out button (FR-03).
 //
 // Deleting: Delete opens a "Delete this event?" dialog (FR-07-AC1). Only after "Delete event"
 // is pressed is the event removed. (Guest and RSVP counts are added to the dialog once guests
@@ -121,6 +122,9 @@ export function DashboardPage() {
 
       <hr className="divider" />
       <p data-testid="logged-in-as">{t('dashboard.loggedInAs', { email: user?.email ?? '' })}</p>
+      <p>
+        <Link to="/settings">{t('dashboard.settings')}</Link>
+      </p>
       <button type="button" className="button" onClick={() => void logOut()}>
         {t('dashboard.logOut')}
       </button>

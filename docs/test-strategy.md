@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.4 |
-| Date | 2026-12-16 |
+| Version | 0.5 |
+| Date | 2026-12-19 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -155,6 +155,8 @@ Full rules are in `CLAUDE.md`; summary:
 - **Fixtures** in `tests/fixtures/` for logged-in User A and User B, and for test data creation and cleanup.
 - **Locators:** `getByRole`, `getByLabel`, `getByTestId` only. No CSS or XPath selectors.
 - **No `waitForTimeout`** (no fixed sleeps). Use Playwright's auto-waiting and `expect(...)` assertions that retry. Like using `WebDriverWait` everywhere, but built in.
+- **Faking a server answer** (`page.route`, e.g. "the server fails"): the test must also set `test.use({ serviceWorkers: 'block' })`. The app's service worker (PWA) handles network calls, and in WebKit (the iPhone project) Playwright can't intercept calls that go through it, so the real server would answer. Found in F1b, where the fake failure was ignored on iPhone and the test account was really deleted.
+- **Time limits:** a test that must log in through the screen more than once may call `test.slow()` (3x the time limit). That is not the `@slow` tag, which moves a test to the nightly run.
 - **Playwright projects:** Desktop Chrome, Pixel (Android emulation), iPhone (WebKit emulation) on every pull request. Desktop Firefox and WebKit run in the nightly build.
 - **Test titles start with the requirement ID** so reports map to requirements, and use tags for suites:
 
@@ -246,7 +248,7 @@ Every pull request to `main` must pass **all** gates. `main` is protected: no di
 | 4 | Type-check | `tsc --noEmit` | 0 errors |
 | 5 | Unit tests | Vitest, Deno test | All pass; translation keys complete for si/ta/en |
 | 6 | Build | `vite build` | Succeeds; frontend bundle scan finds no secret-key patterns |
-| 7 | Database checks | Fresh local Supabase + migrations | Migrations apply from scratch; **every `public` table has RLS enabled** (SQL check); **every table has a matching file in `tests/access/`** (script) |
+| 7 | Database checks | Fresh local Supabase + migrations | Migrations apply from scratch; **every `public` table has RLS enabled** (SQL check); **every table has a matching file in `tests/access/`** (script); `anon` has no rights on any table; **every table is linked to its owner's login with `on delete cascade`**, so deleting an account removes its rows (FR-04-AC2) (`scripts/check-db-gates.mjs`, gates A-D) |
 | 8 | Access-control tests | Playwright `tests/access/` | All pass |
 | 9 | API tests | Playwright `tests/api/` | All pass |
 | 10 | E2E + a11y tests | Playwright `tests/e2e/` on Desktop Chrome, Pixel, iPhone | All pass; axe 0 serious/critical |
@@ -288,3 +290,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | 0.2 | 2026-12-08 | Owner approved test-only tools added to the stack: gitleaks, Lighthouse CI, OWASP ZAP, k6, Vitest, Deno test. Added warning that test phone numbers may be real. |
 | 0.3 | 2026-12-16 | Issue #1 Part 1b (owner decision): `invite-test` uses the real CAPTCHA, so automated tests can't log in there. Gate 14 becomes logged-out **preview checks** (`tests/preview/`) with no admin key in CI; logged-in journeys stay on the CI copy and are checked by hand on previews. Preview environment, Turnstile and Resend rows updated. Every browser test now also fails on a security-policy (CSP) violation, because the local copy sends the same headers as Cloudflare. |
 | 0.4 | 2026-12-17 | Issue #1 Part 1b (owner decision): gate 13 SonarQube Cloud scan added to CI. The 80% coverage rule counts logic files only (unit tests); screens and Supabase-calling files are covered by Playwright and left out of the number. Required for merging after 3 green runs. |
+| 0.5 | 2026-12-18 | Issue #2 (F1b delete account): gate 7 also fails when a table isn't deleted together with its owner's login (gate D). Edge Function unit tests (Deno, `npm run test:functions`) run in CI gate 5; their coverage goes to SonarQube like the app's (logic files only: each function's `index.ts` wiring is covered by Playwright). The CI copy of Supabase now runs the Edge Functions. Section 8: tests that fake a server answer block the service worker; `test.slow()` for multi-login tests. |

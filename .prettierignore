@@ -12,6 +12,8 @@ playwright-report/
 test-results/
 blob-report/
 package-lock.json
+# Deno's record of exact Edge Function library versions (written by Deno itself).
+supabase/functions/deno.lock
 
 # Generated app icons.
 public/icons/

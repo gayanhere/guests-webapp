@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Architecture description |
-| Version | 0.6 |
-| Date | 2026-12-16 |
+| Version | 0.7 |
+| Date | 2026-12-19 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md) |
 
@@ -103,7 +103,7 @@ flowchart LR
 | `public-add-guests` | Family contributor page | Check link token and expiry, check CAPTCHA, rate-limit, insert into `pending_guests`. | FR-17 |
 | `send-email` | Couple (logged in) | Check the user owns the event, queue one email job per unsent guest with an email address. | FR-27 |
 | `email-worker` | pg_cron (every minute) | Send queued emails in batches of 50 through Resend, update status. | FR-27, FR-28 |
-| `delete-account` | Couple (logged in) | Delete storage files, then the auth user (database rows are removed by `ON DELETE CASCADE`). Send confirmation email. | FR-04 |
+| `delete-account` | Couple (logged in) | Ask the Auth server who the caller is (the user id comes **only** from the login pass; the body must be exactly `{"confirm":"DELETE"}`). Delete storage files (step added with F5), then the auth user: database rows are removed by `ON DELETE CASCADE` in the same database transaction, so it is all-or-nothing. Up to 3 attempts. Confirmation email added with F6 (through the email queue). **Built (#2, F1b):** `supabase/functions/delete-account/`; on invite-test since 2026-12-19. | FR-04 |
 | `retention-cleanup` | pg_cron (daily) | Send 14-day reminders; delete event data 180 days after the last event. | NFR-04 |
 
 **Rules for every Edge Function:**
@@ -111,6 +111,12 @@ flowchart LR
 - Public functions look up rows **by token only** and touch only the rows linked to that token.
 - Never log names, phone numbers, emails or tokens. Logs contain only IDs, status codes and timings.
 - Return the same "not valid" answer (HTTP 404) for wrong, expired, revoked or deleted tokens, so nobody can tell them apart.
+- **Logged-in functions** (F1b onwards): `verify_jwt` stays **on** in `supabase/config.jsonc` (Supabase checks the login pass's signature first), and the function **also** asks the Auth server who the caller is (`auth.getUser(token)`), because `verify_jwt` alone lets the public API keys through. The user id is taken only from that answer, never from the request body.
+- **Admin key:** read from `SUPABASE_SECRET_KEYS` (Supabase's new secret keys) with `SUPABASE_SERVICE_ROLE_KEY` as fallback (`supabase/functions/_shared/admin-key.ts`). Both are provided by Supabase automatically; nobody types them in.
+- **Browser access (CORS):** only our app's addresses may call the functions from a browser: `localhost`/`127.0.0.1` dev and preview ports, `https://guests-webapp.pages.dev` and its preview subdomains (`supabase/functions/_shared/cors.ts`). Caveat: the **local** Supabase gateway answers `Access-Control-Allow-Origin: *` itself, so this list only takes effect in the cloud; it is checked on invite-test by the preview checks.
+- Shared code sits in `supabase/functions/_shared/`; decisions go in a `handler.ts` that gets its outside services passed in, so Deno unit tests can use fakes; `index.ts` only connects the real services.
+
+**Deleted account on other devices (FR-04):** a deleted account's login pass keeps a valid signature until it expires (up to 1 hour), and the Supabase browser library does not notice the deletion by itself. So the app asks the Auth server "who am I?" at start-up and whenever its tab becomes visible again; the answer `403 user_not_found` logs that device out and shows "Your account has been deleted" (`src/lib/auth/AuthProvider.tsx`). The data is already gone on the server, so nothing more can be read in the meantime.
 
 ## 3. Main data flows
 
@@ -476,7 +482,7 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 | Secret | Where it's stored | Visible in browser? |
 | --- | --- | --- |
 | Supabase URL and **publishable (anon) key** | Cloudflare Pages environment variables; local `.env` (git-ignored) | Yes, by design. It's public and only allows what RLS allows. |
-| Supabase **secret (service_role) key** | Supabase Edge Function secrets only (provided automatically) | **Never** |
+| Supabase **secret (service_role) key** | Supabase Edge Function secrets only (provided automatically as `SUPABASE_SECRET_KEYS` / `SUPABASE_SERVICE_ROLE_KEY`) | **Never** |
 | Resend API key | Supabase Edge Function secrets; a separate **sending-only** key as the SMTP password in Supabase Auth settings (login emails, see section 7) | **Never** |
 | Turnstile site key | Cloudflare Pages env variable | Yes (public by design) |
 | Turnstile secret key | Supabase Edge Function secrets and Supabase Auth settings | **Never** |
@@ -523,6 +529,8 @@ guests_webapp/
 | A service-role bug in an Edge Function bypasses RLS | Data leak across couples | Functions query only by token; code review checklist; API tests for every function with wrong tokens and other users' ids. |
 | Link preview cached or logged with the token | One couple's event title shown for another link, or tokens in logs | `Cache-Control: private, no-store`; no URL logging in the Pages Function; API test checks headers. |
 | Free-tier limits (storage, function calls, emails) | Service stops during a busy week | Monitor usage; upgrade before launch; generated cards stored at web size. |
+| A cloud project's login signing keys are rotated | Supabase's `verify_jwt` gate may refuse valid login passes, so "Delete my account" stops working | Supabase's docs say to switch `verify_jwt` off for functions before rotating. The function's own `getUser` check keeps protecting it, so it is safe to switch off. Check this before any key rotation on invite-test or live. |
+| Edge Function changes are not live until deployed | The cloud runs an old version of a function | Deploy with `npx supabase functions deploy <name>` to invite-test (owner's OK), then the preview checks run against it; live deploy is a release step. |
 | Cloudflare labels Pages "legacy" (new features go to Workers first; seen 2026-12-16) | Pages could lose features or be retired, forcing a move | Pages kept for v1 (approved stack, preview links work as planned). If Cloudflare announces an end date, move to Workers with static assets: config file, the guard's preview address pattern, and the link-preview function (AD-08) change. |
 
 ## 11. Change log
@@ -535,3 +543,4 @@ guests_webapp/
 | 0.4 | 2026-12-10 | Issue #3 (F2 Events): `events` table built (limits, deadline rule, column-level grants; `retention_until` deferred to NFR-04 work). Logged-in screens use TanStack Query; its cache is emptied on log out so the next person on the same browser sees nothing of the previous user. Event dates and times are shown using month names and patterns from the translation files (browsers disagree on Sinhala month names), never converted between time zones. |
 | 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): `invite-test` stays in Seoul (owner decision); `invite-live` remains Singapore. Recorded in section 7 with its effect on performance measurements. Login emails on cloud projects go through custom SMTP (Resend's test sender on `invite-test`); section 8 lists the sending-only Resend key. Cloudflare Pages project `guests-webapp` created (previews per branch; production deployments off until go-live); risk added: Pages labelled "legacy". Security headers in `public/_headers` (NFR-07). Preview row: CI runs logged-out preview checks there. |
 | 0.6 | 2026-12-17 | Issue #1 Part 1b: SonarQube Cloud connected (CI job, `sonar-project.properties`); `@vitest/coverage-v8` added to section 6.2 (owner approved). |
+| 0.7 | 2026-12-19 | Issue #2 F1b (delete account): `delete-account` function built; rules for logged-in functions (`verify_jwt` on + `getUser`, admin key from `SUPABASE_SECRET_KEYS` with fallback, CORS list and its local caveat, handler/index split for unit tests); other devices notice a deleted account (start-up and tab-return check); two technical risks added (signing-key rotation, deploying functions). |

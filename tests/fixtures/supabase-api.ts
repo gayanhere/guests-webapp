@@ -4,6 +4,7 @@
 //   - create a test user that is already confirmed (fast setup, no email clicking),
 //   - log that user in and get their "access token" (their logged-in pass),
 //   - read/write tables AS that user, or as a visitor who is not logged in,
+//   - call our Edge Functions (e.g. delete-account) as that user, or as a visitor,
 //   - delete the user again after the test (cleanup).
 //
 // Two HTTP clients, on purpose:
@@ -175,6 +176,18 @@ export class SupabaseApi {
     return users.find((user) => user.email === email)?.id;
   }
 
+  /**
+   * Does this user still exist? (Checked with the admin key.) Used to prove an account really
+   * was, or really was NOT, deleted (FR-04).
+   */
+  async userExists(id: string): Promise<boolean> {
+    const response = await this.adminFetch('GET', `users/${id}`);
+    // 404 = no such user.
+    if (response.status === 404) return false;
+    await expectAdminOk(response, 'read test user');
+    return true;
+  }
+
   /** Delete a user by email, if they exist (cleanup after sign-up screen tests). */
   async deleteUserByEmail(email: string): Promise<void> {
     const id = await this.findUserIdByEmail(email);
@@ -314,6 +327,45 @@ export class SupabaseApi {
     return this.request.delete(`${this.url}/rest/v1/${table}`, {
       headers: this.restHeaders(as),
       params: filters,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Edge Functions (our own server code), called exactly like the app calls them.
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Call the delete-account Edge Function (FR-04). Returns the raw response, so tests can check
+   * refusals too.
+   * as   = the login pass to send (a user's access token), or null to send none.
+   * body = what to send; the app sends { confirm: 'DELETE' }.
+   * Note: the PUBLIC key always goes in "apikey", like supabase-js does in the app.
+   */
+  async tryDeleteAccount(as: string | null, body: unknown = { confirm: 'DELETE' }) {
+    return this.request.post(`${this.url}/functions/v1/delete-account`, {
+      headers: {
+        apikey: this.publishableKey,
+        ...(as === null ? {} : { Authorization: `Bearer ${as}` }),
+      },
+      data: body,
+    });
+  }
+
+  /**
+   * Ask an Edge Function "may a page from this website call you?" the way a browser does before
+   * a real call (a CORS "preflight": method OPTIONS, with an Origin header).
+   * In:  the function's name (e.g. "delete-account") and the website address to ask for.
+   * Out: the raw response; its "access-control-allow-origin" header holds the answer.
+   */
+  async tryFunctionPreflight(name: string, origin: string) {
+    return this.request.fetch(`${this.url}/functions/v1/${name}`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        // The headers supabase-js sends with a real call.
+        'Access-Control-Request-Headers': 'authorization, apikey, content-type, x-client-info',
+      },
     });
   }
 

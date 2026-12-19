@@ -36,3 +36,8 @@ export const COVERAGE_EXCLUDE = [
   'src/lib/query-client.ts',
   'src/lib/auth/auth-context.ts',
 ];
+
+// Edge Functions (Deno, "npm run test:functions:coverage"): the same rule. Each function's
+// index.ts only connects its handler to the real Supabase (covered by the Playwright API and
+// E2E tests); the decisions live in handler.ts and _shared/, which the Deno unit tests cover.
+export const FUNCTIONS_COVERAGE_EXCLUDE = ['supabase/functions/**/index.ts'];

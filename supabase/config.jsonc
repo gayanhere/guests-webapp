@@ -482,8 +482,9 @@
   },
 
   "edge_runtime": {
-    // PROJECT: off until F1b (the delete-account function is the first Edge Function).
-    "enabled": false,
+    // PROJECT: on since F1b. Runs our Edge Functions (supabase/functions/) on this computer and
+    // in CI, so the API and E2E tests call the real function code.
+    "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
     // `per_worker` (default) — enables hot reload during local development.
     // `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
@@ -496,6 +497,17 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+  },
+
+  // PROJECT: one entry per Edge Function (code in supabase/functions/<name>/index.ts).
+  "functions": {
+    // Deletes the logged-in user's account and all their data (FR-04).
+    "delete-account": {
+      // Security: Supabase refuses any call without a valid login token BEFORE our code runs.
+      // That check alone also lets API keys through, so the function then asks the Auth
+      // server who owns the token (getUser) and only ever deletes that user.
+      "verify_jwt": true,
+    },
   },
 
   "analytics": {
