@@ -548,9 +548,9 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - Step 5: Google asks which account again (it doesn't silently pick one), then **My events**. No second user appears in the dashboard.
 
 **Actual result**
--
+- Owner reported a pass (2026-12-22): first Google login created the account (provider Google) and opened My events; logging in again asked which account and created no second user. As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · device not recorded · Owner
 
 ### TC-ACCOUNT-017: Cancelling on Google's screen leaves you logged out, with a friendly message
 
@@ -583,9 +583,9 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - If Google's screen has no Cancel button and the phone's Back button returns to our Login page **without** the message, that is fine too: write down what you saw.
 
 **Actual result**
--
+- Owner reported a pass (2026-12-22): cancelling on Google's screen returned to Log in with the friendly message, still logged out. As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · device not recorded · Owner
 
 ### TC-ACCOUNT-018: Google account with the same email as an existing email account opens that same account
 
@@ -621,9 +621,9 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - Step 7: the account is deleted (both ways of logging in stop working).
 
 **Actual result**
--
+- Owner reported a pass (2026-12-22). Done with the existing confirmed email account from TC-ACCOUNT-011 (step 1 skipped). After "Continue with Google" the same account opened with its event; the password kept working. As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · device not recorded · Owner
 
 ### TC-ACCOUNT-019: Someone who signed up with your email but never confirmed it can't get into your Google account
 
@@ -644,23 +644,25 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 
 **Steps**
 1. Play the attacker: in the Supabase dashboard (invite-test), **Authentication → Users → Add user → Create new user** with your test Google account's email and the password `Attacker-Pass-019`. **Untick Auto Confirm User.** (This is the same as an attacker signing up in the app and never confirming.) Check the new user shows as **waiting for verification**.
-2. Play yourself: on the **Log in** page, tap **Continue with Google** and choose the Google account with that email.
-3. Create an event, e.g. title `Private test 019`. Log out.
-4. Play the attacker again: log in with the email and `Attacker-Pass-019`.
-5. Clean up: log in with Google, **Settings → Delete my account**.
+2. Play yourself: on the **preview link's** **Log in** page, tap **Continue with Google** and choose the Google account with that email.
+3. In the Supabase dashboard, **Authentication → Users**: find the email and open the user. Look at the provider(s) and the status.
+4. Back in the app, create an event, e.g. title `Private test 019`. Log out.
+5. Play the attacker again: on the **Log in** page, log in with the email and `Attacker-Pass-019`.
+6. Clean up: log in with Google, **Settings → Delete my account**.
 
 **Test data**
 - Your test Google account's email; password `Attacker-Pass-019` (made up for this test only).
 
 **Expected result**
 - Step 2: **My events** opens (you are logged in).
-- Step 4: "Email or password is incorrect." The attacker can't get in.
-- If step 4 lets the attacker in, stop: that is a **security bug** (severity Critical). Raise it before merging.
+- Step 3: still **one** user with that email; its provider is **Google** (the email/password login is gone), and it no longer says "Waiting for verification".
+- Step 5: "Email or password is incorrect." The attacker can't get in: this is the **PASS** result. (The password belongs to the attacker, not to you: you only ever used Google. A **confirmed** password would keep working, see TC-ACCOUNT-018; an unconfirmed one is removed on purpose, risks.md K-35.)
+- **FAIL:** if step 5 lets the attacker in, they are inside **your** account and can see `Private test 019`. Stop: that is a **security bug** (severity Critical). Raise it before merging.
 
 **Actual result**
--
+- Owner reported a pass (2026-12-22). After "Continue with Google", the attacker's password `Attacker-Pass-019` was refused ("Email or password is incorrect"). As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · device not recorded · Owner
 
 ### TC-ACCOUNT-020: A Google-only account can be deleted
 
@@ -691,9 +693,9 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - Step 4: a **new, empty** account is created (the old events don't come back).
 
 **Actual result**
--
+- Owner reported a pass (2026-12-22): the Google-only account was deleted with the typed word only (no password asked); a new Google login afterwards started an empty account. As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · device not recorded · Owner
 
 ### TC-ACCOUNT-021: Continue with Google from the installed app (home-screen icon)
 
@@ -724,9 +726,9 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - If step 2 ends in the normal browser instead, write down exactly what happened on each phone. This is a known risk (risks.md K-32), not a bug to fix in F1c; it decides what we tell couples (for example "log in before adding to the home screen").
 
 **Actual result**
--
+- Owner reported a pass (2026-12-22): Google sign-in started from the home-screen icon; after closing and reopening the app from its icon, it was still logged in as the same user, so the login finished inside the installed app (not in the normal browser). As expected. Phone model not recorded; other Tier 1 phones still to run.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass (one phone) · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · device not recorded · Owner
 
 ### TC-ACCOUNT-022: Google button and messages in Sinhala and Tamil, on a 360 px phone, with a screen reader
 
@@ -758,9 +760,12 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - The wording makes sense to a native speaker (note any odd wording).
 
 **Actual result**
--
+- Claude, 2026-12-22, local app (Chromium emulated at 360 x 780, browser zoom 100%), Login, Sign-up and the "cancelled" return in si, ta and en:
+  - Steps 1-3: no sideways scrolling and no cut-off text on any of the 9 screens; the Google button (44 px tall) shows the "G" and the full translated text; "or" / හෝ / அல்லது sits between the button and the email form; the "cancelled" message shows in a red box in the chosen language. As expected.
+  - Step 4 (approximated with the browser's accessibility tree, not a real screen reader): the button is announced only by its text ("Continue with Google", "Google සමඟ ඉදිරියට යන්න", "Google மூலம் தொடரவும்"); the "G" picture is skipped; the message is an alert, so it is read out when the page opens. As expected.
+  - **Still to do:** a real screen reader (NVDA or VoiceOver) pass, and the native-speaker wording review (exit criterion X-09, risk K-26).
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass (partial: real screen reader and native wording still to check) · **Last run:** 2026-12-22 · http://localhost:4173 (local) · Chromium emulated, 360 px · Claude
 
 ### TC-ACCOUNT-023: A crafted Google sign-in link can't send you to another website afterwards
 
@@ -790,15 +795,18 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 
 **Expected result**
 - Steps 3 and 4: you end up on **our** address (`https://guests-webapp.pages.dev/...`, the project's main address), **never** on `example.com` or `...pages.dev.example.com`. It doesn't matter whether that page shows you as logged in.
-- If the browser lands on `example.com` (even with an error page), stop: that is a **security bug** (severity Critical). Note the full address (cover the `code=` part before sharing a screenshot).
+- If the browser lands on `example.com` (even with an error page), stop: that is a **security bug** (severity Critical). Write down only the part **before** `#` or `?`.
+- **Never paste, share or screenshot the full address you land on.** This crafted link uses an older sign-in style that puts live login passes (`access_token`, `refresh_token`, `provider_token`) in the address. After the test, delete the test account (Settings → Delete my account) and remove the app's access at myaccount.google.com/permissions, so those passes die.
 
 **Actual result**
--
+- Owner, 2026-12-22: landed on `https://guests-webapp.pages.dev/` (our main address, Supabase's fallback), not on the foreign address. As expected. The landing address carried live login passes after `#`, and they were shared in a chat by mistake. They were revoked by deleting the test account and removing the Google app's access; the note under Expected result now warns about this. Our app ignores passes in the address (it reads logins only through `/auth/callback`), so they were never used.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-22 · https://feature-2-google-login.guests-webapp.pages.dev · laptop (browser not recorded) · Owner
 
 ## Execution log
 
 | Cycle | Date | Build / URL | Tester | Device(s) | Run | Pass | Fail | Blocked | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | #1 Part 1b (cloud setup) | 2026-12-17 | https://chore-1-cloud-setup.guests-webapp.pages.dev (PR #16) | Owner | iPhone, Safari | 3 | 3 | 0 | 0 | TC-ACCOUNT-009 (iPhone only; Android still to run), 011 (invite-test), 012. TC-ACCOUNT-008 now runnable (was Blocked). |
+| #2 F1c (Google login) | 2026-12-22 | https://feature-2-google-login.guests-webapp.pages.dev (branch `feature/2-google-login`) | Owner | not recorded | 7 | 7 | 0 | 0 | TC-ACCOUNT-016, 017, 018, 019 (security), 020, 021 (one phone), 023 (security). |
+| #2 F1c (Google login) | 2026-12-22 | http://localhost:4173 (local build of `feature/2-google-login`) | Claude | Chromium emulated, 360 px | 1 | 1 (partial) | 0 | 0 | TC-ACCOUNT-022: layout and accessibility tree in si/ta/en; real screen reader and native-speaker wording still to check. |
