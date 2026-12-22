@@ -70,7 +70,7 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 | K-41 | Copy the login settings exactly: confirm email **on**, confirm phone **on** (otherwise sign-up reveals which emails have accounts), password at least 8 characters, link expiry 1 hour or less, real CAPTCHA keys, our email templates. **Not** the local test values (raised limits, localhost addresses, test CAPTCHA key) | Open |
 | K-42 | Push the database migrations, deploy every Edge Function, set the allowed redirect addresses, and set the real Cloudflare Turnstile and Resend keys (in dashboards only, never in chat or code) | Open |
 | K-43 | Check the free-tier limits (storage, function calls, emails) and plan the upgrade before launch (test-plan risk R-11) | Open |
-| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 022, TC-EVENT-008, TC-EVENT-009 | Open |
+| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 023, TC-EVENT-008, TC-EVENT-009 | Open |
 | K-45 | **Google sign-in for live:** a separate Google Cloud OAuth client for `invite-live` (redirect URI `https://<live-ref>.supabase.co/auth/v1/callback`), its Client ID and secret in the live Supabase dashboard, and the live `/auth/callback` address on the allowed list. **Publish** the Google app (out of "Testing", where only listed testers can log in) and complete Google's brand check: app name, logo, home page and privacy-policy links. Allow time: Google's check can take days | Open |
 
 ## 5. Process reminders

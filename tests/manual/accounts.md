@@ -17,7 +17,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - **CAPTCHA:** locally the CAPTCHA uses Cloudflare's **test keys**: the box shows "Testing only, always pass" and never asks a question. Real CAPTCHA behaviour can only be checked on invite-test with real keys.
 - **Test emails:** always use made-up `@example.test` addresses (they can never belong to a real person). Choose a new password for each run (10+ characters); never reuse a real password.
 - **Exception: emails on invite-test (preview links).** invite-test sends its emails through **Resend's free test sender** (`onboarding@resend.dev`), which delivers **only to the email address the owner signed up to Resend with**. On preview links, sign up with **that** address; `@example.test` addresses get no email there. One address = one account: to repeat a sign-up test, first delete that user in the Supabase dashboard (invite-test → **Authentication → Users**). (Decision 2026-12-16; an own sending domain comes with F6.)
-- **Google sign-in (TC-ACCOUNT-016 to 022)** works only on preview links (invite-test). It is off on the local Supabase, and automated tests never log in to Google. Use your **separate test Google account**, not your personal one, unless the case says otherwise. Cases that need an email from invite-test (018, 019) use the Google account whose address is your Resend sign-up email, because only that address gets emails there.
+- **Google sign-in (TC-ACCOUNT-016 to 023)** works only on preview links (invite-test). It is off on the local Supabase, and automated tests never log in to Google. Use your **separate test Google account** (it is on the Google app's test-user list; your main account couldn't be added, 2026-12-22). Cases 018 and 019 need an email-and-password account with the same address: create it in the Supabase dashboard (**Authentication → Users → Add user → Create new user**), because invite-test can only email your Resend address.
 - Sinhala and Tamil wording is **draft** until native-speaker review (exit criterion X-09).
 
 ## Test cases
@@ -524,10 +524,10 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 | Priority | High |
 | Type | Functional |
 | Devices | Tier 1 phones (Android Chrome, iPhone Safari) and laptop Chrome, on the preview link |
-| Automated by | `tests/e2e/google-login.spec.ts` (partial: only checks that the button starts the right sign-in; automation never logs in to Google) |
+| Automated by | `tests/e2e/google-login.spec.ts`, `tests/preview/google-login.spec.ts` (partial: the button starts the right sign-in, and invite-test passes it on to Google; automation never logs in to Google) |
 
 **Preconditions**
-- Google sign-in is switched on for invite-test (F1c step 2).
+- Google sign-in is switched on for invite-test (done 2026-12-22).
 - Your **test Google account** has never been used with the app (in the Supabase dashboard, invite-test → **Authentication → Users**: no user with that email; delete it if there is one).
 - Not logged in to the app.
 
@@ -550,7 +550,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+**Status:** Not run · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-017: Cancelling on Google's screen leaves you logged out, with a friendly message
 
@@ -585,7 +585,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+**Status:** Not run · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-018: Google account with the same email as an existing email account opens that same account
 
@@ -600,10 +600,10 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 
 **Preconditions**
 - Google sign-in is switched on for invite-test.
-- No user yet with your **Resend sign-up email** (delete it in the Supabase dashboard if needed). That address must be a Google account.
+- No user yet with your test Google account's email (delete it in the Supabase dashboard if needed).
 
 **Steps**
-1. Sign up with **email and password** using your Resend sign-up email. Open the confirmation email and confirm.
+1. In the Supabase dashboard (invite-test): **Authentication → Users → Add user → Create new user**. Email: your test Google account's address; password: a new one; tick **Auto Confirm User**. Then on the preview link, log in with that email and password.
 2. Create an event, e.g. title `நிலா & அருண் Wedding`, date 2027-03-14, venue `Jetwing Jaffna`. Log out.
 3. On the **Log in** page, tap **Continue with Google** and choose the Google account with the **same email**.
 4. Look at **My events**.
@@ -612,7 +612,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 7. Clean up: in the app, **Settings → Delete my account** (type `DELETE`).
 
 **Test data**
-- Your Resend sign-up email; a new password (10+ characters); event title `நிலா & அருண் Wedding`.
+- Your test Google account's email; a new password (10+ characters); event title `நிலா & அருண் Wedding`.
 
 **Expected result**
 - Step 4: the event `நிலா & அருண் Wedding` is there: it's the **same** account, not a new empty one.
@@ -623,7 +623,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+**Status:** Not run · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-019: Someone who signed up with your email but never confirmed it can't get into your Google account
 
@@ -640,17 +640,17 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 
 **Preconditions**
 - Google sign-in is switched on for invite-test.
-- No user yet with your Resend sign-up email (delete it in the Supabase dashboard if needed).
+- No user yet with your test Google account's email (delete it in the Supabase dashboard if needed).
 
 **Steps**
-1. Play the attacker: sign up with **email and password** using your Resend sign-up email and the password `Attacker-Pass-019`. **Do not** open the confirmation email.
+1. Play the attacker: in the Supabase dashboard (invite-test), **Authentication → Users → Add user → Create new user** with your test Google account's email and the password `Attacker-Pass-019`. **Untick Auto Confirm User.** (This is the same as an attacker signing up in the app and never confirming.) Check the new user shows as **waiting for verification**.
 2. Play yourself: on the **Log in** page, tap **Continue with Google** and choose the Google account with that email.
 3. Create an event, e.g. title `Private test 019`. Log out.
 4. Play the attacker again: log in with the email and `Attacker-Pass-019`.
 5. Clean up: log in with Google, **Settings → Delete my account**.
 
 **Test data**
-- Your Resend sign-up email; password `Attacker-Pass-019` (made up for this test only).
+- Your test Google account's email; password `Attacker-Pass-019` (made up for this test only).
 
 **Expected result**
 - Step 2: **My events** opens (you are logged in).
@@ -660,7 +660,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+**Status:** Not run · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-020: A Google-only account can be deleted
 
@@ -693,7 +693,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+**Status:** Not run · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-021: Continue with Google from the installed app (home-screen icon)
 
@@ -726,7 +726,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Actual result**
 -
 
-**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+**Status:** Not run · **Last run:** – · – · – · –
 
 ### TC-ACCOUNT-022: Google button and messages in Sinhala and Tamil, on a 360 px phone, with a screen reader
 
@@ -756,6 +756,41 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - Step 2: the Login page with the "cancelled" message in that language, in a red box.
 - Step 4: read as "Continue with Google, button" (the "G" picture isn't read out). After step 2, the message is read out as soon as the page opens.
 - The wording makes sense to a native speaker (note any odd wording).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-023: A crafted Google sign-in link can't send you to another website afterwards
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC1, NFR-07 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Laptop Chrome |
+| Automated by | `tests/config/supabase-config.test.ts` (partial: the local list of allowed return addresses). The cloud list can only be proven with a real Google login, so this case does it by hand |
+
+**Why this test:** someone could send a couple a link that starts a real Google sign-in on our login service but asks to come back to **their** website, to steal the login code. Supabase must ignore return addresses that aren't on its allowed list.
+
+**Preconditions**
+- Google sign-in is switched on for invite-test. Not logged in on the preview link.
+
+**Steps**
+1. Paste this address into the browser's address bar and open it (all one line):
+   `https://ffqzxfqrnmdgvcpuviwi.supabase.co/auth/v1/authorize?provider=google&redirect_to=https://example.com/auth/callback`
+2. Choose your test Google account on Google's screen.
+3. Look at the address you end up on.
+4. Repeat steps 1-3 with `https://guests-webapp.pages.dev.example.com/auth/callback` in place of `https://example.com/auth/callback`.
+
+**Test data**
+- Return addresses `https://example.com/auth/callback` and `https://guests-webapp.pages.dev.example.com/auth/callback` (`example.com` is reserved for examples; nobody can own it).
+
+**Expected result**
+- Steps 3 and 4: you end up on **our** address (`https://guests-webapp.pages.dev/...`, the project's main address), **never** on `example.com` or `...pages.dev.example.com`. It doesn't matter whether that page shows you as logged in.
+- If the browser lands on `example.com` (even with an error page), stop: that is a **security bug** (severity Critical). Note the full address (cover the `code=` part before sharing a screenshot).
 
 **Actual result**
 -
