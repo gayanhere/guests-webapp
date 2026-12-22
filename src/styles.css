@@ -270,6 +270,31 @@ h1 {
   border-color: #b3261e;
 }
 
+/* "Continue with Google" (FR-01): Google's branding rules for sign-in buttons ask for a white
+   button, a grey border, dark text and their four-colour "G" logo on the left. */
+.button--google {
+  gap: 0.75rem;
+  color: #1f1f1f; /* on white: contrast about 16:1 */
+  background: #ffffff;
+  border: 1px solid #747775;
+}
+
+.google-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+/* The Google button and the "or" under it, above the email form. */
+.google-sign-in {
+  margin-top: 1rem;
+}
+
+.or-divider {
+  margin: 1.25rem 0 0;
+  color: #5c4a3f;
+}
+
 /* While the form is sending, the button is greyed out and can't be clicked twice. */
 .button:disabled {
   opacity: 0.6;

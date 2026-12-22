@@ -15,6 +15,8 @@ const PUBLIC_SCREENS = [
   { name: 'forgot password', path: '/forgot-password' },
   { name: 'check your email', path: '/check-email' },
   { name: 'broken link', path: '/auth/confirm?type=email' },
+  // FR-01-AC3: Login, showing the "Google sign-in was cancelled" message.
+  { name: 'login after a cancelled Google sign-in', path: '/auth/callback?error=access_denied' },
 ] as const;
 
 const LANGUAGES: LanguageCode[] = ['en', 'si', 'ta'];

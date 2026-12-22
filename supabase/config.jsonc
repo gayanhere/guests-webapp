@@ -195,13 +195,20 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // PROJECT: the ONLY pages email links may send people to. Exact addresses, so a link can never be
-    // turned into a redirect to another website. 5173 = "npm run dev", 4173 = the built app used by tests.
+    // PROJECT: the ONLY pages email links (/auth/confirm) and Google sign-in (/auth/callback, FR-01)
+    // may send people back to. Exact addresses, so a link can never be turned into a redirect to
+    // another website. 5173 = "npm run dev", 4173 = the built app used by tests.
+    // Google sign-in itself stays OFF locally (no "google" block under auth.external): automated
+    // tests never log in to Google (docs/test-strategy.md); invite-test has it on (dashboard).
     "additional_redirect_urls": [
       "http://localhost:5173/auth/confirm",
       "http://127.0.0.1:5173/auth/confirm",
       "http://localhost:4173/auth/confirm",
       "http://127.0.0.1:4173/auth/confirm",
+      "http://localhost:5173/auth/callback",
+      "http://127.0.0.1:5173/auth/callback",
+      "http://localhost:4173/auth/callback",
+      "http://127.0.0.1:4173/auth/callback",
     ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,

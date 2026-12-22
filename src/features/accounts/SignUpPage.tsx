@@ -1,6 +1,10 @@
-// SignUpPage.tsx: "Create your account" (FR-02-AC1).
+// SignUpPage.tsx: "Create your account" with Google (FR-01-AC2) or with email (FR-02-AC1).
 //
-// What happens when the form is sent:
+// At the top: the "Continue with Google" button (GoogleSignInButton.tsx). A first-time Google
+// user gets an account automatically, with no confirmation email (Google has already checked
+// the email address).
+//
+// What happens when the email form is sent:
 //   1. The form rules check the email and password (at least 8 characters).
 //   2. We ask Supabase to create the account, with the CAPTCHA token and the chosen language.
 //   3. Supabase emails a confirmation link (the account can't be used until it's clicked).
@@ -20,6 +24,7 @@ import { signUpSchema, type SignUpValues } from '../../lib/validation/auth';
 import { FormField } from '../../components/FormField';
 import { FormAlert } from '../../components/FormAlert';
 import { Turnstile } from '../../components/Turnstile';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 export function SignUpPage() {
   const { t, i18n } = useTranslation();
@@ -72,6 +77,8 @@ export function SignUpPage() {
       <h1>{t('auth.signUp.title')}</h1>
 
       <FormAlert message={formErrorKey ? t(formErrorKey) : null} />
+
+      <GoogleSignInButton />
 
       {/* noValidate: use our own translated messages instead of the browser's pop-ups. */}
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="form">

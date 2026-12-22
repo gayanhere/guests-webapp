@@ -10,6 +10,8 @@ export class SignUpPage {
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
+  /** "Continue with Google" (FR-01-AC2: a first-time Google user gets an account). */
+  readonly googleButton: Locator;
   /** Red error text under each field. */
   readonly emailError: Locator;
   readonly passwordError: Locator;
@@ -24,6 +26,7 @@ export class SignUpPage {
     this.emailInput = page.getByLabel('Email', { exact: true });
     this.passwordInput = page.getByLabel('Password', { exact: true });
     this.submitButton = page.getByRole('button', { name: 'Create account' });
+    this.googleButton = page.getByRole('button', { name: 'Continue with Google' });
     this.emailError = page.getByTestId('signup-email-error');
     this.passwordError = page.getByTestId('signup-password-error');
     this.formError = page.getByTestId('form-error');

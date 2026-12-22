@@ -44,6 +44,15 @@
       "noAccount": "New here?",
       "signUpLink": "Create an account"
     },
+    "google": {
+      "button": "Continue with Google",
+      "opening": "Opening Google…",
+      "or": "or",
+      "finishing": "Finishing Google sign-in…",
+      "cancelled": "Google sign-in was cancelled. You're still logged out.",
+      "failed": "We couldn't log you in with Google. Please try again.",
+      "startFailed": "We couldn't open Google sign-in. Check your connection and try again."
+    },
     "forgot": {
       "title": "Reset your password",
       "intro": "Enter your email and we'll send you a link to choose a new password.",

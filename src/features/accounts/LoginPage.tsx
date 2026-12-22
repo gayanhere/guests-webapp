@@ -1,6 +1,9 @@
-// LoginPage.tsx: "Log in" with email and password (FR-02-AC2, FR-02-AC3).
+// LoginPage.tsx: "Log in" with Google (FR-01) or with email and password (FR-02-AC2, FR-02-AC3).
 //
-// What happens when the form is sent:
+// At the top: the "Continue with Google" button (GoogleSignInButton.tsx). If a Google sign-in
+// didn't finish, /auth/callback sends the person back here with a friendly message (FR-01-AC3).
+//
+// What happens when the email form is sent:
 //   1. The form checks the email looks valid and a password was typed.
 //   2. We ask Supabase to log in, with the CAPTCHA token.
 //   3. Success → go to the page the user wanted (or the dashboard).
@@ -18,6 +21,25 @@ import { loginSchema, type LoginValues } from '../../lib/validation/auth';
 import { FormField } from '../../components/FormField';
 import { FormAlert } from '../../components/FormAlert';
 import { Turnstile } from '../../components/Turnstile';
+import { GoogleSignInButton } from './GoogleSignInButton';
+import type { GoogleNotice } from './AuthCallbackPage';
+
+/** The friendly message for each way a Google sign-in can come back unfinished (FR-01-AC3). */
+const GOOGLE_NOTICE_KEYS: Record<GoogleNotice, string> = {
+  googleCancelled: 'auth.google.cancelled',
+  googleFailed: 'auth.google.failed',
+};
+
+/**
+ * The message /auth/callback asked us to show, if any.
+ * In:  the page's navigation state. Out: a translation key, or null.
+ * Only our own two known messages are accepted; anything else in the state is ignored.
+ */
+function googleNoticeKey(state: unknown): string | null {
+  const notice = (state as { notice?: unknown } | null)?.notice;
+  if (notice === 'googleCancelled' || notice === 'googleFailed') return GOOGLE_NOTICE_KEYS[notice];
+  return null;
+}
 
 /**
  * Where to go after login. Only addresses inside this app (starting with one "/") are allowed,
@@ -36,7 +58,10 @@ export function LoginPage() {
 
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
-  const [formErrorKey, setFormErrorKey] = useState<string | null>(null);
+  // Starts with the "Google sign-in didn't finish" message when we came from /auth/callback.
+  const [formErrorKey, setFormErrorKey] = useState<string | null>(() =>
+    googleNoticeKey(location.state),
+  );
 
   const {
     register,
@@ -72,6 +97,8 @@ export function LoginPage() {
       <h1>{t('auth.login.title')}</h1>
 
       <FormAlert message={formErrorKey ? t(formErrorKey) : null} />
+
+      <GoogleSignInButton />
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="form">
         <FormField

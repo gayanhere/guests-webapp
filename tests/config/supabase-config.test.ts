@@ -23,6 +23,8 @@ interface SupabaseConfig {
   auth: {
     minimum_password_length: number;
     enable_anonymous_sign_ins: boolean;
+    additional_redirect_urls: string[];
+    external: Record<string, { enabled?: boolean }>;
     captcha: { enabled: boolean; provider: string; secret: string };
     email: { enable_confirmations: boolean; otp_expiry: number };
     sms: { enabled: boolean; enable_confirmations: boolean };
@@ -71,6 +73,23 @@ describe('supabase/config.jsonc security settings', () => {
   it('no sign-in methods outside v1: phone (SMS) and anonymous sign-in are off', () => {
     expect(config.auth.sms.enabled).toBe(false);
     expect(config.auth.enable_anonymous_sign_ins).toBe(false);
+  });
+
+  it('FR-01 sign-in may only send people back to our own two pages on this computer', () => {
+    // Every allowed return address must be the local app's /auth/confirm (email links) or
+    // /auth/callback (Google sign-in). Anything else would let a crafted link redirect people
+    // to another website after logging in.
+    const allowed = /^http:\/\/(localhost|127\.0\.0\.1):(5173|4173)\/auth\/(confirm|callback)$/;
+    for (const url of config.auth.additional_redirect_urls) expect(url).toMatch(allowed);
+    // And Google's return page is really on the list (for "npm run dev" and the tests' app).
+    expect(config.auth.additional_redirect_urls).toContain('http://localhost:4173/auth/callback');
+    expect(config.auth.additional_redirect_urls).toContain('http://localhost:5173/auth/callback');
+  });
+
+  it('FR-01 Google sign-in is off locally: automated tests never log in to Google', () => {
+    // docs/test-strategy.md: Google is checked by hand on the preview (invite-test), where it is
+    // switched on in the Supabase dashboard. Turning it on here would need a real Google secret.
+    expect(config.auth.external.google?.enabled ?? false).toBe(false);
   });
 
   it('FR-04-AC2 the Edge Function runner is on, so tests call the real delete-account code', () => {
