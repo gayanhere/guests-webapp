@@ -33,8 +33,9 @@ export function AuthCallbackPage() {
 
     // "replace" everywhere below: the return address (with its code) is removed from the
     // browser history, so Back doesn't bring the person here again.
+    // "void": changing page returns a promise we deliberately don't wait for (nothing runs after it).
     const backToLogin = (notice: GoogleNotice) => {
-      navigate('/login', { replace: true, state: { notice } });
+      void navigate('/login', { replace: true, state: { notice } });
     };
 
     // Step 1: read what Google and Supabase put in the address.
@@ -49,7 +50,7 @@ export function AuthCallbackPage() {
     // Step 2: swap the code for a login, then go to the dashboard.
     void finishGoogleSignIn(answer.code).then((result) => {
       if (result === 'signed-in') {
-        navigate('/dashboard', { replace: true });
+        void navigate('/dashboard', { replace: true });
       } else {
         backToLogin('googleFailed');
       }
