@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.5 |
-| Date | 2026-12-19 |
+| Version | 0.6 |
+| Date | 2026-12-22 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -156,6 +156,7 @@ Full rules are in `CLAUDE.md`; summary:
 - **Locators:** `getByRole`, `getByLabel`, `getByTestId` only. No CSS or XPath selectors.
 - **No `waitForTimeout`** (no fixed sleeps). Use Playwright's auto-waiting and `expect(...)` assertions that retry. Like using `WebDriverWait` everywhere, but built in.
 - **Faking a server answer** (`page.route`, e.g. "the server fails"): the test must also set `test.use({ serviceWorkers: 'block' })`. The app's service worker (PWA) handles network calls, and in WebKit (the iPhone project) Playwright can't intercept calls that go through it, so the real server would answer. Found in F1b, where the fake failure was ignored on iPhone and the test account was really deleted.
+- **Faking a redirect** ("the server sends the browser to another address"): WebKit can't fake a `302` answer with `route.fulfill`. Answer with a small stand-in page whose script calls `location.replace(...)` instead. Used in F1c to imitate Supabase sending the browser back from Google (`tests/e2e/google-login.spec.ts`).
 - **Time limits:** a test that must log in through the screen more than once may call `test.slow()` (3x the time limit). That is not the `@slow` tag, which moves a test to the nightly run.
 - **Playwright projects:** Desktop Chrome, Pixel (Android emulation), iPhone (WebKit emulation) on every pull request. Desktop Firefox and WebKit run in the nightly build.
 - **Test titles start with the requirement ID** so reports map to requirements, and use tags for suites:
@@ -291,3 +292,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | 0.3 | 2026-12-16 | Issue #1 Part 1b (owner decision): `invite-test` uses the real CAPTCHA, so automated tests can't log in there. Gate 14 becomes logged-out **preview checks** (`tests/preview/`) with no admin key in CI; logged-in journeys stay on the CI copy and are checked by hand on previews. Preview environment, Turnstile and Resend rows updated. Every browser test now also fails on a security-policy (CSP) violation, because the local copy sends the same headers as Cloudflare. |
 | 0.4 | 2026-12-17 | Issue #1 Part 1b (owner decision): gate 13 SonarQube Cloud scan added to CI. The 80% coverage rule counts logic files only (unit tests); screens and Supabase-calling files are covered by Playwright and left out of the number. Required for merging after 3 green runs. |
 | 0.5 | 2026-12-18 | Issue #2 (F1b delete account): gate 7 also fails when a table isn't deleted together with its owner's login (gate D). Edge Function unit tests (Deno, `npm run test:functions`) run in CI gate 5; their coverage goes to SonarQube like the app's (logic files only: each function's `index.ts` wiring is covered by Playwright). The CI copy of Supabase now runs the Edge Functions. Section 8: tests that fake a server answer block the service worker; `test.slow()` for multi-login tests. |
+| 0.6 | 2026-12-22 | Issue #2 (F1c Google login): section 8 adds how to fake a redirect in WebKit (stand-in page with a script). Google login stays out of automation (section 3): browser tests stop at Supabase's sign-in address and imitate the way back. |

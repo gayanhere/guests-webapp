@@ -4,7 +4,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 
 ## Scope notes
 
-- **This file covers F1a and F1b (issue #2): email sign-up, login, password reset, log out, and deleting the account** (FR-02, FR-03, FR-04, plus NFR-05 and NFR-12 for these screens). Google login (FR-01) cases are added with F1c. FR-04-AC3 (old guest links say "no longer valid") and AC4 (confirmation email) are tested when those links (F4/F7) and the email queue (F6) exist.
+- **This file covers all of F1 (issue #2): email sign-up, login, password reset, log out, deleting the account (F1a, F1b) and "Continue with Google" (F1c)** (FR-01 to FR-04, plus NFR-05 and NFR-12 for these screens). FR-04-AC3 (old guest links say "no longer valid") and AC4 (confirmation email) are tested when those links (F4/F7) and the email queue (F6) exist.
 - **Deleting accounts:** always use an account made just for that test. Never delete your own main test account.
 - **Already automated** (Playwright, emulated Desktop Chrome, Pixel and iPhone): the main flows: sign up, then confirm, then log in; same message for wrong password and unknown email; log out and Back; reset link works once; broken links; CAPTCHA token required; access control on `profiles`. See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how emails look, other browsers, real browser restarts, keyboard and screen reader, and settings on the cloud projects.
 - **How to run locally (laptop):**
@@ -17,6 +17,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - **CAPTCHA:** locally the CAPTCHA uses Cloudflare's **test keys**: the box shows "Testing only, always pass" and never asks a question. Real CAPTCHA behaviour can only be checked on invite-test with real keys.
 - **Test emails:** always use made-up `@example.test` addresses (they can never belong to a real person). Choose a new password for each run (10+ characters); never reuse a real password.
 - **Exception: emails on invite-test (preview links).** invite-test sends its emails through **Resend's free test sender** (`onboarding@resend.dev`), which delivers **only to the email address the owner signed up to Resend with**. On preview links, sign up with **that** address; `@example.test` addresses get no email there. One address = one account: to repeat a sign-up test, first delete that user in the Supabase dashboard (invite-test → **Authentication → Users**). (Decision 2026-12-16; an own sending domain comes with F6.)
+- **Google sign-in (TC-ACCOUNT-016 to 022)** works only on preview links (invite-test). It is off on the local Supabase, and automated tests never log in to Google. Use your **separate test Google account**, not your personal one, unless the case says otherwise. Cases that need an email from invite-test (018, 019) use the Google account whose address is your Resend sign-up email, because only that address gets emails there.
 - Sinhala and Tamil wording is **draft** until native-speaker review (exit criterion X-09).
 
 ## Test cases
@@ -267,7 +268,7 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 - After step 2: first "Email or password is incorrect.", then "Too many attempts. Please wait a few minutes and try again." Never a crash or a blank page. Write down after how many attempts it changed.
 - After step 3: still "Too many attempts".
 - After step 4: login works.
-- **Known limit:** Supabase limits attempts **per IP address**, not per email. The exact "5 per 15 minutes" from FR-02-AC5 can't be set on the current plan. Record the observed number for the owner's decision.
+- **How the limit works (FR-02-AC5, reworded 2026-12-22):** Supabase counts attempts **per internet address (IP)**, not per email: by default 30 sign-in requests per 5 minutes on the cloud projects. Expect the message after about 30 attempts. Write down the real number.
 
 **Actual result**
 -
@@ -508,6 +509,253 @@ Requirements: FR-01 to FR-04 · Feature code: ACCOUNT
 **Expected result**
 - Steps 2-4: all text is in the chosen language except the word `DELETE`, which the text tells you to type in English capital letters. The instructions make sense to a native speaker (note any odd wording).
 - Step 5: the screen reader reads the box label "To confirm, type DELETE" and its hint. The greyed-out button is skipped until `DELETE` is typed, then it is read as "Delete my account, button".
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-016: First "Continue with Google" creates the account and opens My events
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC1, FR-01-AC2 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Functional |
+| Devices | Tier 1 phones (Android Chrome, iPhone Safari) and laptop Chrome, on the preview link |
+| Automated by | `tests/e2e/google-login.spec.ts` (partial: only checks that the button starts the right sign-in; automation never logs in to Google) |
+
+**Preconditions**
+- Google sign-in is switched on for invite-test (F1c step 2).
+- Your **test Google account** has never been used with the app (in the Supabase dashboard, invite-test → **Authentication → Users**: no user with that email; delete it if there is one).
+- Not logged in to the app.
+
+**Steps**
+1. Open the preview link's **Sign-up** page. Tap **Continue with Google**.
+2. On Google's screen, choose your test Google account and approve.
+3. Look at the page you land on.
+4. In the Supabase dashboard, open **Authentication → Users** and find the email.
+5. In the app, tap **Log out**. On the **Log in** page, tap **Continue with Google** and choose the same account again.
+
+**Test data**
+- Your test Google account (its address is not written here; it's in your own notes).
+
+**Expected result**
+- Step 1: the button briefly shows "Opening Google…", then Google's screen opens **in the same tab** and asks which account to use.
+- Step 3: **My events** (empty list), with "Logged in as" showing the Google email. No confirmation email is needed: Google has already checked the address.
+- Step 4: one user with that email; its provider is **Google**.
+- Step 5: Google asks which account again (it doesn't silently pick one), then **My events**. No second user appears in the dashboard.
+
+**Actual result**
+-
+
+**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-017: Cancelling on Google's screen leaves you logged out, with a friendly message
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC3 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Functional, Negative |
+| Devices | Tier 1 phones on the preview link |
+| Automated by | `tests/e2e/google-login.spec.ts` (partial: simulates the "cancelled" return address; Google's own Cancel button is checked here) |
+
+**Preconditions**
+- Google sign-in is switched on for invite-test. Not logged in to the app.
+
+**Steps**
+1. On the **Log in** page, tap **Continue with Google**.
+2. On Google's account chooser, tap **Cancel** (or close it with the phone's Back button, depending on what Google shows).
+3. Look at the page.
+4. Tap the browser's **Back** button.
+5. Type the preview address followed by `/dashboard` and open it.
+
+**Test data**
+- None.
+
+**Expected result**
+- Step 3: the **Log in** page with "Google sign-in was cancelled. You're still logged out." No error page, no English error text from Google.
+- Step 4: no "My events" page and no blank or broken page.
+- Step 5: the **Log in** page (still logged out).
+- If Google's screen has no Cancel button and the phone's Back button returns to our Login page **without** the message, that is fine too: write down what you saw.
+
+**Actual result**
+-
+
+**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-018: Google account with the same email as an existing email account opens that same account
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC1, FR-01-AC2, NFR-01 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Functional, Security |
+| Devices | Laptop Chrome or one phone, on the preview link |
+| Automated by | none (needs a real Google login) |
+
+**Preconditions**
+- Google sign-in is switched on for invite-test.
+- No user yet with your **Resend sign-up email** (delete it in the Supabase dashboard if needed). That address must be a Google account.
+
+**Steps**
+1. Sign up with **email and password** using your Resend sign-up email. Open the confirmation email and confirm.
+2. Create an event, e.g. title `நிலா & அருண் Wedding`, date 2027-03-14, venue `Jetwing Jaffna`. Log out.
+3. On the **Log in** page, tap **Continue with Google** and choose the Google account with the **same email**.
+4. Look at **My events**.
+5. In the Supabase dashboard, **Authentication → Users**: count the users with that email and look at the providers.
+6. Log out, then log in with **email and password** again.
+7. Clean up: in the app, **Settings → Delete my account** (type `DELETE`).
+
+**Test data**
+- Your Resend sign-up email; a new password (10+ characters); event title `நிலா & அருண் Wedding`.
+
+**Expected result**
+- Step 4: the event `நிலா & அருண் Wedding` is there: it's the **same** account, not a new empty one.
+- Step 5: **one** user with two providers (email and Google).
+- Step 6: the password still works.
+- Step 7: the account is deleted (both ways of logging in stop working).
+
+**Actual result**
+-
+
+**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-019: Someone who signed up with your email but never confirmed it can't get into your Google account
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC2, NFR-01 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | High |
+| Type | Security |
+| Devices | Laptop Chrome, on the preview link |
+| Automated by | none (needs a real Google login) |
+
+**Why this test:** an attacker could sign up with **your** email and **their** password before you ever use the app, and never confirm it. Supabase's rule: when you later sign in with Google, the unconfirmed password login is **removed**, so the attacker's password stops working.
+
+**Preconditions**
+- Google sign-in is switched on for invite-test.
+- No user yet with your Resend sign-up email (delete it in the Supabase dashboard if needed).
+
+**Steps**
+1. Play the attacker: sign up with **email and password** using your Resend sign-up email and the password `Attacker-Pass-019`. **Do not** open the confirmation email.
+2. Play yourself: on the **Log in** page, tap **Continue with Google** and choose the Google account with that email.
+3. Create an event, e.g. title `Private test 019`. Log out.
+4. Play the attacker again: log in with the email and `Attacker-Pass-019`.
+5. Clean up: log in with Google, **Settings → Delete my account**.
+
+**Test data**
+- Your Resend sign-up email; password `Attacker-Pass-019` (made up for this test only).
+
+**Expected result**
+- Step 2: **My events** opens (you are logged in).
+- Step 4: "Email or password is incorrect." The attacker can't get in.
+- If step 4 lets the attacker in, stop: that is a **security bug** (severity Critical). Raise it before merging.
+
+**Actual result**
+-
+
+**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-020: A Google-only account can be deleted
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC2, FR-04-AC1, FR-04-AC2 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Functional |
+| Devices | One phone on the preview link |
+| Automated by | none for Google accounts (`tests/e2e/delete-account.spec.ts` covers email accounts) |
+
+**Preconditions**
+- The test Google account from TC-ACCOUNT-016 exists in invite-test, with one event.
+
+**Steps**
+1. Log in with **Continue with Google** (test Google account).
+2. Open **Settings**, type `DELETE`, tap **Delete my account**.
+3. In the Supabase dashboard, look for the user and the event.
+4. Tap **Continue with Google** again with the same account.
+
+**Test data**
+- Your test Google account.
+
+**Expected result**
+- Step 2: "Your account has been deleted". No password was asked for (the account has none).
+- Step 3: no user, no event.
+- Step 4: a **new, empty** account is created (the old events don't come back).
+
+**Actual result**
+-
+
+**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-021: Continue with Google from the installed app (home-screen icon)
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC1, NFR-11 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Compatibility |
+| Devices | iPhone Safari and Android Chrome, app added to the home screen from the preview link |
+| Automated by | none |
+
+**Why this test:** an installed web app that leaves for Google's screen can come back in the normal browser instead of the installed app, especially on iPhone. Then the person is logged in in Safari, but not in the app they started from.
+
+**Preconditions**
+- Google sign-in is switched on for invite-test. The preview link is added to the home screen (Safari: Share → **Add to Home Screen**; Chrome: ⋮ → **Add to Home screen** / **Install app**). Logged out inside the installed app.
+
+**Steps**
+1. Open the app from its home-screen icon. Tap **Log in**, then **Continue with Google**, and choose your test Google account.
+2. Note where you end up: inside the installed app, or in Safari/Chrome.
+3. Close everything and open the app again from its home-screen icon.
+
+**Test data**
+- Your test Google account.
+
+**Expected result**
+- Best case: step 2 ends on **My events inside the installed app**, and step 3 still shows **My events**.
+- If step 2 ends in the normal browser instead, write down exactly what happened on each phone. This is a known risk (risks.md K-32), not a bug to fix in F1c; it decides what we tell couples (for example "log in before adding to the home screen").
+
+**Actual result**
+-
+
+**Status:** Blocked (Google not yet switched on for invite-test) · **Last run:** – · – · – · –
+
+### TC-ACCOUNT-022: Google button and messages in Sinhala and Tamil, on a 360 px phone, with a screen reader
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-01-AC3, NFR-10, NFR-11, NFR-12 |
+| Ticket | [#2](https://github.com/gayanhere/guests-webapp/issues/2) |
+| Priority | Medium |
+| Type | Language, Accessibility |
+| Devices | Laptop Chrome (local is enough: the button and messages don't need Google), screen reader NVDA or VoiceOver |
+| Automated by | `tests/e2e/auth-a11y.spec.ts` (partial: axe scans of Login, Sign-up and the "cancelled" message in si/ta/en) |
+
+**Preconditions**
+- Local app running (see "How to run locally"). Not logged in.
+
+**Steps**
+1. Set the window to 360 px wide. Switch to **සිංහල** and open **Log in**, then **Sign-up**. Read the Google button and the "or" under it.
+2. Open http://localhost:5173/auth/callback?error=access_denied (the address Google's Cancel sends you back to).
+3. Repeat steps 1-2 in **தமிழ்**.
+4. In English, with the screen reader on, Tab to the Google button.
+
+**Test data**
+- Languages si, ta; width 360 px.
+
+**Expected result**
+- Steps 1 and 3: the button shows Google's coloured "G" and the translated text, which isn't cut off. "Google" stays in English letters (it's Google's name).
+- Step 2: the Login page with the "cancelled" message in that language, in a red box.
+- Step 4: read as "Continue with Google, button" (the "G" picture isn't read out). After step 2, the message is read out as soon as the page opens.
+- The wording makes sense to a native speaker (note any odd wording).
 
 **Actual result**
 -

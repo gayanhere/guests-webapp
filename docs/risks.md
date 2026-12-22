@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Living list of open risks, pending decisions and reminders |
-| Version | 0.1 |
-| Date | 2026-12-19 |
+| Version | 0.2 |
+| Date | 2026-12-22 |
 | Status | Draft: waiting for owner review |
 | Related docs | [plain-guide.md](plain-guide.md), [test-plan-v1.md](test-plan-v1.md) section 7 (testing risks R-01 to R-15), [architecture.md](architecture.md) section 10 (technical risks) |
 
@@ -23,7 +23,7 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 
 | ID | What | Why it matters | Options / next step | Status |
 | --- | --- | --- | --- | --- |
-| K-01 | **Login throttling (FR-02-AC5):** the requirement says "block after 5 failed logins in 15 minutes for that email". Supabase can only limit attempts per internet address (IP), not per email, on our plan | Someone could slowly guess one person's password from many addresses | Accept the per-IP limit + CAPTCHA and change the AC wording, or look for another way. Currently `Blocked` in traceability | Decision needed |
+| K-01 | **Login throttling (FR-02-AC5):** the requirement says "block after 5 failed logins in 15 minutes for that email". Supabase can only limit attempts per internet address (IP), not per email, on our plan | Someone could slowly guess one person's password from many addresses | Owner decision 2026-12-22: accept the per-address limit + CAPTCHA; FR-02-AC5 reworded (requirements 0.4). Check the real limit with TC-ACCOUNT-008 | Closed 2026-12-22 (F1c, PR for #2) |
 | K-02 | **Second flaky test:** the password-reset browser test failed once because the local email step took 7-8 seconds | A flaky test hides real failures | Proposed: longer wait only on email steps; needs a bug ticket | Decision needed |
 | K-03 | **Repository ruleset:** add "Preview checks" and "SonarCloud Code Analysis" as required checks and allow **Squash** merges only | Without it, a pull request could be merged with these checks red | Owner sets it in GitHub → Settings → Rules; Claude can confirm it from the public API | Open (not yet confirmed) |
 
@@ -38,6 +38,7 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 | K-14 | **Make the app smaller to download** (about 236 KB compressed now): load each page's code only when needed | Before F7 RSVP | The RSVP page must open fast on slow phones (NFR-08) | Open |
 | K-15 | **Flaky CAPTCHA in automated iPhone tests:** Cloudflare's CAPTCHA script sometimes takes 25+ seconds to load in WebKit, so a login test times out (seen again 2026-12-19) | Bug ticket `bug/<n>-turnstile-flaky` (agreed 2026-12-11), not yet raised | Flaky tests waste time and hide real failures | Open |
 | K-16 | **Automatic deletion 180 days after the last event**, with a reminder email 14 days before (NFR-04) | After F6 (needs email) | Privacy promise to couples | Open |
+| K-17 | **Google accounts start with English as their saved language.** Email sign-up saves the app's language with the account; Google sign-in can't pass it on, so the profile says `en` | F6 Sending (when emails use the saved language): save the language on the first Google login, or add a language choice in Settings | A Sinhala- or Tamil-speaking couple would get English emails | Open |
 
 ## 3. Known weak spots we have accepted (or are watching)
 
@@ -55,6 +56,9 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 | K-29 | **Cloudflare now calls Pages "legacy"** (new features go to Workers first) | Pages kept for v1; move only if Cloudflare announces an end date (architecture section 10) | Accepted |
 | K-30 | **Automated tests that fake a server failure** are ignored on the iPhone setup unless the app's service worker is switched off (found in F1b: a test account was really deleted) | Rule added to test-strategy section 8: such tests use `serviceWorkers: 'block'` | Closed 2026-12-19 (F1b) |
 | K-31 | **The first call to a server function can be slow** (the function runner starts a fresh copy: up to ~17 s locally while all tests run at once). A browser test waiting the default 5 s failed once on Pixel (2026-12-19) | Tests wait up to 20 s only where they wait for the delete function's answer. Watch the time on invite-test/live too: if a real user waits long on "Deleting…", consider a "this can take a few seconds" hint | Open (watch) |
+| K-32 | **Google sign-in from the installed app (home-screen icon), especially on iPhone,** may come back in Safari/Chrome instead of the installed app, so the person is logged in in the browser but not in the app | Checked by hand: TC-ACCOUNT-021. If it happens, decide what to tell couples (for example "log in before adding the app to the home screen") | Open (watch) |
+| K-33 | **Google's sign-in screen shows the Supabase address** (`ffqzxfqrnmdgvcpuviwi.supabase.co` on invite-test) instead of our app's name, which can look odd to couples | Fine for testing. Before go-live decide: Supabase's paid custom-domain add-on (e.g. `auth.<our-domain>`), or accept it | Accepted for testing (decide before go-live) |
+| K-34 | **Supabase's CAPTCHA doesn't apply to Google sign-in** | Google runs its own abuse checks on its sign-in screen; our CAPTCHA still protects email sign-up, login and reset | Accepted |
 
 ## 4. Before go-live: repeat on the live project
 
@@ -66,13 +70,15 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 | K-41 | Copy the login settings exactly: confirm email **on**, confirm phone **on** (otherwise sign-up reveals which emails have accounts), password at least 8 characters, link expiry 1 hour or less, real CAPTCHA keys, our email templates. **Not** the local test values (raised limits, localhost addresses, test CAPTCHA key) | Open |
 | K-42 | Push the database migrations, deploy every Edge Function, set the allowed redirect addresses, and set the real Cloudflare Turnstile and Resend keys (in dashboards only, never in chat or code) | Open |
 | K-43 | Check the free-tier limits (storage, function calls, emails) and plan the upgrade before launch (test-plan risk R-11) | Open |
-| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 015, TC-EVENT-008, TC-EVENT-009 | Open |
+| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 022, TC-EVENT-008, TC-EVENT-009 | Open |
+| K-45 | **Google sign-in for live:** a separate Google Cloud OAuth client for `invite-live` (redirect URI `https://<live-ref>.supabase.co/auth/v1/callback`), its Client ID and secret in the live Supabase dashboard, and the live `/auth/callback` address on the allowed list. **Publish** the Google app (out of "Testing", where only listed testers can log in) and complete Google's brand check: app name, logo, home page and privacy-policy links. Allow time: Google's check can take days | Open |
 
 ## 5. Process reminders
 
 - **Squash and merge uses the commit message, not the pull request title**, when a pull request has a single commit. Type the agreed message (for example `feat: delete account (#2)`) in the merge box.
 - **`npm run db:reset` wipes the local accounts.** Claude warns before running it. After a reset, log out in the browser and sign up again.
 - **Local Docker glitch:** if tests suddenly fail with "connection reset", quit Docker Desktop fully, run `wsl --shutdown`, start Docker, then `npm run db:start`.
+- **Function runner not started:** after Docker restarts, `npm run db:start` may say "Stopped services: [supabase_edge_runtime_guests_webapp]". Then every delete-account test fails with `503`. Fix: `docker start supabase_edge_runtime_guests_webapp` (or `npx supabase stop`, then `npm run db:start`; neither wipes data). Seen 2026-12-22.
 - **After linking the CLI to invite-test,** the local start may try a program version that only exists in the cloud. Fix: delete `supabase/.temp/rest-version` (a git-ignored cache note) and start again.
 - **Never paste keys or passwords into chat.** They go in the Supabase / Cloudflare dashboards, GitHub secrets or the git-ignored `.env` files.
 
@@ -81,3 +87,4 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-19 | First version, written during F1b (delete account) at the owner's request: decisions owed, work promised for later features, accepted weak spots, go-live checklist, process reminders. |
+| 0.2 | 2026-12-22 | F1c (Google login): K-01 closed (owner decision); added K-17 (saved language of Google accounts), K-32 to K-34 (installed app on iPhone, Supabase address on Google's screen, no CAPTCHA on Google sign-in) and go-live item K-45 (Google app for live); K-44 lists the new manual cases; process reminder about the function runner not starting. |

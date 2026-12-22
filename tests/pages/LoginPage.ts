@@ -8,6 +8,8 @@ export class LoginPage {
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
   readonly forgotPasswordLink: Locator;
+  /** "Continue with Google" (FR-01). */
+  readonly googleButton: Locator;
   /** The whole-form error box (e.g. "Email or password is incorrect."). */
   readonly formError: Locator;
   readonly emailError: Locator;
@@ -19,6 +21,7 @@ export class LoginPage {
     this.passwordInput = page.getByLabel('Password', { exact: true });
     this.submitButton = page.getByRole('button', { name: 'Log in' });
     this.forgotPasswordLink = page.getByRole('link', { name: 'Forgot your password?' });
+    this.googleButton = page.getByRole('button', { name: 'Continue with Google' });
     this.formError = page.getByTestId('form-error');
     this.emailError = page.getByTestId('login-email-error');
     this.passwordError = page.getByTestId('login-password-error');

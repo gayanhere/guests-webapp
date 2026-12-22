@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.3 |
-| Date | 2026-12-10 |
+| Version | 0.4 |
+| Date | 2026-12-22 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
 
@@ -68,6 +68,8 @@ Sri Lankan couples use this web app (a PWA, not a store app) to:
 - **AC2** Given I used Google for the first time, when login completes, then a new account is created automatically.
 - **AC3** Given I cancel the Google pop-up, when I return to the app, then I am still logged out and see a friendly message (no error page).
 
+*Note (owner decision 2026-12-22):* Google's sign-in screen opens in the same tab, not in a pop-up, because phones often block pop-ups. "Cancel the Google pop-up" means pressing Cancel or Back on that screen.
+
 #### FR-02 Sign up and log in with email (Must)
 **Story:** As a couple without (or not wanting to use) Google, I want to sign up with my email so that I can still use the app.
 
@@ -75,7 +77,7 @@ Sri Lankan couples use this web app (a PWA, not a store app) to:
 - **AC2** Given I have confirmed my email, when I log in with the correct password, then I reach my dashboard.
 - **AC3** Given I enter a wrong password, when I submit, then I see "Email or password is incorrect" and the message does not reveal whether the email exists.
 - **AC4** Given I forgot my password, when I request a reset, then I receive a reset link that expires within 1 hour and works only once.
-- **AC5** Given there are 5 failed login attempts from the same source in 15 minutes, then further attempts are slowed or blocked for a period (see NFR-05).
+- **AC5** Given many failed login attempts come from the same internet address (IP), then further attempts are slowed or blocked for a period, and every attempt needs a fresh CAPTCHA (see NFR-05). *(Reworded 2026-12-22, owner decision: Supabase limits login attempts per internet address, not per email, so "5 failures in 15 minutes per email" can't be set. The CAPTCHA stops automated guessing from many addresses.)*
 
 #### FR-03 Log out (Must)
 **Story:** As a couple, I want to log out so that nobody else using my phone or a shared computer can see my guest list.
@@ -401,7 +403,7 @@ Common rules for every import method (apply to FR-13 to FR-17):
 
 #### NFR-05 Abuse protection (Must)
 - All public pages (RSVP, "add guests", login, sign-up, password reset) have rate limiting and a CAPTCHA (invisible/managed for normal users).
-- Proposed limits (to be tuned during testing): RSVP submit max 10 per token per hour; "add guests" max 300 entries per link per day; login max 5 failures per 15 minutes per IP and email.
+- Proposed limits (to be tuned during testing): RSVP submit max 10 per token per hour; "add guests" max 300 entries per link per day; login and sign-up: Supabase's per-address limit (default 30 requests per 5 minutes per IP address on the cloud projects) plus a CAPTCHA on every attempt; a per-email limit isn't available (owner decision 2026-12-22, FR-02-AC5).
 - Exceeding a limit returns a friendly "Too many attempts, please try again later" message (HTTP 429), never a crash.
 
 #### NFR-06 Uploads (Must)
@@ -523,3 +525,4 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | 0.1 | 2026-12-08 | First draft for owner review. |
 | 0.2 | 2026-12-08 | Owner accepted all defaults in section 8; Q8 resolved (Resend). FR-29 AC5 kept as written. |
 | 0.3 | 2026-12-10 | Issue #3 (F2 Events): owner decisions Q11 to Q13 (extra event fields, RSVP deadline rule, text limits). No acceptance criteria changed. |
+| 0.4 | 2026-12-22 | Issue #2 (F1c Google login), owner decisions: FR-02-AC5 reworded to the per-address limit plus CAPTCHA (a per-email limit isn't available in Supabase), NFR-05 login limit updated to match; note under FR-01 that Google's sign-in opens in the same tab, not a pop-up. |

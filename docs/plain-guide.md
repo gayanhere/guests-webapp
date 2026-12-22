@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Plain-language guide (a summary for quick reference) |
-| Version | 0.1 |
-| Date | 2026-12-19 |
+| Version | 0.2 |
+| Date | 2026-12-22 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md) (the official "what"), [architecture.md](architecture.md) (the official "how"), [risks.md](risks.md) (what could go wrong, what not to forget) |
 
@@ -26,7 +26,7 @@ It works in **Sinhala, Tamil and English** and is designed for phones first.
 
 | Person | What they do | Do they log in? |
 | --- | --- | --- |
-| **The couple** (or a parent helping them) | Owns everything: events, guest list, card design, sending, headcount | Yes: email + password now, Google later |
+| **The couple** (or a parent helping them) | Owns everything: events, guest list, card design, sending, headcount | Yes: email + password, or their Google account (being built) |
 | **A family helper** | Gets a link from the couple and adds names to the guest list (for example the groom's aunt adds her side of the family) | No: they use a secret link |
 | **A guest** | Opens their personal link, sees the invitation, answers "coming / not coming" and how many people | No: they use a secret link |
 
@@ -34,9 +34,9 @@ A "secret link" contains a long random code that nobody can guess, like a lotter
 
 ## 3. The journey, step by step (the 8 features)
 
-| Step | Feature | What it means for the couple | Status (2026-12-19) |
+| Step | Feature | What it means for the couple | Status (2026-12-22) |
 | --- | --- | --- | --- |
-| 1 | **F1 Accounts** | Create an account, log in, log out, reset a forgotten password, **delete the account and everything in it** | Email accounts **done** (PR #11). Delete account **being built** (branch `feature/2-delete-account`). Google login next |
+| 1 | **F1 Accounts** | Create an account, log in, log out, reset a forgotten password, **delete the account and everything in it**, or simply **Continue with Google** | Email accounts **done** (PR #11). Delete account **done** (merged 2026-12-19). Google login **being built** (branch `feature/2-google-login`) |
 | 2 | **F2 Events** | Create the wedding and/or homecoming: date, time, venue, map link, last day to reply | **Done** (PR #12) |
 | 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | Not started |
 | 4 | **F4 Import** | Bring in guests faster: paste a list, upload Excel/CSV or a contacts file, pick from phone contacts (Android), or send family helpers an "add guests" link | Not started |
@@ -107,3 +107,4 @@ Everything runs automatically on every pull request. Details: [test-strategy.md]
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-19 | First version, written during F1b (delete account) at the owner's request. |
+| 0.2 | 2026-12-22 | F1 status: delete account merged; Google login being built. |

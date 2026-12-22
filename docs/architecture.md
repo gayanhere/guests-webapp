@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Architecture description |
-| Version | 0.7 |
-| Date | 2026-12-19 |
+| Version | 0.8 |
+| Date | 2026-12-22 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md) |
 
@@ -474,6 +474,10 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 - **Regions:** `invite-live` is in **Singapore** (requirements Q6). `invite-test` was created in **Seoul** (`ap-northeast-2`) and the owner chose to keep it (2026-12-16): a test project holds only synthetic data, and moving it means deleting and recreating it. Consequence: requests from Sri Lanka to `invite-test` take longer than to `invite-live`, so speed measured on previews (Lighthouse, NFR-08) is a little **pessimistic**. Final performance sign-off is done on the reference phone against a Singapore project.
 - **Cloudflare Pages project `guests-webapp`** (created 2026-12-16): every pull request branch gets a preview address `<branch-or-id>.guests-webapp.pages.dev` (using `invite-test`). `guests-webapp.pages.dev` itself is the future **production** address: its automatic deployments stay **off** until go-live. The one deployment made when the project was created sits there meanwhile and uses `invite-test` (synthetic data only). The "never touch live" guard already refuses this address for tests.
 - **Login emails on the cloud projects** (sign-up confirmation, password reset) go through **custom SMTP**, because Supabase's built-in sender only allows its default emails: those are English-only and their links lead to a code our `/auth/confirm` page doesn't accept. `invite-test` uses **Resend's free test sender** (`onboarding@resend.dev`, no own domain), which delivers only to the owner's own address: enough for manual tests. `invite-live` will use the own sending domain set up for F6. Settings checklist: TC-ACCOUNT-011.
+- **Google sign-in (FR-01)** uses Supabase's Google provider with the PKCE flow. The page goes to Google in the same tab (no pop-up) and comes back to `/auth/callback`, which swaps the one-time code for a login (`src/features/accounts/AuthCallbackPage.tsx`) and never shows Google's error text. Supabase only sends people back to addresses on its allowed list: `/auth/confirm` and `/auth/callback` of the app (locally in `supabase/config.jsonc`, locked in by a unit test; on the cloud projects in the dashboard, including `https://*.guests-webapp.pages.dev/auth/callback` for previews). Google is **off locally**: automated tests stop at Supabase's sign-in address. Setup per cloud project: a Google Cloud OAuth client (web) whose redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`; its Client ID and secret go into the Supabase dashboard (Authentication → Providers → Google). Notes:
+  - Supabase's CAPTCHA does not apply to Google sign-in; Google runs its own checks.
+  - A Google login with the same email as an existing account joins that account; an unconfirmed password sign-up for that email is removed (protects against someone registering a person's email in advance). Checked by hand: TC-ACCOUNT-018, 019.
+  - Google's screen names the Supabase address (`<project-ref>.supabase.co`) unless Supabase's paid custom-domain add-on is used (risks.md K-33).
 - **Tests never touch `invite-live`.** CI only has `invite-test` credentials. The test setup refuses to run if the Supabase URL isn't the test project.
 - Database changes are **migration files** in `supabase/migrations/`, applied to `invite-test` first, then to `invite-live` after approval.
 
@@ -544,3 +548,4 @@ guests_webapp/
 | 0.5 | 2026-12-16 | Issue #1 Part 1b (cloud setup): `invite-test` stays in Seoul (owner decision); `invite-live` remains Singapore. Recorded in section 7 with its effect on performance measurements. Login emails on cloud projects go through custom SMTP (Resend's test sender on `invite-test`); section 8 lists the sending-only Resend key. Cloudflare Pages project `guests-webapp` created (previews per branch; production deployments off until go-live); risk added: Pages labelled "legacy". Security headers in `public/_headers` (NFR-07). Preview row: CI runs logged-out preview checks there. |
 | 0.6 | 2026-12-17 | Issue #1 Part 1b: SonarQube Cloud connected (CI job, `sonar-project.properties`); `@vitest/coverage-v8` added to section 6.2 (owner approved). |
 | 0.7 | 2026-12-19 | Issue #2 F1b (delete account): `delete-account` function built; rules for logged-in functions (`verify_jwt` on + `getUser`, admin key from `SUPABASE_SECRET_KEYS` with fallback, CORS list and its local caveat, handler/index split for unit tests); other devices notice a deleted account (start-up and tab-return check); two technical risks added (signing-key rotation, deploying functions). |
+| 0.8 | 2026-12-22 | Issue #2 F1c (Google login): section 7 describes Google sign-in (PKCE, same-tab trip, `/auth/callback`, allowed return addresses, off locally, setup per cloud project, account joining by email, Supabase address shown on Google's screen). |

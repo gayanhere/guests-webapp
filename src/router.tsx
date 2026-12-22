@@ -16,6 +16,7 @@ import { CheckEmailPage } from './features/accounts/CheckEmailPage';
 import { LoginPage } from './features/accounts/LoginPage';
 import { ForgotPasswordPage } from './features/accounts/ForgotPasswordPage';
 import { AuthConfirmPage } from './features/accounts/AuthConfirmPage';
+import { AuthCallbackPage } from './features/accounts/AuthCallbackPage';
 import { ResetPasswordPage } from './features/accounts/ResetPasswordPage';
 import { SettingsPage } from './features/accounts/SettingsPage';
 import { AccountDeletedPage } from './features/accounts/AccountDeletedPage';
@@ -42,6 +43,8 @@ export const router = createBrowserRouter([
       { path: '/check-email', element: <CheckEmailPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/auth/confirm', element: <AuthConfirmPage /> },
+      // Where Google's sign-in screen sends the browser back to (FR-01).
+      { path: '/auth/callback', element: <AuthCallbackPage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/account-deleted', element: <AccountDeletedPage /> },
 
