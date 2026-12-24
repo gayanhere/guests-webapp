@@ -10,6 +10,9 @@
 //   Gate D: any table in "public" is NOT linked to a login (auth.users) with "on delete
 //           cascade". That link is what makes "Delete my account" remove the table's rows
 //           (FR-04-AC2): without it, a new table's rows would stay behind after deletion.
+//   Gate E: any FUNCTION in "public" can be called by "anon". Postgres and Supabase let
+//           everyone call a new function unless the migration removes that right, and a
+//           forgotten "revoke" would open a door around the table rules (added with F3a, #4).
 //
 // These turn security rules 1 and 2 from "please remember" into "CI won't let you forget".
 
@@ -90,6 +93,17 @@ const cascadeTables = new Set(
   `).map(([name]) => name),
 );
 
+// Step 3c: list every function in "public" that "anon" is allowed to call.
+// pg_proc holds every function; has_function_privilege() answers "may this role run it?".
+const anonFunctions = query(`
+  select p.proname
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and has_function_privilege('anon', p.oid, 'execute')
+  order by p.proname;
+`).map(([name]) => name);
+
 const problems = [];
 
 // Gate A: RLS must be on everywhere.
@@ -120,6 +134,14 @@ for (const table of tables) {
   }
 }
 
+// Gate E: anon must not be able to call any of our database functions.
+for (const functionName of anonFunctions) {
+  problems.push(
+    `Gate E: "anon" (not logged in) may call function "${functionName}". ` +
+      'Add "revoke execute on function ... from public, anon;" to its migration.',
+  );
+}
+
 // Step 4: report.
 console.log(
   `Checked ${tables.length} table(s) in "public": ${tables.map((t) => t.name).join(', ')}`,
@@ -130,6 +152,6 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  'Database safety checks passed: RLS on, access tests present, no rights for anon, ' +
-    'every table deleted together with its login.',
+  'Database safety checks passed: RLS on, access tests present, no rights for anon ' +
+    '(tables and functions), every table deleted together with its login.',
 );

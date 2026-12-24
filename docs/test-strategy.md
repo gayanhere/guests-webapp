@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.6 |
+| Version | 0.7 |
 | Date | 2026-12-22 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
@@ -249,7 +249,7 @@ Every pull request to `main` must pass **all** gates. `main` is protected: no di
 | 4 | Type-check | `tsc --noEmit` | 0 errors |
 | 5 | Unit tests | Vitest, Deno test | All pass; translation keys complete for si/ta/en |
 | 6 | Build | `vite build` | Succeeds; frontend bundle scan finds no secret-key patterns |
-| 7 | Database checks | Fresh local Supabase + migrations | Migrations apply from scratch; **every `public` table has RLS enabled** (SQL check); **every table has a matching file in `tests/access/`** (script); `anon` has no rights on any table; **every table is linked to its owner's login with `on delete cascade`**, so deleting an account removes its rows (FR-04-AC2) (`scripts/check-db-gates.mjs`, gates A-D) |
+| 7 | Database checks | Fresh local Supabase + migrations | Migrations apply from scratch; **every `public` table has RLS enabled** (SQL check); **every table has a matching file in `tests/access/`** (script); `anon` has no rights on any table; **every table is linked to its owner's login with `on delete cascade`**, so deleting an account removes its rows (FR-04-AC2); **`anon` may not call any database function in `public`** (`scripts/check-db-gates.mjs`, gates A-E) |
 | 8 | Access-control tests | Playwright `tests/access/` | All pass |
 | 9 | API tests | Playwright `tests/api/` | All pass |
 | 10 | E2E + a11y tests | Playwright `tests/e2e/` on Desktop Chrome, Pixel, iPhone | All pass; axe 0 serious/critical |
@@ -293,3 +293,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | 0.4 | 2026-12-17 | Issue #1 Part 1b (owner decision): gate 13 SonarQube Cloud scan added to CI. The 80% coverage rule counts logic files only (unit tests); screens and Supabase-calling files are covered by Playwright and left out of the number. Required for merging after 3 green runs. |
 | 0.5 | 2026-12-18 | Issue #2 (F1b delete account): gate 7 also fails when a table isn't deleted together with its owner's login (gate D). Edge Function unit tests (Deno, `npm run test:functions`) run in CI gate 5; their coverage goes to SonarQube like the app's (logic files only: each function's `index.ts` wiring is covered by Playwright). The CI copy of Supabase now runs the Edge Functions. Section 8: tests that fake a server answer block the service worker; `test.slow()` for multi-login tests. |
 | 0.6 | 2026-12-22 | Issue #2 (F1c Google login): section 8 adds how to fake a redirect in WebKit (stand-in page with a script). Google login stays out of automation (section 3): browser tests stop at Supabase's sign-in address and imitate the way back. |
+| 0.7 | 2026-12-22 | Issue #4 (F3a guest list): gate 7 also fails when `anon` may call a database function (gate E). |

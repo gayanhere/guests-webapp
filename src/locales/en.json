@@ -95,6 +95,7 @@
     "loggedInAs": "Logged in as {{email}}",
     "logOut": "Log out",
     "settings": "Settings",
+    "guestList": "Guest list",
     "notices": {
       "emailConfirmed": "Your email is confirmed. Welcome!",
       "passwordChanged": "Your password has been changed.",
@@ -157,11 +158,79 @@
       "body": "\"{{title}}\" will be deleted permanently. This can't be undone.",
       "confirm": "Delete event",
       "cancel": "Cancel",
-      "error": "We couldn't delete the event. Please try again."
+      "error": "We couldn't delete the event. Please try again.",
+      "guests_one": "{{count}} invited guest will stay in your guest list, without this event.",
+      "guests_other": "{{count}} invited guests will stay in your guest list, without this event."
     },
     "errors": {
       "mapUrlHttps": "Enter a link that starts with https://, for example from Google Maps.",
       "deadlineAfterEvent": "The last day to reply can't be after the event."
+    }
+  },
+  "guests": {
+    "title": "Guests",
+    "addButton": "Add guest",
+    "backToEvents": "My events",
+    "loading": "Loading your guests…",
+    "loadError": "We couldn't load your guests. Check your connection and try again.",
+    "retry": "Try again",
+    "listLabel": "Your guests",
+    "empty": "You have no guests yet. Add your first guest to start your list.",
+    "emptyForEvent": "No guests are invited to this event yet.",
+    "filter": {
+      "label": "Show",
+      "all": "All guests"
+    },
+    "count_one": "{{count}} guest",
+    "count_other": "{{count}} guests",
+    "countForEvent_one": "{{count}} guest invited to {{title}}",
+    "countForEvent_other": "{{count}} guests invited to {{title}}",
+    "edit": "Edit",
+    "editLabel": "Edit {{name}}",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{name}}",
+    "card": {
+      "phone": "Phone",
+      "email": "Email",
+      "events": "Invited to",
+      "noEvents": "Not invited to any event yet"
+    },
+    "notices": {
+      "added": "Guest added.",
+      "saved": "Changes saved.",
+      "deleted": "Guest deleted."
+    },
+    "form": {
+      "addTitle": "Add a guest",
+      "editTitle": "Edit guest",
+      "name": "Name",
+      "nameHint": "A person, or a family invited together. For example: Mr & Mrs Perera",
+      "phone": "Phone number (optional)",
+      "phoneHint": "A Sri Lankan mobile number, for example 077 123 4567, or an overseas number starting with +, for example +61 491 570 006.",
+      "email": "Email (optional)",
+      "events": "Invited to (optional)",
+      "eventsHint": "Tick each event this guest is invited to.",
+      "noEvents": "You have no events yet. Create an event first, then you can invite this guest to it.",
+      "add": "Add guest",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "saveError": "We couldn't save the guest. Check your connection and try again.",
+      "goneError": "This guest no longer exists. They may have been deleted on another device."
+    },
+    "notFound": {
+      "title": "Guest not found",
+      "body": "This guest doesn't exist or isn't yours.",
+      "back": "Back to my guests"
+    },
+    "deleteDialog": {
+      "title": "Delete this guest?",
+      "body": "\"{{name}}\" will be removed from your guest list and from every event. This can't be undone.",
+      "confirm": "Delete guest",
+      "cancel": "Cancel",
+      "error": "We couldn't delete the guest. Please try again."
+    },
+    "errors": {
+      "phoneInvalid": "Enter a Sri Lankan mobile number (10 digits, starting with 07) or an overseas number starting with +."
     }
   },
   "settings": {

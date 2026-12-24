@@ -6,7 +6,9 @@
 //   FR-05-AC3: a map link that isn't https is refused.
 //   FR-05-AC4: Sinhala and Tamil titles and venues are shown exactly; dates in each language.
 //   FR-06-AC1: edited values are shown in the app (RSVP pages come with F7).
-//   FR-07-AC1: delete asks for confirmation; Cancel / Escape keep the event; confirm deletes it.
+//   FR-07-AC1: delete asks for confirmation; Cancel / Escape keep the event; confirm deletes it;
+//              the dialog says how many guests are invited (F3a, #4).
+//   FR-07-AC2: after deleting an event its guests stay in the guest list, without that event.
 //   NFR-01:    another user's event can't be opened by changing the address, and after logging
 //              out, the next user on the same browser doesn't see the first user's events.
 //   NFR-07:    HTML typed into a title is shown as plain text and never runs.
@@ -16,6 +18,7 @@
 
 import { test, expect } from '../fixtures';
 import { eventRow, SINHALA, TAMIL, uniqueTag } from '../fixtures/data/events';
+import { guestRow } from '../fixtures/data/guests';
 
 test.describe('Create an event', () => {
   test('FR-05-AC1 a new couple sees an empty list with a Create event button @regression', async ({
@@ -338,6 +341,73 @@ test.describe('Delete an event', () => {
       title: string;
     }[];
     expect(rows.map((row) => row.title)).toEqual([toKeep]);
+  });
+});
+
+test.describe('Delete an event that has guests', () => {
+  test('FR-07-AC1 FR-07-AC2 the dialog counts the invited guests, who stay in the guest list @regression', async ({
+    api,
+    dashboardPage,
+    guestListPage,
+    logIn,
+    userA,
+  }) => {
+    // Arrange: a wedding with two invited guests, one of them also invited to the homecoming.
+    const wedding = await api.createEvent(userA.accessToken, eventRow());
+    const homecoming = await api.createEvent(
+      userA.accessToken,
+      eventRow({
+        type: 'homecoming',
+        title: `Homecoming ${uniqueTag()}`,
+        event_date: '2027-01-20',
+      }),
+    );
+    const both = await api.createGuest(userA.accessToken, guestRow());
+    const weddingOnly = await api.createGuest(userA.accessToken, guestRow());
+    await api.inviteGuest(userA.accessToken, both.id, wedding.id);
+    await api.inviteGuest(userA.accessToken, both.id, homecoming.id);
+    await api.inviteGuest(userA.accessToken, weddingOnly.id, wedding.id);
+    await logIn(userA);
+
+    // Act 1: Delete on the wedding.
+    await dashboardPage.deleteButton(wedding.title).click();
+
+    // Assert 1: the dialog says how many guests are invited and that they stay (FR-07-AC1).
+    await expect(dashboardPage.deleteDialog).toContainText(
+      '2 invited guests will stay in your guest list, without this event.',
+    );
+
+    // Act 2: confirm, then open the guest list.
+    await dashboardPage.confirmDeleteButton.click();
+    await expect(dashboardPage.notice).toHaveText('Event deleted.');
+    await dashboardPage.guestListLink.click();
+
+    // Assert 2: both guests are still there (FR-07-AC2); only the wedding is gone from them.
+    await expect(guestListPage.count).toHaveText('2 guests');
+    await expect(guestListPage.cardDetail(both.full_name, 'guest-events')).toHaveText(
+      homecoming.title,
+    );
+    await expect(guestListPage.cardDetail(weddingOnly.full_name, 'guest-events')).toHaveText(
+      'Not invited to any event yet',
+    );
+  });
+
+  test('FR-07-AC1 the dialog of an event without guests does not mention guests @regression', async ({
+    api,
+    dashboardPage,
+    logIn,
+    userA,
+  }) => {
+    // Arrange: one event, no guests.
+    const event = await api.createEvent(userA.accessToken, eventRow());
+    await logIn(userA);
+
+    // Act: open its delete dialog.
+    await dashboardPage.deleteButton(event.title).click();
+
+    // Assert: the usual text, and no sentence about guests.
+    await expect(dashboardPage.deleteDialog).toContainText('will be deleted permanently');
+    await expect(dashboardPage.deleteDialog).not.toContainText('guest');
   });
 });
 

@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.4 |
+| Version | 0.5 |
 | Date | 2026-12-22 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
@@ -133,6 +133,8 @@ Sri Lankan couples use this web app (a PWA, not a store app) to:
 - **AC5** Given an invalid email format, when I save, then I see a clear message.
 - **AC6** Given an existing guest, when I edit or delete them (with confirmation), then the change is saved, and a deleted guest's RSVP link stops working.
 - **AC7** Given a name up to 100 characters, then it is accepted. Longer names are rejected with a message.
+
+*Note (owner decision 2026-12-22, F3a):* Sri Lankan numbers must be **mobile** numbers (`07X`, 10 digits); landlines (`011…`, `081…`) are refused with a message, because they can't receive WhatsApp. Also accepted for AC3: hyphens, dots and brackets, a lost leading 0 (`771234567`, as Excel stores numbers), and `0094…` for `+94…`.
 
 #### FR-09 Household groups (Must)
 **Story:** As a couple, I want to group family members into a household so that one card and one RSVP covers the whole family.
@@ -526,3 +528,4 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | 0.2 | 2026-12-08 | Owner accepted all defaults in section 8; Q8 resolved (Resend). FR-29 AC5 kept as written. |
 | 0.3 | 2026-12-10 | Issue #3 (F2 Events): owner decisions Q11 to Q13 (extra event fields, RSVP deadline rule, text limits). No acceptance criteria changed. |
 | 0.4 | 2026-12-22 | Issue #2 (F1c Google login), owner decisions: FR-02-AC5 reworded to the per-address limit plus CAPTCHA (a per-email limit isn't available in Supabase), NFR-05 login limit updated to match; note under FR-01 that Google's sign-in opens in the same tab, not a pop-up. |
+| 0.5 | 2026-12-22 | Issue #4 (F3a guest list), owner decision: note under FR-08 that Sri Lankan phone numbers must be mobiles, and which other ways of writing a number are accepted. |

@@ -21,9 +21,9 @@ Requirements: FR-05 to FR-07 · Feature code: EVENT
 
   See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how the screens look and read, other browsers, keyboard and screen readers, real phones, and the cloud project.
 - **Not in this feature yet** (they need guests, invitations or RSVP pages; cases come with those features):
-  - FR-06-AC2: warning when the date or time changes after cards were sent (F3/F6)
-  - FR-07-AC1 counts: how many guests and RSVPs a delete removes (F3/F7)
-  - FR-07-AC2: guests kept without the tag after a delete (F3/F7)
+  - FR-06-AC2: warning when the date or time changes after cards were sent (F6)
+  - FR-07-AC1 counts: the guest count was added in F3a (#4) and is tested in [guests.md](guests.md) TC-GUEST-007; the RSVP count comes with F7
+  - FR-07-AC2: guests kept without the tag after a delete: added in F3a, tested in TC-GUEST-007
   - FR-07-AC3: deleted event's RSVP links show "no longer valid" (F7)
   - FR-06-AC1: new values shown on RSVP pages (F7)
 - **Deviation from the test plan (section 5.1):** there is no Cloudflare preview or `invite-test` project yet (issue #1 Part 1b comes after F2). Until then, run the laptop cases locally. The real-phone and cloud cases (TC-EVENT-008, TC-EVENT-009) are **Blocked** and must be run once previews exist.

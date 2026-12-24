@@ -13,16 +13,21 @@
 
 import { test, expect } from '../fixtures';
 import { eventRow } from '../fixtures/data/events';
+import { guestRow } from '../fixtures/data/guests';
 
 test.describe('delete-account function', () => {
   test('FR-04-AC2 deletes the caller login and all their data @security @regression', async ({
     api,
     userA,
   }) => {
-    // Arrange: A has an event, and can see it.
+    // Arrange: A has an event and a guest invited to it (F3a, #4), and can see them.
     const event = await api.createEvent(userA.accessToken, eventRow());
+    const guest = await api.createGuest(userA.accessToken, guestRow());
+    await api.inviteGuest(userA.accessToken, guest.id, event.id);
     const before = await api.select('events', userA.accessToken, { id: `eq.${event.id}` });
     expect(await before.json()).toHaveLength(1);
+    expect(await (await api.select('guests', userA.accessToken)).json()).toHaveLength(1);
+    expect(await (await api.select('invitations', userA.accessToken)).json()).toHaveLength(1);
 
     // Act: A asks to delete their account, the way the app does.
     const response = await api.tryDeleteAccount(userA.accessToken);
@@ -42,6 +47,10 @@ test.describe('delete-account function', () => {
     // A every row with that owner id. Before, it showed one row; now it shows none.
     const after = await api.select('events', userA.accessToken, { id: `eq.${event.id}` });
     expect(await after.json()).toEqual([]);
+
+    // Assert 4: the same for the guest and their invitation.
+    expect(await (await api.select('guests', userA.accessToken)).json()).toEqual([]);
+    expect(await (await api.select('invitations', userA.accessToken)).json()).toEqual([]);
   });
 
   test('FR-04-AC1 refuses unless the body says exactly confirm DELETE @security @regression', async ({

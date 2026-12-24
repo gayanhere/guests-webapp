@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Living list of open risks, pending decisions and reminders |
-| Version | 0.2 |
+| Version | 0.3 |
 | Date | 2026-12-22 |
 | Status | Draft: waiting for owner review |
 | Related docs | [plain-guide.md](plain-guide.md), [test-plan-v1.md](test-plan-v1.md) section 7 (testing risks R-01 to R-15), [architecture.md](architecture.md) section 10 (technical risks) |
@@ -35,9 +35,11 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 | K-11 | **Old guest and family links must say "This link is no longer valid"** after an account is deleted (FR-04-AC3), tested by end-to-end scenario E2E-05 | F4 (family links), F7 (RSVP links) | Guests must not see anything of a deleted account | Open |
 | K-12 | **"Your account was deleted" confirmation email** (FR-04-AC4) | F6 Sending (with the email queue; owner decision 2026-12-17) | Required by the requirement; reassures the couple | Open |
 | K-13 | **Own email domain:** invite-test sends through Resend's free test sender, which delivers **only to the owner's own email** | F6 Sending | Real couples and guests can't get emails until a domain with SPF/DKIM/DMARC is set up | Open |
-| K-14 | **Make the app smaller to download** (about 236 KB compressed now): load each page's code only when needed | Before F7 RSVP | The RSVP page must open fast on slow phones (NFR-08) | Open |
+| K-14 | **Make the app smaller to download** (about 236 KB compressed at F1b; **276 KB** after F3a, of which the phone-number library is roughly 25-30 KB): load each page's code only when needed (the phone library is needed only on the guest form) | Before F7 RSVP | The RSVP page must open fast on slow phones (NFR-08) | Open |
 | K-15 | **Flaky CAPTCHA in automated iPhone tests:** Cloudflare's CAPTCHA script sometimes takes 25+ seconds to load in WebKit, so a login test times out (seen again 2026-12-19) | Bug ticket `bug/<n>-turnstile-flaky` (agreed 2026-12-11), not yet raised | Flaky tests waste time and hide real failures | Open |
 | K-16 | **Automatic deletion 180 days after the last event**, with a reminder email 14 days before (NFR-04) | After F6 (needs email) | Privacy promise to couples | Open |
+| K-18 | **Unticking an event on a guest deletes that invitation.** In F3a it holds only the tag, but from F6/F7 it will also hold the send history and the RSVP reply, which would be deleted with it | F7 RSVP: warn before unticking an event for a guest who was already sent a card or has replied (similar to FR-06-AC2) | A couple could lose a guest's reply by a mis-tap | Open |
+| K-19 | **The guest list shows every guest at once** (no search or paging on screen). Fine for a few hundred; with 2,000 guests a mid-range phone may be slow (NFR-08: search/filter within 300 ms for 1,000 guests) | F4 Import (big lists become easy to make): measure on the reference phone; add search and/or show the list in parts if needed | Couples with big lists could find the page slow | Open |
 | K-17 | **Google accounts start with English as their saved language.** Email sign-up saves the app's language with the account; Google sign-in can't pass it on, so the profile says `en` | F6 Sending (when emails use the saved language): save the language on the first Google login, or add a language choice in Settings | A Sinhala- or Tamil-speaking couple would get English emails | Open |
 
 ## 3. Known weak spots we have accepted (or are watching)
@@ -62,6 +64,8 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 | K-35 | **A never-confirmed password stops working after "Continue with Google" with the same email.** Supabase removes an unconfirmed email-and-password login when the same address signs in with Google, because it can't tell whether the real owner or a stranger set that password (protects against account takeover; TC-ACCOUNT-019). A **confirmed** password keeps working (TC-ACCOUNT-018) | Rare, and the person can still log in with Google, or set a new password with "Forgot password". Not a bug: don't "fix" it | Accepted |
 | K-36 | **Supabase still accepts the older sign-in style ("implicit") when a crafted link asks for it.** Then the browser lands on our site with live login passes after `#` in the address (seen in TC-ACCOUNT-023). Our app always uses the safer PKCE style and ignores passes in the address | The passes only ever go to our own addresses (allowed list), and the part after `#` is never sent to any server. They can end up in the browser history of the person who opened the crafted link. Supabase has no switch to turn the old style off; re-check if one appears | Accepted |
 
+| K-37 | **Phone numbers are shown in the standard form** (`+94771234567`), not the `077 123 4567` way couples write them | The standard form is what's stored and checked for duplicates; it's unambiguous for overseas numbers. Watch the reaction in UAT; a friendlier display could be added later without changing what's stored | Accepted (watch in UAT) |
+
 ## 4. Before go-live: repeat on the live project
 
 The live Supabase project (`invite-live`) doesn't exist yet. When it's created, these must be done again and checked. Most are in test case **TC-ACCOUNT-011**:
@@ -72,7 +76,7 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 | K-41 | Copy the login settings exactly: confirm email **on**, confirm phone **on** (otherwise sign-up reveals which emails have accounts), password at least 8 characters, link expiry 1 hour or less, real CAPTCHA keys, our email templates. **Not** the local test values (raised limits, localhost addresses, test CAPTCHA key) | Open |
 | K-42 | Push the database migrations, deploy every Edge Function, set the allowed redirect addresses, and set the real Cloudflare Turnstile and Resend keys (in dashboards only, never in chat or code) | Open |
 | K-43 | Check the free-tier limits (storage, function calls, emails) and plan the upgrade before launch (test-plan risk R-11) | Open |
-| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 023, TC-EVENT-008, TC-EVENT-009 | Open |
+| K-44 | Run the manual cases that need real phones and the cloud, including the ones not run yet: TC-ACCOUNT-008, TC-ACCOUNT-009 on Android, TC-ACCOUNT-013 to 023, TC-EVENT-008, TC-EVENT-009, TC-GUEST-010, TC-GUEST-011 | Open |
 | K-45 | **Google sign-in for live:** a separate Google Cloud OAuth client for `invite-live` (redirect URI `https://<live-ref>.supabase.co/auth/v1/callback`), its Client ID and secret in the live Supabase dashboard, and the live `/auth/callback` address on the allowed list. **Publish** the Google app (out of "Testing", where only listed testers can log in) and complete Google's brand check: app name, logo, home page and privacy-policy links. Allow time: Google's check can take days | Open |
 
 ## 5. Process reminders
@@ -82,6 +86,7 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 - **Local Docker glitch:** if tests suddenly fail with "connection reset", quit Docker Desktop fully, run `wsl --shutdown`, start Docker, then `npm run db:start`.
 - **Function runner not started:** after Docker restarts, `npm run db:start` may say "Stopped services: [supabase_edge_runtime_guests_webapp]". Then every delete-account test fails with `503`. Fix: `docker start supabase_edge_runtime_guests_webapp` (or `npx supabase stop`, then `npm run db:start`; neither wipes data). Seen 2026-12-22.
 - **After linking the CLI to invite-test,** the local start may try a program version that only exists in the cloud. Fix: delete `supabase/.temp/rest-version` (a git-ignored cache note) and start again.
+- **New database changes (migrations) must reach invite-test before the preview checks can pass.** The preview website uses invite-test, so a branch with a new table shows errors there until Claude applies the migration (`npx supabase db push`, with the owner's OK each time). First needed for F3a (guests and invitations).
 - **Never paste keys or passwords into chat.** They go in the Supabase / Cloudflare dashboards, GitHub secrets or the git-ignored `.env` files.
 
 ## 6. Change log
@@ -90,3 +95,4 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 | --- | --- | --- |
 | 0.1 | 2026-12-19 | First version, written during F1b (delete account) at the owner's request: decisions owed, work promised for later features, accepted weak spots, go-live checklist, process reminders. |
 | 0.2 | 2026-12-22 | F1c (Google login): K-01 closed (owner decision); added K-17 (saved language of Google accounts), K-32 to K-34 (installed app on iPhone, Supabase address on Google's screen, no CAPTCHA on Google sign-in) and go-live item K-45 (Google app for live); K-44 lists the new manual cases; process reminder about the function runner not starting; K-35 (unconfirmed password removed after Google sign-in, by design), K-36 (older sign-in style still accepted for crafted links). |
+| 0.3 | 2026-12-22 | F3a (guest list): K-14 updated with the new download size; added K-18 (unticking an event will delete a guest's reply once replies exist), K-19 (big guest lists on slow phones) and K-37 (phone numbers shown in the standard form); K-44 lists TC-GUEST-010 and 011; process reminder that new migrations must reach invite-test before the preview checks pass. |

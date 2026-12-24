@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Plain-language guide (a summary for quick reference) |
-| Version | 0.2 |
+| Version | 0.3 |
 | Date | 2026-12-22 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md) (the official "what"), [architecture.md](architecture.md) (the official "how"), [risks.md](risks.md) (what could go wrong, what not to forget) |
@@ -26,7 +26,7 @@ It works in **Sinhala, Tamil and English** and is designed for phones first.
 
 | Person | What they do | Do they log in? |
 | --- | --- | --- |
-| **The couple** (or a parent helping them) | Owns everything: events, guest list, card design, sending, headcount | Yes: email + password, or their Google account (being built) |
+| **The couple** (or a parent helping them) | Owns everything: events, guest list, card design, sending, headcount | Yes: email + password, or their Google account |
 | **A family helper** | Gets a link from the couple and adds names to the guest list (for example the groom's aunt adds her side of the family) | No: they use a secret link |
 | **A guest** | Opens their personal link, sees the invitation, answers "coming / not coming" and how many people | No: they use a secret link |
 
@@ -36,9 +36,9 @@ A "secret link" contains a long random code that nobody can guess, like a lotter
 
 | Step | Feature | What it means for the couple | Status (2026-12-22) |
 | --- | --- | --- | --- |
-| 1 | **F1 Accounts** | Create an account, log in, log out, reset a forgotten password, **delete the account and everything in it**, or simply **Continue with Google** | Email accounts **done** (PR #11). Delete account **done** (merged 2026-12-19). Google login **being built** (branch `feature/2-google-login`) |
+| 1 | **F1 Accounts** | Create an account, log in, log out, reset a forgotten password, **delete the account and everything in it**, or simply **Continue with Google** | **Done**: email accounts (PR #11), delete account (merged 2026-12-19), Google login (PR #24, merged 2026-12-22) |
 | 2 | **F2 Events** | Create the wedding and/or homecoming: date, time, venue, map link, last day to reply | **Done** (PR #12) |
-| 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | Not started |
+| 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | **Being built** in three parts (issue #4): **F3a** guest list, phone numbers and event tick boxes (branch `feature/4-guest-list`); then F3b households and greetings; then F3c duplicate warnings |
 | 4 | **F4 Import** | Bring in guests faster: paste a list, upload Excel/CSV or a contacts file, pick from phone contacts (Android), or send family helpers an "add guests" link | Not started |
 | 5 | **F5 Cards** | Upload the couple's card design (picture or PDF), mark where the name goes, pick font and colour, preview, then make one card per guest; download all as a ZIP | Not started |
 | 6 | **F6 Sending** | Send each guest their card: a WhatsApp list where one tap opens the next guest's chat (the couple presses Send themselves), the share button, or automatic email; see who was sent and who opened it | Not started |
@@ -72,7 +72,7 @@ Think of a restaurant:
 4. **Robots are kept out** of public pages with a CAPTCHA (Cloudflare Turnstile, mostly invisible) and limits on how often something can be tried.
 5. **No personal details in logs.** Names, phone numbers, emails and links are never written to logs.
 6. **WhatsApp is never automated.** The app only opens WhatsApp with the message ready; the couple presses Send for each guest. (Automating a personal WhatsApp account can get it banned.)
-7. **Couples can delete everything** (F1b, being built now). Typing `DELETE` removes the login and all data at once. Other phones or computers still logged in are logged out the next time they open the app. Supabase's backup copies expire within 7 days.
+7. **Couples can delete everything** (F1b). Typing `DELETE` removes the login and all data at once. Other phones or computers still logged in are logged out the next time they open the app. Supabase's backup copies expire within 7 days.
 8. **Data doesn't stay forever.** Event data is deleted automatically 180 days after the last event (built later, NFR-04).
 
 ## 6. How we test (the short version)
@@ -108,3 +108,4 @@ Everything runs automatically on every pull request. Details: [test-strategy.md]
 | --- | --- | --- |
 | 0.1 | 2026-12-19 | First version, written during F1b (delete account) at the owner's request. |
 | 0.2 | 2026-12-22 | F1 status: delete account merged; Google login being built. |
+| 0.3 | 2026-12-22 | F1 Accounts done (Google login merged); F3 Guests being built (F3a first). |

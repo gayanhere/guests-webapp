@@ -7,7 +7,7 @@
 // What is available:
 //   Page Objects : homePage, signUpPage, loginPage, dashboardPage, eventFormPage,
 //                  forgotPasswordPage, authConfirmPage, resetPasswordPage,
-//                  settingsPage, accountDeletedPage
+//                  settingsPage, accountDeletedPage, guestListPage, guestFormPage
 //   Shortcut     : logIn(user): log in through the login screen and wait for "My events"
 //   API helpers  : api (Supabase, like RestAssured), mailpit (the fake inbox)
 //   Test users   : userA, userB: fresh, confirmed accounts, DELETED after each test
@@ -32,6 +32,8 @@ import {
   ResetPasswordPage,
 } from '../pages/PasswordResetPages';
 import { AccountDeletedPage, SettingsPage } from '../pages/DeleteAccountPages';
+import { GuestListPage } from '../pages/GuestListPage';
+import { GuestFormPage } from '../pages/GuestFormPage';
 import { SupabaseApi, type TestUser } from './supabase-api';
 import { Mailpit } from './mailpit';
 
@@ -52,6 +54,8 @@ interface Fixtures {
   resetPasswordPage: ResetPasswordPage;
   settingsPage: SettingsPage;
   accountDeletedPage: AccountDeletedPage;
+  guestListPage: GuestListPage;
+  guestFormPage: GuestFormPage;
   /** Direct calls to Supabase (create/delete users, read/write tables as a user). */
   api: SupabaseApi;
   /** The fake inbox where all local emails land. */
@@ -122,6 +126,12 @@ export const test = base.extend<Fixtures>({
   },
   accountDeletedPage: async ({ page }, use) => {
     await use(new AccountDeletedPage(page));
+  },
+  guestListPage: async ({ page }, use) => {
+    await use(new GuestListPage(page));
+  },
+  guestFormPage: async ({ page }, use) => {
+    await use(new GuestFormPage(page));
   },
 
   // ---- API helpers ----

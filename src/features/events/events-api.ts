@@ -36,6 +36,14 @@ export interface EventRow {
   updated_at: string;
 }
 
+/**
+ * One event in the "My events" list: the event plus how many guests are invited to it
+ * (shown in the "Delete this event?" dialog, FR-07-AC1).
+ */
+export interface EventListItem extends EventRow {
+  invited_count: number;
+}
+
 /** Thrown when an event can't be found (wrong id, already deleted, or another user's event). */
 export class EventNotFoundError extends Error {
   constructor() {
@@ -53,20 +61,27 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 // ---------------------------------------------------------------------------------------
 
 /**
- * All of the logged-in user's events, soonest first.
+ * All of the logged-in user's events, soonest first, each with its number of invited guests.
  * Out: a list of events (empty when there are none). Throws if the database can't be reached.
  */
-export async function fetchEvents(): Promise<EventRow[]> {
+export async function fetchEvents(): Promise<EventListItem[]> {
   // No "owner_id = me" filter is needed: Row Level Security already hides other users' events.
+  // "invitations(count)" asks the database to count each event's invitations in the same
+  // request (RLS applies there too, so only the user's own invitations are counted).
   const { data, error } = await supabase
     .from('events')
-    .select('*')
+    .select('*, invitations(count)')
     // Sort: by date, then by start time (events without a time first), then oldest-created first.
     .order('event_date', { ascending: true })
     .order('start_time', { ascending: true, nullsFirst: true })
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return data as EventRow[];
+  // The count arrives as invitations: [{ count: 3 }]; turn it into a plain number.
+  const rows = data as (EventRow & { invitations: { count: number }[] })[];
+  return rows.map(({ invitations, ...event }) => ({
+    ...event,
+    invited_count: invitations[0]?.count ?? 0,
+  }));
 }
 
 /**
@@ -110,8 +125,9 @@ export async function updateEvent(id: string, values: EventFormValues): Promise<
 }
 
 /**
- * Delete an event. (Later features will delete its invitations, RSVPs, cards and send history
- * with it automatically, through "on delete cascade" in the database.)
+ * Delete an event. The database deletes its invitations with it ("on delete cascade"); the
+ * guests themselves stay in the list without this event (FR-07-AC2). Later features' RSVPs,
+ * cards and send history will go the same way.
  */
 export async function deleteEvent(id: string): Promise<void> {
   const { error } = await supabase.from('events').delete().eq('id', id);
@@ -152,11 +168,16 @@ export function useEvent(id: string) {
 
 /**
  * Shared step after any change: mark every cached event list and event as out of date, so
- * screens reload them from the database.
+ * screens reload them from the database. The guest list is marked too, because each guest
+ * shows the events they are invited to (deleting an event removes it from its guests).
  */
 function useReloadEventsAfterChange() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ['events'] });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['events'] }),
+      queryClient.invalidateQueries({ queryKey: ['guests'] }),
+    ]);
 }
 
 /** Create an event (used by the "Create event" form). */

@@ -3,16 +3,16 @@
 // What it shows, top to bottom:
 //   1. The title and an optional green notice ("Event created.", "Changes saved.",
 //      "Event deleted.", "Your email is confirmed.", "Your password has been changed.").
-//   2. A "Create event" button (FR-05).
+//   2. A "Create event" button (FR-05) and a "Guest list" link (F3, FR-08).
 //   3. The couple's events, soonest first, each with Edit (FR-06) and Delete (FR-07).
 //      While loading: "Loading your events…". If loading fails: a message and "Try again".
 //      With no events yet: a short explanation.
 //   4. Who is logged in, a link to Settings (where the account can be deleted, FR-04), and the
 //      Log out button (FR-03).
 //
-// Deleting: Delete opens a "Delete this event?" dialog (FR-07-AC1). Only after "Delete event"
-// is pressed is the event removed. (Guest and RSVP counts are added to the dialog once guests
-// and RSVPs exist, in F3/F7.)
+// Deleting: Delete opens a "Delete this event?" dialog (FR-07-AC1). It says how many guests are
+// invited, and that they stay in the guest list without this event (FR-07-AC2). Only after
+// "Delete event" is pressed is the event removed. (The RSVP count is added with F7.)
 
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -22,7 +22,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { FormAlert } from '../../components/FormAlert';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EventCard } from './EventCard';
-import { useDeleteEvent, useEvents, type EventRow } from './events-api';
+import { useDeleteEvent, useEvents, type EventListItem } from './events-api';
 
 // The notices other pages (or this one) may ask us to show, and their translation keys.
 const NOTICE_KEYS: Record<string, string> = {
@@ -42,7 +42,7 @@ export function DashboardPage() {
   const deleteEvent = useDeleteEvent();
 
   // The event waiting for "Are you sure?" (null = dialog closed).
-  const [eventToDelete, setEventToDelete] = useState<EventRow | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<EventListItem | null>(null);
   // A notice from THIS page (after deleting). It wins over one passed by the previous page.
   const [pageNotice, setPageNotice] = useState<string | null>(null);
 
@@ -52,7 +52,7 @@ export function DashboardPage() {
   const noticeKey = notice ? NOTICE_KEYS[notice] : undefined;
 
   /** Delete pressed on a card: open the dialog (and clear any error from an earlier try). */
-  const askToDelete = (event: EventRow) => {
+  const askToDelete = (event: EventListItem) => {
     deleteEvent.reset();
     setEventToDelete(event);
   };
@@ -67,6 +67,18 @@ export function DashboardPage() {
     } catch {
       // The dialog stays open and shows the error (deleteEvent.isError); the user can retry.
     }
+  };
+
+  /**
+   * The text of the "Delete this event?" dialog: what is deleted, then (when the event has
+   * guests) how many are invited and that they stay in the guest list (FR-07-AC1, AC2).
+   * "count" also picks the right wording for one guest or several, in each language.
+   */
+  const deleteDialogBody = (event: EventListItem | null): string => {
+    if (!event) return '';
+    const what = t('events.deleteDialog.body', { title: event.title });
+    if (event.invited_count === 0) return what;
+    return `${what} ${t('events.deleteDialog.guests', { count: event.invited_count })}`;
   };
 
   const logOut = async () => {
@@ -87,6 +99,9 @@ export function DashboardPage() {
       <div className="actions">
         <Link to="/events/new" className="button button--primary">
           {t('events.createButton')}
+        </Link>
+        <Link to="/guests" className="button">
+          {t('dashboard.guestList')}
         </Link>
       </div>
 
@@ -132,7 +147,7 @@ export function DashboardPage() {
       <ConfirmDialog
         open={eventToDelete !== null}
         title={t('events.deleteDialog.title')}
-        body={t('events.deleteDialog.body', { title: eventToDelete?.title ?? '' })}
+        body={deleteDialogBody(eventToDelete)}
         confirmLabel={t('events.deleteDialog.confirm')}
         cancelLabel={t('events.deleteDialog.cancel')}
         onConfirm={() => void confirmDelete()}

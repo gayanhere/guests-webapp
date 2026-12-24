@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements-to-tests traceability |
-| Version | 0.8 |
+| Version | 0.9 |
 | Date | 2026-12-22 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [../tests/manual/README.md](../tests/manual/README.md) |
@@ -54,7 +54,7 @@ Example (illustrative only; these tests don't exist yet):
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-12-AC1 | Duplicate warning when phone formats differ | Must | TC-GUEST-010, TC-GUEST-011 | `src/lib/phone.test.ts`, `tests/e2e/guests-duplicates.spec.ts` | Pass | |
+| FR-12-AC1 | Duplicate warning across phone formats | Must | | | Not covered | F3c (the standard phone form it relies on is in place since F3a) |
 
 ## 4. Coverage summary
 
@@ -63,15 +63,15 @@ Update when statuses change.
 | Feature | Total rows | Not covered | Planned | Pass | Fail | Blocked |
 | --- | --- | --- | --- | --- | --- | --- |
 | F1 Accounts | 15 | 2 | 13 | 0 | 0 | 0 |
-| F2 Events | 9 | 3 | 6 | 0 | 0 | 0 |
-| F3 Guests | 24 | 24 | 0 | 0 | 0 | 0 |
+| F2 Events | 9 | 2 | 7 | 0 | 0 | 0 |
+| F3 Guests | 24 | 16 | 8 | 0 | 0 | 0 |
 | F4 Import | 27 | 27 | 0 | 0 | 0 | 0 |
 | F5 Cards | 24 | 24 | 0 | 0 | 0 | 0 |
 | F6 Sending | 18 | 18 | 0 | 0 | 0 | 0 |
 | F7 RSVP | 16 | 16 | 0 | 0 | 0 | 0 |
 | F8 Headcount | 8 | 8 | 0 | 0 | 0 | 0 |
-| Non-functional | 15 | 6 | 9 | 0 | 0 | 0 |
-| **Total** | **156** | **128** | **28** | **0** | **0** | **0** |
+| Non-functional | 15 | 4 | 11 | 0 | 0 | 0 |
+| **Total** | **156** | **117** | **39** | **0** | **0** | **0** |
 
 ---
 
@@ -106,39 +106,39 @@ Update when statuses change.
 | FR-05-AC3 | Map link must be https | Must | TC-EVENT-001, TC-EVENT-002 | `src/lib/validation/events.test.ts`, `tests/api/events.spec.ts`, `tests/e2e/events.spec.ts` | Planned | #3: form and database refuse http, javascript:, links hiding the real site with @, spaces |
 | FR-05-AC4 | Sinhala/Tamil title and venue saved and shown | Must | TC-EVENT-003 | `src/lib/validation/events.test.ts`, `tests/api/events.spec.ts`, `tests/e2e/events.spec.ts` | Planned | #3: stored and shown character for character; drawing quality checked manually |
 | FR-06-AC1 | Edits shown in app and RSVP pages | Must | TC-EVENT-004, TC-EVENT-006, TC-EVENT-008 | `src/lib/validation/events.test.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#3): edits shown in the app. RSVP pages part waits for F7 |
-| FR-06-AC2 | Warning when date/time changed after cards sent | Must | | | Not covered | Waits for F3/F6 (needs invitations and sent cards) |
-| FR-07-AC1 | Delete confirmation shows guest/RSVP counts | Must | TC-EVENT-005, TC-EVENT-006, TC-EVENT-008 | `tests/e2e/events.spec.ts`, `tests/e2e/events-a11y.spec.ts` | Planned | Partial (#3): confirmation dialog (Cancel, Escape, confirm). Guest/RSVP counts added when those tables exist (F3/F7) |
-| FR-07-AC2 | Event data deleted; guests kept without tag | Must | | | Not covered | Waits for F3/F7. #3 deletes the event row; later tables will use `on delete cascade` to it |
+| FR-06-AC2 | Warning when date/time changed after cards sent | Must | | | Not covered | Waits for F6 (needs sent cards). #4 F3a added invitations |
+| FR-07-AC1 | Delete confirmation shows guest/RSVP counts | Must | TC-EVENT-005, TC-EVENT-006, TC-EVENT-008, TC-GUEST-007 | `tests/e2e/events.spec.ts`, `tests/e2e/events-a11y.spec.ts` | Planned | Partial (#3): confirmation dialog (Cancel, Escape, confirm). #4 F3a: the dialog says how many guests are invited and that they stay (one / several / none). RSVP count waits for F7 |
+| FR-07-AC2 | Event data deleted; guests kept without tag | Must | TC-GUEST-007 | `tests/api/guests.spec.ts`, `tests/e2e/events.spec.ts` | Planned | Partial (#4 F3a): the event's invitations (tags) are deleted with it; its guests stay, without that event. RSVPs, cards and send history will be deleted the same way (F5 to F7) |
 | FR-07-AC3 | Deleted event's RSVP links show "no longer valid" | Must | | | Not covered | Waits for F7 (RSVP pages) |
 
 ### F3 Guests
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-08-AC1 | Add guest with name and optional fields | Must | | | Not covered | |
-| FR-08-AC2 | Sinhala/Tamil/English names saved exactly | Must | | | Not covered | |
-| FR-08-AC3 | Phone formats normalised to +94… | Must | | | Not covered | |
-| FR-08-AC4 | Invalid phone rejected | Must | | | Not covered | |
-| FR-08-AC5 | Invalid email rejected | Must | | | Not covered | |
-| FR-08-AC6 | Edit/delete guest; deleted guest's link stops working | Must | | | Not covered | |
-| FR-08-AC7 | Name max 100 characters | Must | | | Not covered | |
-| FR-09-AC1 | Group guests into household with main contact | Must | | | Not covered | |
-| FR-09-AC2 | Only main contact in send queue | Must | | | Not covered | |
-| FR-09-AC3 | Household counts from main contact's RSVP | Must | | | Not covered | |
-| FR-09-AC4 | Removing main contact forces new choice | Must | | | Not covered | |
-| FR-09-AC5 | Guest in at most one household | Must | | | Not covered | |
-| FR-10-AC1 | Tags control queue and headcount per event | Must | | | Not covered | |
-| FR-10-AC2 | Bulk tag add/remove | Must | | | Not covered | |
-| FR-10-AC3 | Filter by tag with count | Must | | | Not covered | |
-| FR-11-AC1 | Bulk greeting option | Must | | | Not covered | |
-| FR-11-AC2 | Per-guest override kept | Must | | | Not covered | |
-| FR-11-AC3 | Override marker shown | Must | | | Not covered | |
-| FR-11-AC4 | Greeting wording in card and messages, per language | Must | | | Not covered | |
-| FR-11-AC5 | Default greeting: "you", or "whole family" in household | Must | | | Not covered | |
+| FR-08-AC1 | Add guest with name and optional fields | Must | TC-GUEST-001, TC-GUEST-004, TC-GUEST-010 | `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | #4 F3a: name required (form and database); phone, email and events optional. Household comes with F3b |
+| FR-08-AC2 | Sinhala/Tamil/English names saved exactly | Must | TC-GUEST-003, TC-GUEST-010 | `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | #4 F3a: stored and shown character for character, including joined Sinhala letters; drawing quality checked manually |
+| FR-08-AC3 | Phone formats normalised to +94… | Must | TC-GUEST-001, TC-GUEST-002, TC-GUEST-010 | `src/lib/phone.test.ts`, `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | #4 F3a: all four forms plus hyphens, brackets, dots, a lost leading 0 and 00; overseas numbers starting with + kept (spaces removed). The database stores only the standard form. Owner decision 2026-12-22: Sri Lankan numbers must be mobiles |
+| FR-08-AC4 | Invalid phone rejected | Must | TC-GUEST-002 | `src/lib/phone.test.ts`, `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | #4 F3a: wrong length, letters, landlines, unknown country codes refused with a clear message |
+| FR-08-AC5 | Invalid email rejected | Must | TC-GUEST-004 | `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | #4 F3a: form and database (shape, 254 characters) |
+| FR-08-AC6 | Edit/delete guest; deleted guest's link stops working | Must | TC-GUEST-005 | `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | Partial (#4 F3a): edit (saved all-or-nothing), delete with confirmation (tags deleted too), saving a guest deleted elsewhere. The RSVP-link part waits for F7 |
+| FR-08-AC7 | Name max 100 characters | Must | TC-GUEST-004 | `src/lib/validation/guests.test.ts`, `tests/api/guests.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | #4 F3a: 100 accepted, 101 refused (form and database) |
+| FR-09-AC1 | Group guests into household with main contact | Must | | | Not covered | F3b |
+| FR-09-AC2 | Only main contact in send queue | Must | | | Not covered | F6 (household set up in F3b) |
+| FR-09-AC3 | Household counts from main contact's RSVP | Must | | | Not covered | F7 |
+| FR-09-AC4 | Removing main contact forces new choice | Must | | | Not covered | F3b |
+| FR-09-AC5 | Guest in at most one household | Must | | | Not covered | F3b |
+| FR-10-AC1 | Tags control queue and headcount per event | Must | | | Not covered | #4 F3a stores the tags (`invitations`); the queue and headcount use them in F6 and F8 |
+| FR-10-AC2 | Bulk tag add/remove | Must | | | Not covered | F3b |
+| FR-10-AC3 | Filter by tag with count | Must | TC-GUEST-006 | `tests/e2e/guests.spec.ts` | Planned | #4 F3a: filter by event (kept in the address), count with the event's name, message when nobody is invited |
+| FR-11-AC1 | Bulk greeting option | Must | | | Not covered | F3b |
+| FR-11-AC2 | Per-guest override kept | Must | | | Not covered | F3b |
+| FR-11-AC3 | Override marker shown | Must | | | Not covered | F3b |
+| FR-11-AC4 | Greeting wording in card and messages, per language | Must | | | Not covered | F5 and F6 |
+| FR-11-AC5 | Default greeting: "you", or "whole family" in household | Must | | | Not covered | F3b |
 | FR-12-AC1 | Duplicate warning across phone formats | Must | | | Not covered | |
-| FR-12-AC2 | Keep / replace / merge / keep both | Must | | | Not covered | |
-| FR-12-AC3 | No phone = no phone duplicate check; similar-name hint | Must | | | Not covered | |
-| FR-12-AC4 | Duplicates detected within import and against list | Must | | | Not covered | |
+| FR-12-AC2 | Keep / replace / merge / keep both | Must | | | Not covered | F3c |
+| FR-12-AC3 | No phone = no phone duplicate check; similar-name hint | Must | | | Not covered | F3c |
+| FR-12-AC4 | Duplicates detected within import and against list | Must | | | Not covered | F4 |
 
 ### F4 Import
 
@@ -264,19 +264,19 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 
 | Req ID | Summary | Pri | Manual test cases | Automated tests | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009, TC-ACCOUNT-018, TC-ACCOUNT-019 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/access/delete-account.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts`, `tests/preview/public-api.spec.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 runnable since #1 Part 1b, not run yet. #2 F1b: the delete-account function can't be pointed at another user, and a visitor can't use it. #2 F1c: a Google login with the same email joins that account, and a never-confirmed password sign-up made by someone else is removed (TC-ACCOUNT-018, 019, manual) |
+| NFR-01 | Data isolation: RLS, A vs B for every table | Must | TC-EVENT-009, TC-ACCOUNT-018, TC-ACCOUNT-019, TC-GUEST-011 | `tests/access/profiles.spec.ts`, `tests/access/events.spec.ts`, `tests/access/delete-account.spec.ts`, `tests/e2e/events.spec.ts`, `scripts/check-db-gates.mjs`, `tests/config/supabase-config.test.ts`, `tests/preview/public-api.spec.ts`, `tests/access/guests.spec.ts`, `tests/access/invitations.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | One `tests/access/` file per table. #2: `profiles` covered (read/insert/update/delete, A vs B and anon); CI gate 7 checks RLS on, access file present, no anon grants for every table. #3: `events` covered (A vs B all four operations, can't plant or move events via owner_id, anon refused; other user's event address shows "not found"; data cache emptied on log out). TC-EVENT-009 runnable since #1 Part 1b, not run yet. #2 F1b: the delete-account function can't be pointed at another user, and a visitor can't use it. #2 F1c: a Google login with the same email joins that account, and a never-confirmed password sign-up made by someone else is removed (TC-ACCOUNT-018, 019, manual) #4 F3a: `guests` and `invitations` covered (A vs B all operations; cross-account links refused by the "same owner" keys, directly and through `save_guest`; owner_id can't be set or changed; invitations can't be changed at all; anon refused, also for `save_guest`); another user's guest address shows "not found"; CI gate E: anon may not call any database function. |
 | NFR-02 | Secrets only in Edge Functions / env; secret scanning | Must | | `tests/fixtures/supabase-api.test.ts`, `.github/workflows/ci.yml` | Planned | Partial (#1 Part 1b): the tests' admin key never goes through Playwright, so it can't appear in failure traces or CI reports; preview checks run with no admin key at all. gitleaks and the bundle scan run in CI (gates 2 and 6) |
 | NFR-03 | Random tokens ≥ 128 bits; WhatsApp only via wa.me / share | Must | | | Not covered | |
 | NFR-04 | Privacy: minimum data, retention, deletion, guest removal, no PII in logs | Must | TC-ACCOUNT-013 | `supabase/functions/delete-account/handler_test.ts`, `tests/api/delete-account.spec.ts` | Planned | Partial (#2 F1b): account deletion removes the login and all rows at once (FR-04); the function's logs contain only the user id and attempt counts, never the login pass (unit test). Retention job and guest "Remove my details" come later |
 | NFR-05 | Rate limits and CAPTCHA on public pages | Must | TC-ACCOUNT-008, TC-ACCOUNT-009, TC-ACCOUNT-011, TC-ACCOUNT-012 | `src/lib/auth/errors.test.ts`, `tests/config/supabase-config.test.ts`, `tests/api/auth.spec.ts`, `tests/preview/public-api.spec.ts`, `tests/preview/public-pages.spec.ts` | Planned | Partial (#2, #1 Part 1b): CAPTCHA token required on login, sign-up and reset. On invite-test (preview checks): a missing or fake token is refused on all three, proving the real secret is set; the real CAPTCHA box appears on the three pages in si/ta/en. Manual on invite-test 2026-12-17: TC-ACCOUNT-009 (iPhone; Android still to run), TC-ACCOUNT-011 and TC-ACCOUNT-012 passed. Rate limits still manual (TC-ACCOUNT-008, not run). RSVP and add-guests pages come later |
 | NFR-06 | Upload types, sizes, private buckets | Must | | | Not covered | |
-| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | `tests/e2e/events.spec.ts`, `tests/config/security-headers.test.ts`, `tests/preview/security-headers.spec.ts`, `tests/preview/public-pages.spec.ts`, `tests/fixtures/index.ts`, `tests/preview/delete-account.spec.ts` | Planned | Partial (#3, #1 Part 1b, #2 F1b: on invite-test the delete-account function lets only our own app's addresses call it from a browser; other websites get no permission): HTML in event titles shown as text, never run. Security headers (HSTS, CSP, no framing, nosniff, referrer, permissions) defined in `public/_headers`, locked in by a unit test, checked on the real preview; the local copy sends the same headers, and every browser test fails on a CSP violation. ZAP comes later |
+| NFR-07 | HTTPS, security headers, XSS-safe output, dependency audit | Must | | `tests/e2e/events.spec.ts`, `tests/config/security-headers.test.ts`, `tests/preview/security-headers.spec.ts`, `tests/preview/public-pages.spec.ts`, `tests/fixtures/index.ts`, `tests/preview/delete-account.spec.ts`, `tests/e2e/guests.spec.ts` | Planned | Partial (#3, #1 Part 1b, #2 F1b: on invite-test the delete-account function lets only our own app's addresses call it from a browser; other websites get no permission): HTML in event titles shown as text, never run. Security headers (HSTS, CSP, no framing, nosniff, referrer, permissions) defined in `public/_headers`, locked in by a unit test, checked on the real preview; the local copy sends the same headers, and every browser test fails on a CSP violation. ZAP comes later #4 F3a: HTML typed into a guest name is shown as text. |
 | NFR-08 | Performance targets | Must | | | Not covered | Lighthouse CI + real device |
-| NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | | Not covered | k6 |
-| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010, TC-ACCOUNT-015, TC-ACCOUNT-022, TC-EVENT-002, TC-EVENT-003 | `src/locales/locales.test.ts`, `src/lib/dates.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/events.spec.ts`, `tests/e2e/delete-account.spec.ts` | Planned | Partial (#1, #2, #3): language switch, detection, memory, key completeness; account and event screens and emails in si/ta/en; event dates and times in the NFR-10 formats (month names from the translation files, Sri Lanka wall-clock time, never converted). Automated tests pass; manual not run. Native-speaker review still to come |
-| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010, TC-ACCOUNT-015, TC-ACCOUNT-021, TC-ACCOUNT-022, TC-EVENT-007, TC-EVENT-008 | | Planned | Partial (#2, #3): account and event screens at 360 px (manual). #2 F1c: Google sign-in from the installed app (TC-ACCOUNT-021, risk K-32) passed on one phone 2026-12-22. PWA and offline message still to come |
-| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-ACCOUNT-015, TC-ACCOUNT-022, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts`, `tests/e2e/delete-account.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; #2 F1b: Settings (also with its error) and "account deleted" pages in si/ta/en; #2 F1c: Login with the "Google sign-in was cancelled" message in si/ta/en (the Google button is on the already-scanned Login and Sign-up screens); manual not run |
-| NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | | Not covered | |
+| NFR-09 | Capacity: 10 events, 2,000 guests; 200 RSVPs/min | Should | | `tests/e2e/guests.spec.ts` | Planned | Partial (#4 F3a): the guest list reads in batches past the database's 1,000-row limit; 1,001 guests all shown. k6 load test and 2,000-guest timing still to come |
+| NFR-10 | Sinhala, Tamil, English UI, fonts, dates | Must | TC-I18N-001, TC-I18N-002, TC-I18N-003, TC-A11Y-001, TC-ACCOUNT-001, TC-ACCOUNT-003, TC-ACCOUNT-010, TC-ACCOUNT-015, TC-ACCOUNT-022, TC-EVENT-002, TC-EVENT-003, TC-GUEST-003 | `src/locales/locales.test.ts`, `src/lib/dates.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/signup-login.spec.ts`, `tests/e2e/events.spec.ts`, `tests/e2e/delete-account.spec.ts`, `tests/e2e/guests.spec.ts`, `tests/e2e/guests-a11y.spec.ts` | Planned | Partial (#1, #2, #3): language switch, detection, memory, key completeness; account and event screens and emails in si/ta/en; event dates and times in the NFR-10 formats (month names from the translation files, Sri Lanka wall-clock time, never converted). Automated tests pass; manual not run. Native-speaker review still to come #4 F3a: guest screens in si/ta/en, names sorted in each language's alphabetical order. |
+| NFR-11 | Mobile-first 360 px, touch targets, PWA, offline message | Must | TC-ACCOUNT-010, TC-ACCOUNT-015, TC-ACCOUNT-021, TC-ACCOUNT-022, TC-EVENT-007, TC-EVENT-008, TC-GUEST-009, TC-GUEST-010 | | Planned | Partial (#2, #3): account and event screens at 360 px (manual). #2 F1c: Google sign-in from the installed app (TC-ACCOUNT-021, risk K-32) passed on one phone 2026-12-22. PWA and offline message still to come #4 F3a: guest screens at 360 px and on real phones (manual). |
+| NFR-12 | WCAG 2.2 AA, axe, keyboard, screen readers | Must | TC-A11Y-001, TC-A11Y-002, TC-ACCOUNT-005, TC-ACCOUNT-015, TC-ACCOUNT-022, TC-EVENT-005, TC-EVENT-006, TC-EVENT-007, TC-GUEST-008, TC-GUEST-009 | `tests/e2e/home.spec.ts`, `tests/e2e/auth-a11y.spec.ts`, `tests/e2e/events-a11y.spec.ts`, `tests/e2e/events.spec.ts`, `tests/e2e/delete-account.spec.ts`, `tests/e2e/guests-a11y.spec.ts` | Planned | Partial (#1, #2, #3): axe on home, all account screens and the event list, form (with errors) and delete dialog in si/ta/en passes; delete dialog keyboard focus checked; #2 F1b: Settings (also with its error) and "account deleted" pages in si/ta/en; #2 F1c: Login with the "Google sign-in was cancelled" message in si/ta/en (the Google button is on the already-scanned Login and Sign-up screens); manual not run #4 F3a: axe on the filtered guest list, the guest form with errors and the delete dialog in si/ta/en. |
+| NFR-13 | Reliability: no data loss on dropped connection; backups | Should | | `tests/api/guests.spec.ts` | Planned | Partial (#4 F3a): a guest and their events are saved in one all-or-nothing step (`save_guest`); a failed save keeps the typed values in the form. Backups not covered |
 | NFR-14 | Browser support matrix | Must | | | Not covered | See test plan section 8 |
 | NFR-15 | Testability: test ids, CI gates, SonarQube | Must | | `tests/fixtures/safe-targets.test.ts`, `tests/config/preview-address.test.ts`, `.github/workflows/ci.yml`, `scripts/check-db-gates.mjs`, `scripts/wait-for-preview.ts`, `sonar-project.properties`, `tests/config/coverage-scope.test.ts` | Planned | Partial (#1, #2): "never touch live" guard unit tests pass (now also checks the tests' own Supabase address); CI gates: secret scan, lint, format, type-check, unit, build, bundle scan, audit, database checks (gate 7), access + API + E2E tests on a throw-away local Supabase (gates 8-10). #1 Part 1b: gate 14 preview checks (CI waits for the pull request's Cloudflare preview of this commit, then runs `tests/preview/`); gate 13 SonarQube Cloud scan (coverage of logic files; a unit test keeps the local and SonarQube coverage lists the same). Lighthouse, ZAP and later gates still to come |
 
@@ -292,3 +292,4 @@ NFRs have several checks each; list all tests that cover any part of the NFR, an
 | 0.6 | 2026-12-17 | Issue #1 Part 1b: NFR-15 adds the SonarQube Cloud scan (gate 13) and the coverage-scope test. Manual results on invite-test: TC-ACCOUNT-009 (iPhone), 011, 012 passed; TC-ACCOUNT-008, TC-EVENT-008 and 009 unblocked. |
 | 0.7 | 2026-12-19 | Issue #2 F1b (delete account): tests linked to FR-04-AC1, AC2 and AC5 (Deno unit tests of the function, API, access and E2E tests, gate D, preview check on invite-test); NFR-07 adds the function's browser-access (CORS) check; NFR-01, NFR-10, NFR-11, NFR-12 extended; NFR-04 partly covered. FR-04-AC3 waits for F4/F7 links, AC4 for the F6 email queue. Manual cases TC-ACCOUNT-013 to 015. |
 | 0.8 | 2026-12-22 | Issue #2 F1c (Google login): tests linked to FR-01-AC1 to AC3 (unit tests of the return-address reader, browser tests up to the trip to Google, settings test for the allowed return addresses, axe scan of the "cancelled" message). FR-02-AC5 reworded by the owner and moved from Blocked to Planned. NFR-01, NFR-10, NFR-11, NFR-12 extended. Preview check `tests/preview/google-login.spec.ts`. Manual cases TC-ACCOUNT-016 to 023. |
+| 0.9 | 2026-12-22 | Issue #4 F3a (guest list): tests linked to FR-08-AC1 to AC7 (AC6 partial) and FR-10-AC3; F2 leftovers FR-07-AC1 (guest count) and FR-07-AC2 (guests kept) now covered; NFR-01, NFR-07, NFR-10, NFR-11, NFR-12 extended; NFR-09 and NFR-13 partly covered. Notes say which part (F3b, F3c, F4 to F8) each open F3 row waits for. Manual cases TC-GUEST-001 to 011. |
