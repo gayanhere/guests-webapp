@@ -130,9 +130,9 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
   - the typed text stays, so it can be corrected.
 
 **Actual result**
--
+- As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-24 · local, feature/4-guest-list @ 2adb16c · Laptop, Chrome · Gayan
 
 ---
 
@@ -323,9 +323,9 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 - Step 4: "1 invited guest will stay…" (one guest: the singular wording).
 
 **Actual result**
--
+- As expected.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass · **Last run:** 2026-12-24 · local, feature/4-guest-list @ 2adb16c · Laptop, Chrome · Gayan
 
 ---
 
@@ -474,9 +474,10 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 - After step 3: B's guest is not listed.
 
 **Actual result**
--
+- Run on the **local** database instead of the preview: as expected (the other user's guest could not be opened).
+- Still to do: the same check on the preview link, which is what proves the **cloud** project's rules.
 
-**Status:** Not run · **Last run:** – · – · – · –
+**Status:** Pass (local only) · **Last run:** 2026-12-24 · local, feature/4-guest-list @ 2adb16c · Laptop, Chrome · Gayan
 
 ---
 
@@ -484,3 +485,4 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 
 | Cycle | Date | Build / URL | Tester | Device(s) | Run | Pass | Fail | Blocked | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-24 | local, feature/4-guest-list @ 2adb16c | Gayan | Laptop, Chrome | 3 | 3 | 0 | 0 | Risk-based subset: TC-GUEST-002, 007, 011. TC-GUEST-011 run locally; its cloud (preview) run is still to do. Others not run |
