@@ -5,7 +5,8 @@
 //   - Anyone: check-email, forgot-password, the email-link landing page, reset-password,
 //             "account deleted" (FR-04) and "page not found".
 //   - Logged-in users only (others are sent to /login): the dashboard ("My events"),
-//     create an event, edit an event, settings (FR-04 "Delete my account").
+//     create an event, edit an event, the guest list, add a guest, edit a guest (F3),
+//     settings (FR-04 "Delete my account").
 
 import { createBrowserRouter } from 'react-router';
 import { Layout } from './components/Layout';
@@ -23,6 +24,9 @@ import { AccountDeletedPage } from './features/accounts/AccountDeletedPage';
 import { DashboardPage } from './features/events/DashboardPage';
 import { CreateEventPage } from './features/events/CreateEventPage';
 import { EditEventPage } from './features/events/EditEventPage';
+import { GuestListPage } from './features/guests/GuestListPage';
+import { AddGuestPage } from './features/guests/AddGuestPage';
+import { EditGuestPage } from './features/guests/EditGuestPage';
 import { NotFoundPage } from './NotFoundPage';
 
 export const router = createBrowserRouter([
@@ -55,6 +59,9 @@ export const router = createBrowserRouter([
           { path: '/dashboard', element: <DashboardPage /> },
           { path: '/events/new', element: <CreateEventPage /> },
           { path: '/events/:eventId/edit', element: <EditEventPage /> },
+          { path: '/guests', element: <GuestListPage /> },
+          { path: '/guests/new', element: <AddGuestPage /> },
+          { path: '/guests/:guestId/edit', element: <EditGuestPage /> },
           { path: '/settings', element: <SettingsPage /> },
         ],
       },

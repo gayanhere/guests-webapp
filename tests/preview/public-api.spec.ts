@@ -9,10 +9,13 @@
 //           refuse Cloudflare's public FAKE token. The fake one passes Cloudflare's always-pass
 //           TEST secret, so refusing it proves invite-test uses the REAL secret
 //           (the automated part of TC-ACCOUNT-012).
-//   NFR-01: a visitor who is not logged in can't read profiles or events.
+//   NFR-01: a visitor who is not logged in can't read profiles, events, guests or invitations,
+//           and can't call the save_guest() database function (F3a, #4). These also prove the
+//           F3a migration reached invite-test.
 
 import { test, expect } from '../fixtures';
 import { TEST_CAPTCHA_TOKEN, uniqueEmail, uniquePassword } from '../fixtures/supabase-api';
+import { saveGuestArgs } from '../fixtures/data/guests';
 
 // Postgres' "permission denied" code (the same as in tests/access/).
 const PERMISSION_DENIED = '42501';
@@ -47,7 +50,7 @@ test.describe('Preview (invite-test): CAPTCHA is enforced with the real secret',
 });
 
 test.describe('Preview (invite-test): visitors who are not logged in see nothing', () => {
-  for (const table of ['profiles', 'events']) {
+  for (const table of ['profiles', 'events', 'guests', 'invitations']) {
     test(`NFR-01 a visitor who is not logged in can't read ${table} @security`, async ({ api }) => {
       // Act: read the table as a visitor (public key only, no logged-in user).
       const response = await api.select(table, null);
@@ -57,4 +60,14 @@ test.describe('Preview (invite-test): visitors who are not logged in see nothing
       expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
     });
   }
+
+  test("NFR-01 a visitor who is not logged in can't call save_guest @security", async ({ api }) => {
+    // Act: call the "save a guest" database function as a visitor. Nothing can be saved: the
+    // call is refused before the function runs.
+    const response = await api.rpc('save_guest', null, saveGuestArgs());
+
+    // Assert: refused outright ("permission denied").
+    expect(response.status()).toBe(401);
+    expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
+  });
 });

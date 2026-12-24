@@ -15,9 +15,10 @@ interface FormFieldProps {
   label: string;
   /**
    * Input type: "email", "password", "text", "url" (shows a web-address keyboard on phones),
-   * "date" or "time" (show the phone's own date / time picker).
+   * "tel" (shows the phone-number keypad), "date" or "time" (show the phone's own date / time
+   * picker).
    */
-  type: 'email' | 'password' | 'text' | 'url' | 'date' | 'time';
+  type: 'email' | 'password' | 'text' | 'url' | 'tel' | 'date' | 'time';
   /** Tells browsers/password managers what to fill in, e.g. "email", "current-password". */
   autoComplete: string;
   /** Connects the box to the form (from React Hook Form's register()). */

@@ -300,8 +300,12 @@ export class SupabaseApi {
     });
   }
 
-  /** Add a row: POST /rest/v1/<table>. */
-  async insert(table: string, as: string | null, row: Record<string, unknown>) {
+  /** Add a row (or several at once, given as a list): POST /rest/v1/<table>. */
+  async insert(
+    table: string,
+    as: string | null,
+    row: Record<string, unknown> | Record<string, unknown>[],
+  ) {
     return this.request.post(`${this.url}/rest/v1/${table}`, {
       headers: this.restHeaders(as),
       data: row,
@@ -327,6 +331,18 @@ export class SupabaseApi {
     return this.request.delete(`${this.url}/rest/v1/${table}`, {
       headers: this.restHeaders(as),
       params: filters,
+    });
+  }
+
+  /**
+   * Call a database function: POST /rest/v1/rpc/<name> with its inputs as JSON.
+   * Example: rpc('save_guest', token, { p_guest_id: null, p_full_name: 'Sunil', ... }).
+   * as = a user's access token, or null for a visitor who is not logged in.
+   */
+  async rpc(name: string, as: string | null, args: Record<string, unknown>) {
+    return this.request.post(`${this.url}/rest/v1/rpc/${name}`, {
+      headers: this.restHeaders(as),
+      data: args,
     });
   }
 
@@ -386,6 +402,60 @@ export class SupabaseApi {
     await expectOk(response, 'create test event');
     const [saved] = (await response.json()) as { id: string; owner_id: string; title: string }[];
     if (!saved) throw new Error('Could not create test event: the database returned no row');
+    return saved;
+  }
+
+  /**
+   * Create a guest owned by a user (fast setup).
+   * In: the user's access token and the guest's columns (see fixtures/data/guests.ts).
+   * Out: the saved row, including its new id. Cleanup: deleting the user deletes their guests.
+   */
+  async createGuest(
+    as: string,
+    row: Record<string, unknown>,
+  ): Promise<{ id: string; owner_id: string; full_name: string }> {
+    const response = await this.insert('guests', as, row);
+    await expectOk(response, 'create test guest');
+    const [saved] = (await response.json()) as {
+      id: string;
+      owner_id: string;
+      full_name: string;
+    }[];
+    if (!saved) throw new Error('Could not create test guest: the database returned no row');
+    return saved;
+  }
+
+  /**
+   * Create many guests at once in ONE request (fast setup for big lists, e.g. 1,001 guests).
+   * In: the user's access token and the guests' columns. Out: how many were saved.
+   */
+  async createGuests(as: string, rows: Record<string, unknown>[]): Promise<number> {
+    const response = await this.insert('guests', as, rows);
+    await expectOk(response, 'create test guests');
+    return ((await response.json()) as unknown[]).length;
+  }
+
+  /**
+   * Invite a user's guest to one of their events (= give the guest that event's tag, FR-10).
+   * Out: the saved invitation row. Cleanup: deleting the user deletes their invitations.
+   */
+  async inviteGuest(
+    as: string,
+    guestId: string,
+    eventId: string,
+  ): Promise<{ id: string; owner_id: string; event_id: string; guest_id: string }> {
+    const response = await this.insert('invitations', as, {
+      guest_id: guestId,
+      event_id: eventId,
+    });
+    await expectOk(response, 'invite test guest');
+    const [saved] = (await response.json()) as {
+      id: string;
+      owner_id: string;
+      event_id: string;
+      guest_id: string;
+    }[];
+    if (!saved) throw new Error('Could not invite test guest: the database returned no row');
     return saved;
   }
 }

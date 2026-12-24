@@ -1,6 +1,7 @@
 // DashboardPage.ts: Page Object for "My events" (/dashboard), the first page after login.
 //
-// It knows how to find: the heading, notices, the "Create event" button, the event cards with
+// It knows how to find: the heading, notices, the "Create event" button, the "Guest list" link,
+// the event cards with
 // their Edit / Delete buttons, the "Delete this event?" dialog, the Settings link and the Log out
 // button.
 // Tests run in English, so buttons are found by their English names.
@@ -18,6 +19,8 @@ export class DashboardPage {
   readonly settingsLink: Locator;
   /** The "Create event" button above the list. */
   readonly createEventLink: Locator;
+  /** The "Guest list" link next to "Create event" (F3). */
+  readonly guestListLink: Locator;
   /** Every event card in the list. */
   readonly eventCards: Locator;
   /** "You have no events yet..." (shown only when the list is empty). */
@@ -34,6 +37,7 @@ export class DashboardPage {
     this.logOutButton = page.getByRole('button', { name: 'Log out' });
     this.settingsLink = page.getByRole('link', { name: 'Settings' });
     this.createEventLink = page.getByRole('link', { name: 'Create event' });
+    this.guestListLink = page.getByRole('link', { name: 'Guest list' });
     this.eventCards = page.getByTestId('event-card');
     this.emptyMessage = page.getByTestId('events-empty');
     this.deleteDialog = page.getByRole('dialog', { name: 'Delete this event?' });

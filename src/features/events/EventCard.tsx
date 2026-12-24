@@ -7,12 +7,12 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { formatEventDate, formatEventTime, type Translate } from '../../lib/dates';
-import type { EventRow } from './events-api';
+import type { EventListItem } from './events-api';
 
 interface EventCardProps {
-  event: EventRow;
+  event: EventListItem;
   /** Called when the couple presses Delete (the page then asks "Are you sure?"). */
-  onDelete: (event: EventRow) => void;
+  onDelete: (event: EventListItem) => void;
 }
 
 export function EventCard({ event, onDelete }: EventCardProps) {
