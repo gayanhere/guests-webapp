@@ -1,8 +1,9 @@
 // guests-api.ts: everything the app does with the "guests" and "invitations" tables
-// (FR-08, FR-10).
+// (FR-08, FR-09, FR-10, FR-11).
 //
 // Two layers, like events-api.ts:
-//   1. Plain functions that call Supabase: fetchGuests, fetchGuest, saveGuest, deleteGuest.
+//   1. Plain functions that call Supabase: fetchGuests, fetchGuest, saveGuest, deleteGuest,
+//      and changeGuests (one change to many guests at once).
 //      They run AS the logged-in user, so Row Level Security only ever lets them see and change
 //      that user's own guests.
 //   2. React "hooks" (useGuests, useSaveGuest...) that screens use, with loading states,
@@ -10,12 +11,16 @@
 //
 // A guest's event tags live in the "invitations" table (one row per guest + event). Reading a
 // guest brings their tags along; saving a guest goes through the save_guest() database function,
-// which saves the guest and their tags together, all or nothing (see the migration).
+// which saves the guest, their household, greeting and tags together, all or nothing (see the
+// migrations ..._create_guests.sql and ..._households_and_greetings.sql).
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth/auth-context';
 import type { GuestFormValues } from '../../lib/validation/guests';
+import type { Greeting } from '../../lib/greetings';
+import { isMainContactRuleError } from '../households/household-rules';
+import { MainContactRuleError } from '../households/households-api';
 
 /** One guest, with the ids of the events they are invited to. */
 export interface GuestRow {
@@ -25,6 +30,12 @@ export interface GuestRow {
   /** Standard form, e.g. +94771234567, or null when no phone was given. */
   phone_e164: string | null;
   email: string | null;
+  /** The household the guest belongs to, or null for none (FR-09). */
+  household_id: string | null;
+  /** How the guest is addressed: 'you', 'both' or 'family' (FR-11). */
+  greeting: Greeting;
+  /** true when the couple chose this greeting on the guest's own form (FR-11-AC3). */
+  greeting_is_override: boolean;
   created_at: string;
   updated_at: string;
   /** The events this guest is invited to (their "tags", FR-10). */
@@ -40,8 +51,9 @@ export class GuestNotFoundError extends Error {
 }
 
 // The columns to read, plus each guest's invitations (only the event id is needed).
+// (One piece of text on purpose: Supabase works out the row's type from it.)
 const GUEST_COLUMNS =
-  'id, owner_id, full_name, phone_e164, email, created_at, updated_at, invitations(event_id)';
+  'id, owner_id, full_name, phone_e164, email, household_id, greeting, greeting_is_override, created_at, updated_at, invitations(event_id)';
 
 // The shape the database sends back for GUEST_COLUMNS.
 type GuestFromDatabase = Omit<GuestRow, 'event_ids'> & { invitations: { event_id: string }[] };
@@ -114,29 +126,84 @@ export async function fetchGuest(id: string): Promise<GuestRow | null> {
 /**
  * Add a guest (id = null) or save changes to one, together with the events they are invited to.
  * In: the guest's id or null, and the checked form values (lib/validation/guests.ts).
- * Out: the guest's id. Throws GuestNotFoundError when an edited guest no longer exists.
+ * Out: the guest's id. Throws GuestNotFoundError when an edited guest no longer exists, and
+ * MainContactRuleError when the change would take a household's main contact out of it (FR-09-AC4;
+ * the form prevents this, so it only happens after a change on another phone meanwhile).
  */
 export async function saveGuest(id: string | null, values: GuestFormValues): Promise<string> {
-  // One call to the save_guest() database function: the guest and their tags are saved
-  // together, or not at all.
+  // One call to the save_guest() database function: the guest, their household, greeting and
+  // tags are saved together, or not at all.
   const { data, error } = await supabase.rpc('save_guest', {
     p_guest_id: id,
     p_full_name: values.full_name,
     p_phone_e164: values.phone,
     p_email: values.email,
     p_event_ids: values.event_ids,
+    p_household_id: values.household_id,
+    p_greeting: values.greeting,
+    p_greeting_is_override: values.greeting_is_override,
   });
   if (error) {
     if (error.code === GUEST_NOT_FOUND_CODE) throw new GuestNotFoundError();
+    if (isMainContactRuleError(error)) throw new MainContactRuleError();
     throw error;
   }
   return data as string;
 }
 
-/** Delete a guest. The database removes their event tags with them ("on delete cascade"). */
+/**
+ * Delete a guest. The database removes their event tags with them ("on delete cascade"), and
+ * their household too if they were its only member.
+ * Throws MainContactRuleError when the guest is the main contact of a household with other
+ * members (owner decision 2026-12-24; the list's dialog says so first, so this only happens after
+ * a change on another phone meanwhile).
+ */
 export async function deleteGuest(id: string): Promise<void> {
   const { error } = await supabase.from('guests').delete().eq('id', id);
+  if (error) {
+    if (isMainContactRuleError(error)) throw new MainContactRuleError();
+    throw error;
+  }
+}
+
+/**
+ * One change to apply to many guests at once (the guest list's "Select" mode):
+ *   invite   : invite them all to one event (FR-10-AC2)
+ *   uninvite : remove them all from one event (FR-10-AC2)
+ *   greeting : give them all one greeting (FR-11-AC1)
+ */
+export type BulkGuestChange =
+  | { kind: 'invite'; eventId: string }
+  | { kind: 'uninvite'; eventId: string }
+  | { kind: 'greeting'; greeting: Greeting };
+
+/**
+ * Apply one change to many guests, in ONE database call (all of them, or none if it fails).
+ * In:  the guests' ids and the change.
+ * Out: how many guests the database actually changed (e.g. a guest already invited to the event
+ *      isn't counted again).
+ *
+ * Security: the three database functions run AS the logged-in user, so Row Level Security
+ * quietly skips any id that isn't one of this user's guests, and an event that isn't theirs is
+ * refused (see the migration ..._households_and_greetings.sql and tests/access/).
+ */
+export async function changeGuests(guestIds: string[], change: BulkGuestChange): Promise<number> {
+  // Step 1: pick the database function and its inputs for this kind of change.
+  const call =
+    change.kind === 'greeting'
+      ? supabase.rpc('set_guests_greeting', {
+          p_guest_ids: guestIds,
+          p_greeting: change.greeting,
+        })
+      : supabase.rpc(change.kind === 'invite' ? 'invite_guests' : 'uninvite_guests', {
+          p_guest_ids: guestIds,
+          p_event_id: change.eventId,
+        });
+
+  // Step 2: run it. The reason of a failure is not logged (it could contain guest details).
+  const { data, error } = await call;
   if (error) throw error;
+  return data as number;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -171,8 +238,9 @@ export function useGuest(id: string) {
 }
 
 /**
- * Shared step after any change: mark cached guests AND events as out of date, so screens reload
- * them. (Events too, because "My events" shows how many guests each event has.)
+ * Shared step after any change: mark cached guests, events AND households as out of date, so
+ * screens reload them. (Events too, because "My events" shows how many guests each event has;
+ * households too, because a household disappears with its last member.)
  */
 function useReloadGuestsAfterChange() {
   const queryClient = useQueryClient();
@@ -180,6 +248,7 @@ function useReloadGuestsAfterChange() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['guests'] }),
       queryClient.invalidateQueries({ queryKey: ['events'] }),
+      queryClient.invalidateQueries({ queryKey: ['households'] }),
     ]);
 }
 
@@ -205,4 +274,14 @@ export function useUpdateGuest(id: string) {
 export function useDeleteGuest() {
   const reload = useReloadGuestsAfterChange();
   return useMutation({ mutationFn: deleteGuest, onSuccess: reload });
+}
+
+/** Change many guests at once (used by the guest list's "Select" mode). */
+export function useChangeGuests() {
+  const reload = useReloadGuestsAfterChange();
+  return useMutation({
+    mutationFn: ({ guestIds, change }: { guestIds: string[]; change: BulkGuestChange }) =>
+      changeGuests(guestIds, change),
+    onSuccess: reload,
+  });
 }

@@ -9,13 +9,16 @@
 //           refuse Cloudflare's public FAKE token. The fake one passes Cloudflare's always-pass
 //           TEST secret, so refusing it proves invite-test uses the REAL secret
 //           (the automated part of TC-ACCOUNT-012).
-//   NFR-01: a visitor who is not logged in can't read profiles, events, guests or invitations,
-//           and can't call the save_guest() database function (F3a, #4). These also prove the
-//           F3a migration reached invite-test.
+//   NFR-01: a visitor who is not logged in can't read profiles, events, guests, invitations or
+//           households, and can't call any of the guest database functions: save_guest (F3a, #4),
+//           save_household, invite_guests, uninvite_guests and set_guests_greeting (F3b, #4).
+//           These also prove the F3a and F3b migrations reached invite-test (a function that
+//           doesn't exist there gives a different error, so the test fails).
 
+import { randomUUID } from 'node:crypto';
 import { test, expect } from '../fixtures';
 import { TEST_CAPTCHA_TOKEN, uniqueEmail, uniquePassword } from '../fixtures/supabase-api';
-import { saveGuestArgs } from '../fixtures/data/guests';
+import { saveGuestArgs, saveHouseholdArgs } from '../fixtures/data/guests';
 
 // Postgres' "permission denied" code (the same as in tests/access/).
 const PERMISSION_DENIED = '42501';
@@ -50,7 +53,7 @@ test.describe('Preview (invite-test): CAPTCHA is enforced with the real secret',
 });
 
 test.describe('Preview (invite-test): visitors who are not logged in see nothing', () => {
-  for (const table of ['profiles', 'events', 'guests', 'invitations']) {
+  for (const table of ['profiles', 'events', 'guests', 'invitations', 'households']) {
     test(`NFR-01 a visitor who is not logged in can't read ${table} @security`, async ({ api }) => {
       // Act: read the table as a visitor (public key only, no logged-in user).
       const response = await api.select(table, null);
@@ -61,13 +64,25 @@ test.describe('Preview (invite-test): visitors who are not logged in see nothing
     });
   }
 
-  test("NFR-01 a visitor who is not logged in can't call save_guest @security", async ({ api }) => {
-    // Act: call the "save a guest" database function as a visitor. Nothing can be saved: the
-    // call is refused before the function runs.
-    const response = await api.rpc('save_guest', null, saveGuestArgs());
+  // Each guest database function, with made-up inputs of the right shape (random ids that
+  // belong to nobody). Nothing can be saved: the call is refused before the function runs.
+  const someGuest = randomUUID();
+  const someEvent = randomUUID();
+  const guestFunctions: [string, Record<string, unknown>][] = [
+    ['save_guest', saveGuestArgs()],
+    ['save_household', saveHouseholdArgs([someGuest])],
+    ['invite_guests', { p_guest_ids: [someGuest], p_event_id: someEvent }],
+    ['uninvite_guests', { p_guest_ids: [someGuest], p_event_id: someEvent }],
+    ['set_guests_greeting', { p_guest_ids: [someGuest], p_greeting: 'you' }],
+  ];
+  for (const [name, args] of guestFunctions) {
+    test(`NFR-01 a visitor who is not logged in can't call ${name} @security`, async ({ api }) => {
+      // Act: call the database function as a visitor.
+      const response = await api.rpc(name, null, args);
 
-    // Assert: refused outright ("permission denied").
-    expect(response.status()).toBe(401);
-    expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
-  });
+      // Assert: refused outright ("permission denied").
+      expect(response.status()).toBe(401);
+      expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
+    });
+  }
 });

@@ -5,7 +5,9 @@
 // Every name gets a short random ending, so tests running at the same time never mix up guests.
 //
 // saveGuestArgs() gives the inputs of the save_guest() database function (the app's way of
-// saving a guest and their events in one step).
+// saving a guest, their household, greeting and events in one step).
+//
+// saveHouseholdArgs() gives the inputs of save_household() (create or change a household).
 //
 // The phone numbers look real but are only ever stored: automated tests never open WhatsApp
 // (CLAUDE.md WhatsApp safety rule).
@@ -30,17 +32,24 @@ export function guestRow(changes: Partial<GuestRowData> = {}): GuestRowData {
   };
 }
 
-/** The inputs of save_guest() (see supabase/migrations/..._create_guests.sql). */
+/** The three greeting choices (FR-11), as the database stores them. */
+export type Greeting = 'you' | 'both' | 'family';
+
+/** The inputs of save_guest() (see supabase/migrations/..._households_and_greetings.sql). */
 export type SaveGuestArgs = {
   p_guest_id: string | null;
   p_full_name: string;
   p_phone_e164: string | null;
   p_email: string | null;
   p_event_ids: string[];
+  p_household_id: string | null;
+  p_greeting: Greeting;
+  p_greeting_is_override: boolean;
 };
 
 /**
- * Inputs for save_guest(): a NEW guest (p_guest_id null) invited to no events, unless changed.
+ * Inputs for save_guest(): a NEW guest (p_guest_id null) invited to no events, in no household,
+ * with the default greeting "you" (not chosen by the couple), unless changed.
  * Example: saveGuestArgs({ p_event_ids: [weddingId] }).
  */
 export function saveGuestArgs(changes: Partial<SaveGuestArgs> = {}): SaveGuestArgs {
@@ -51,6 +60,35 @@ export function saveGuestArgs(changes: Partial<SaveGuestArgs> = {}): SaveGuestAr
     p_phone_e164: row.phone_e164,
     p_email: row.email,
     p_event_ids: [],
+    p_household_id: null,
+    p_greeting: 'you',
+    p_greeting_is_override: false,
+    ...changes,
+  };
+}
+
+/** The inputs of save_household() (see supabase/migrations/..._households_and_greetings.sql). */
+export type SaveHouseholdArgs = {
+  p_household_id: string | null;
+  p_name: string;
+  p_member_ids: string[];
+  p_main_contact_id: string | null;
+};
+
+/**
+ * Inputs for save_household(): a NEW household with a unique made-up name, unless changed.
+ * In: its members (the first one is the main contact unless p_main_contact_id is given).
+ * Example: saveHouseholdArgs([sunil.id, kamala.id]).
+ */
+export function saveHouseholdArgs(
+  memberIds: string[],
+  changes: Partial<SaveHouseholdArgs> = {},
+): SaveHouseholdArgs {
+  return {
+    p_household_id: null,
+    p_name: `Perera family ${uniqueTag()}`,
+    p_member_ids: memberIds,
+    p_main_contact_id: memberIds[0] ?? null,
     ...changes,
   };
 }
@@ -64,4 +102,10 @@ export const GUEST_NAMES = {
   sinhala: 'සුනිල් පෙරේරා',
   sinhalaJoined: 'ශ්‍රී ප්‍රියන්ත ජයසිංහ',
   tamil: 'சுரேஷ் குமார்',
+};
+
+/** Household names in Sinhala ("Perera family") and Tamil ("Kumar family"), for FR-09 tests. */
+export const HOUSEHOLD_NAMES = {
+  sinhala: 'පෙරේරා පවුල',
+  tamil: 'குமார் குடும்பம்',
 };

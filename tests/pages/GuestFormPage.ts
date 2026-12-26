@@ -2,10 +2,15 @@
 // (/guests/<id>/edit). Both pages use the same form, so one class serves both.
 //
 // Boxes are found by their visible English label (getByLabel), the way a user finds them; the
-// "Invited to" tick boxes by the event's title. Error messages are found by test id:
+// "Invited to" tick boxes by the event's title; the greeting by its English choice ("You",
+// "Both of you", "Whole family"); the household by its name in the "Household" list. Error
+// messages are found by test id:
 // "<box id>-error", e.g. "guest-phone-error".
 
 import type { Locator, Page } from '@playwright/test';
+
+/** The greeting choices as the form shows them in English (FR-11). */
+export type GreetingLabel = 'You' | 'Both of you' | 'Whole family';
 
 /** Values a test may type into the form. Anything left out is not touched. */
 export interface GuestFormData {
@@ -16,6 +21,10 @@ export interface GuestFormData {
   tick?: string[];
   /** Titles of the events to UNTICK. */
   untick?: string[];
+  /** The greeting to choose (this makes it the guest's own greeting). */
+  greeting?: GreetingLabel;
+  /** The household to choose, by its name ('No household' to leave one). */
+  household?: string;
 }
 
 export class GuestFormPage {
@@ -33,6 +42,17 @@ export class GuestFormPage {
   readonly notFound: Locator;
   /** The whole-form error, e.g. "We couldn't save the guest...". */
   readonly formError: Locator;
+  /** The "Greeting" group of three choices. */
+  readonly greetingGroup: Locator;
+  /** "This is this guest's own greeting..." and its "Use the automatic greeting" button. */
+  readonly ownGreetingNote: Locator;
+  readonly useAutomaticGreetingButton: Locator;
+  /** The "Household (optional)" list (FR-09). */
+  readonly householdSelect: Locator;
+  /** A main contact's household, shown as text with "Edit household" (FR-09-AC4). */
+  readonly householdLocked: Locator;
+  /** "You have no households yet..." (shown instead of the list). */
+  readonly noHouseholdsNote: Locator;
 
   constructor(private readonly page: Page) {
     this.addHeading = page.getByRole('heading', { name: 'Add a guest' });
@@ -46,6 +66,14 @@ export class GuestFormPage {
     this.cancelLink = page.getByRole('link', { name: 'Cancel' });
     this.notFound = page.getByTestId('guest-not-found');
     this.formError = page.getByTestId('form-error');
+    this.greetingGroup = page.getByRole('group', { name: 'Greeting' });
+    this.ownGreetingNote = page.getByTestId('guest-own-greeting-note');
+    this.useAutomaticGreetingButton = page.getByRole('button', {
+      name: 'Use the automatic greeting',
+    });
+    this.householdSelect = page.getByLabel('Household (optional)', { exact: true });
+    this.householdLocked = page.getByTestId('guest-household-locked');
+    this.noHouseholdsNote = page.getByTestId('guest-no-households');
   }
 
   /** Open "Add a guest". */
@@ -63,6 +91,11 @@ export class GuestFormPage {
     return this.page.getByRole('checkbox', { name: title, exact: true });
   }
 
+  /** One greeting choice ("You", "Both of you" or "Whole family"). */
+  greetingChoice(label: GreetingLabel): Locator {
+    return this.greetingGroup.getByRole('radio', { name: label, exact: true });
+  }
+
   /** The error message under one box. Box ids: guest-name, guest-phone, guest-email. */
   errorFor(boxId: string): Locator {
     return this.page.getByTestId(`${boxId}-error`);
@@ -75,5 +108,9 @@ export class GuestFormPage {
     if (data.email !== undefined) await this.emailInput.fill(data.email);
     for (const title of data.tick ?? []) await this.eventBox(title).check();
     for (const title of data.untick ?? []) await this.eventBox(title).uncheck();
+    if (data.household !== undefined) {
+      await this.householdSelect.selectOption({ label: data.household });
+    }
+    if (data.greeting !== undefined) await this.greetingChoice(data.greeting).check();
   }
 }

@@ -2,6 +2,8 @@
 
 Manual test cases live in this folder as Markdown files, one file per feature. They are written and reviewed in the **same pull request** as the code and automated tests for that feature, and linked to requirements in [../../docs/traceability.md](../../docs/traceability.md).
 
+**When they are run (owner decision 2026-12-26):** from F3b on, new cases stay `Not run` when their feature merges and are run together in the system test cycle before release ([test-plan-v1.md](../../docs/test-plan-v1.md) section 4, risk R-16).
+
 Related: [requirements.md](../../docs/requirements.md) · [test-strategy.md](../../docs/test-strategy.md) · [test-plan-v1.md](../../docs/test-plan-v1.md)
 
 ---
