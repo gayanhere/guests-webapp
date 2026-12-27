@@ -68,15 +68,20 @@ const MAX_LETTERS_DIFFERENT = 2;
  * become the same "nimal perera".
  */
 export function nameKey(name: string): string {
-  return name
-    .normalize('NFC')
-    .replace(JOINERS, '')
-    .replace(PUNCTUATION, ' ')
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .sort()
-    .join(' ');
+  return (
+    name
+      .normalize('NFC')
+      .replace(JOINERS, '')
+      .replace(PUNCTUATION, ' ')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      // Sort the words with a language-aware comparison. One fixed locale ('en') gives the same
+      // order on every phone, whatever language the browser is set to. The order only has to be
+      // the same each time, so both copies of a name end up with the same key.
+      .sort((a, b) => a.localeCompare(b, 'en'))
+      .join(' ')
+  );
 }
 
 /**
