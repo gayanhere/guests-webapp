@@ -56,6 +56,10 @@ const NOTICE_KEYS: Record<string, string> = {
   guestAdded: 'guests.notices.added',
   guestSaved: 'guests.notices.saved',
   guestDeleted: 'guests.notices.deleted',
+  // After the duplicate pop-up on "Add a guest" (FR-12-AC2).
+  guestNotAdded: 'guests.notices.notAdded',
+  guestReplaced: 'guests.notices.replaced',
+  guestMerged: 'guests.notices.merged',
   householdCreated: 'households.notices.created',
   householdSaved: 'households.notices.saved',
   householdDeleted: 'households.notices.deleted',

@@ -110,6 +110,7 @@ export function ConfirmDialog({
           className={`button button--${confirmKind}`}
           onClick={onConfirm}
           disabled={busy}
+          data-testid="confirm-dialog-confirm"
         >
           {confirmLabel}
         </button>

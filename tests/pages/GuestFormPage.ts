@@ -6,11 +6,24 @@
 // "Both of you", "Whole family"); the household by its name in the "Household" list. Error
 // messages are found by test id:
 // "<box id>-error", e.g. "guest-phone-error".
+//
+// F3c (FR-12) adds: the "similar name" hint under the name box, the "This phone number is already
+// on your list" pop-up of "Add a guest" (with its four choices), the "Another guest has this phone
+// number" pop-up of "Edit guest", and the "Merge guest details" screen.
 
 import type { Locator, Page } from '@playwright/test';
 
 /** The greeting choices as the form shows them in English (FR-11). */
 export type GreetingLabel = 'You' | 'Both of you' | 'Whole family';
+
+/** The four answers of the duplicate pop-up on "Add a guest" (FR-12-AC2), as shown in English. */
+export const DUPLICATE_CHOICE_LABELS = {
+  keepExisting: 'Keep the guest on your list, and don’t add this one',
+  replace: 'Replace their details with the new ones',
+  merge: 'Merge: choose which details to keep',
+  keepBoth: 'Keep both (for example, family members who share a phone)',
+} as const;
+export type DuplicateChoiceName = keyof typeof DUPLICATE_CHOICE_LABELS;
 
 /** Values a test may type into the form. Anything left out is not touched. */
 export interface GuestFormData {
@@ -53,6 +66,26 @@ export class GuestFormPage {
   readonly householdLocked: Locator;
   /** "You have no households yet..." (shown instead of the list). */
   readonly noHouseholdsNote: Locator;
+  /** "Similar name already on your list: ..." under the name box (empty when none, FR-12-AC3). */
+  readonly similarNames: Locator;
+  /** "This phone number is already on your list" ("Add a guest", FR-12-AC1, AC2). */
+  readonly duplicateDialog: Locator;
+  readonly duplicateContinueButton: Locator;
+  readonly duplicateGoBackButton: Locator;
+  /** "Please choose one." inside the duplicate pop-up. */
+  readonly duplicateChoiceError: Locator;
+  /** "Another guest has this phone number" ("Edit guest"). */
+  readonly editDuplicateDialog: Locator;
+  readonly keepBothButton: Locator;
+  readonly editDuplicateGoBackButton: Locator;
+  /** The "Merge guest details" screen and its buttons. */
+  readonly mergeHeading: Locator;
+  readonly mergeSaveButton: Locator;
+  readonly mergeBackButton: Locator;
+  /** "Both have the same details..." on the merge screen. */
+  readonly mergeSameNote: Locator;
+  /** "... stays in ..., because they are its main contact." on the merge screen. */
+  readonly mergeMainContactNote: Locator;
 
   constructor(private readonly page: Page) {
     this.addHeading = page.getByRole('heading', { name: 'Add a guest' });
@@ -74,6 +107,25 @@ export class GuestFormPage {
     this.householdSelect = page.getByLabel('Household (optional)', { exact: true });
     this.householdLocked = page.getByTestId('guest-household-locked');
     this.noHouseholdsNote = page.getByTestId('guest-no-households');
+    this.similarNames = page.getByTestId('guest-similar-names');
+    this.duplicateDialog = page.getByRole('dialog', {
+      name: 'This phone number is already on your list',
+    });
+    this.duplicateContinueButton = this.duplicateDialog.getByRole('button', { name: 'Continue' });
+    this.duplicateGoBackButton = this.duplicateDialog.getByRole('button', { name: 'Go back' });
+    this.duplicateChoiceError = page.getByTestId('duplicate-choice-error');
+    this.editDuplicateDialog = page.getByRole('dialog', {
+      name: 'Another guest has this phone number',
+    });
+    this.keepBothButton = this.editDuplicateDialog.getByRole('button', { name: 'Keep both' });
+    this.editDuplicateGoBackButton = this.editDuplicateDialog.getByRole('button', {
+      name: 'Go back',
+    });
+    this.mergeHeading = page.getByRole('heading', { name: 'Merge guest details' });
+    this.mergeSaveButton = page.getByRole('button', { name: 'Save merged details' });
+    this.mergeBackButton = page.getByRole('button', { name: 'Back', exact: true });
+    this.mergeSameNote = page.getByTestId('merge-same');
+    this.mergeMainContactNote = page.getByTestId('merge-main-contact');
   }
 
   /** Open "Add a guest". */
@@ -99,6 +151,45 @@ export class GuestFormPage {
   /** The error message under one box. Box ids: guest-name, guest-phone, guest-email. */
   errorFor(boxId: string): Locator {
     return this.page.getByTestId(`${boxId}-error`);
+  }
+
+  /** One of the four answers in the duplicate pop-up of "Add a guest". */
+  duplicateChoice(choice: DuplicateChoiceName): Locator {
+    return this.duplicateDialog.getByRole('radio', {
+      name: DUPLICATE_CHOICE_LABELS[choice],
+      exact: true,
+    });
+  }
+
+  /** "Which guest?" in the duplicate pop-up (several guests have the number): one guest's name. */
+  duplicateTarget(name: string): Locator {
+    return this.duplicateDialog
+      .getByRole('group', { name: 'Which guest?' })
+      .getByRole('radio', { name, exact: true });
+  }
+
+  /** Choose an answer in the duplicate pop-up and press "Continue". */
+  async answerDuplicate(choice: DuplicateChoiceName): Promise<void> {
+    await this.duplicateChoice(choice).check();
+    await this.duplicateContinueButton.click();
+  }
+
+  /** "Open <name>" in the "Another guest has this phone number" pop-up. */
+  openOtherGuestLink(name: string): Locator {
+    return this.editDuplicateDialog.getByRole('link', { name: `Open ${name}`, exact: true });
+  }
+
+  /**
+   * One detail on the merge screen (its group, e.g. "Name", "Email", "Invited to", "Household",
+   * "Greeting").
+   */
+  mergeGroup(detail: string): Locator {
+    return this.page.getByTestId('merge-guest').getByRole('group', { name: detail, exact: true });
+  }
+
+  /** One choice of one detail on the merge screen, by its English words, e.g. "New: Nimal P". */
+  mergeChoice(detail: string, label: string): Locator {
+    return this.mergeGroup(detail).getByRole('radio', { name: label, exact: true });
   }
 
   /** Type the given values into the form (fields not given are left as they are). */

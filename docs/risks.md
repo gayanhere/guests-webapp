@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Living list of open risks, pending decisions and reminders |
-| Version | 0.7 |
-| Date | 2026-12-26 |
+| Version | 0.8 |
+| Date | 2026-12-27 |
 | Status | Draft: waiting for owner review |
 | Related docs | [plain-guide.md](plain-guide.md), [test-plan-v1.md](test-plan-v1.md) section 7 (testing risks R-01 to R-15), [architecture.md](architecture.md) section 10 (technical risks) |
 
@@ -43,6 +43,7 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 | K-18 | **Unticking an event on a guest deletes that invitation.** In F3a it holds only the tag, but from F6/F7 it will also hold the send history and the RSVP reply, which would be deleted with it | F7 RSVP: warn before unticking an event for a guest who was already sent a card or has replied (similar to FR-06-AC2) | A couple could lose a guest's reply by a mis-tap | Open |
 | K-19 | **The guest list shows every guest at once** (no search or paging on screen). Fine for a few hundred; with 2,000 guests a mid-range phone may be slow (NFR-08: search/filter within 300 ms for 1,000 guests) | F4 Import (big lists become easy to make): measure on the reference phone; add search and/or show the list in parts if needed | Couples with big lists could find the page slow | Open |
 | K-17 | **Google accounts start with English as their saved language.** Email sign-up saves the app's language with the account; Google sign-in can't pass it on, so the profile says `en` | F6 Sending (when emails use the saved language): save the language on the first Google login, or add a language choice in Settings | A Sinhala- or Tamil-speaking couple would get English emails | Open |
+| K-49 | **Merging two guests who are both already saved** (e.g. two entries for the same person, kept with "Keep both" by mistake). F3c offers Merge only on "Add a guest"; the Edit page offers "Keep both" or "Go back" (owner decision 2026-12-27) | After v1, or earlier if UAT shows couples need it | Today the couple deletes one entry by hand, after copying anything they want to keep. Merging two saved guests needs more rules (e.g. when the one removed is a household's main contact) | Postponed (owner decision 2026-12-27) |
 
 ## 3. Known weak spots we have accepted (or are watching)
 
@@ -68,6 +69,9 @@ Status values: `Open` (needs action), `Decision needed` (waiting for the owner),
 | K-37 | **Phone numbers are shown in the standard form** (`+94771234567`), not the `077 123 4567` way couples write them | The standard form is what's stored and checked for duplicates; it's unambiguous for overseas numbers. Watch the reaction in UAT; a friendlier display could be added later without changing what's stored | Accepted (watch in UAT) |
 | K-38 | **invite-test has an extra database rule that our migrations don't create:** an automatic "switch on RLS for every new table" trigger (`ensure_rls`, function `public.rls_auto_enable`), probably from the "automatic RLS" option ticked when the project was made. Visitors (`anon`) have the right to run that function, so our gate E would flag it if it ever checked the cloud. Found 2026-12-24 while checking the F3a migration on invite-test | Harmless: it is an event-trigger function, which only the database itself can run (on creating a table); it can't be called through the API. It is also a small difference between the cloud and local copies. Decide for `invite-live` (K-41): create the project the same way, or leave the option off; either is safe because every migration switches RLS on itself (gate A) | Accepted (decide for live) |
 | K-48 | **Manual tests run at the end of v1, not before each merge** (owner decision 2026-12-26, from F3b on). Problems only a person sees (real phones, wording, screen readers) are found later and may have been copied into later features | Every acceptance criterion that can be automated is (browser tests on Desktop Chrome, Pixel and iPhone; accessibility scans in si/ta/en); Claude checks new screens at 360 px with screenshots before handing over; manual cases are still written with each feature, so the system test cycle has a ready list, and time for fixes is planned there (test plan section 4, risk R-16). Any feature can still get an early manual run on request | Accepted |
+| K-50 | **The "similar name" hint may be noisy:** with the agreed rule (same words, or up to 2 letters different for names of 6+ letters), common family names give hints such as `Kamal Perera` for `Nimal Perera` | It is only a hint, never blocks saving and shows at most 3 names. Watch in UAT; the rule can be tightened later without other changes (it lives in `duplicate-rules.ts`) | Accepted (watch in UAT) |
+| K-51 | **Two phones adding the same number at the same moment** could both miss the warning, because each checks the list as it was when Save was pressed | Rare, and the result is the same as "Keep both", which is allowed (FR-12-AC2): the couple sees both guests on the list. A database rule can't stop it, because sharing a number is allowed | Accepted |
+| K-52 | **One unexplained iPhone test failure (seen once, 2026-12-27):** in a full run, `FR-08-AC6 a guest with only one event to choose from keeps the box as saved` (iPhone emulation) stayed on "Edit guest" after Save until it timed out. That run was slow because the local function runner was down (16 delete-account failures). It passed 10 times in a row on its own, and the next full run passed 600/600 | Watching. If it fails again, raise a bug ticket and find the cause before merging (CLAUDE.md: a test that passes only on retry is flaky). The "blocked stylesheet" message that came with it also appeared in an unrelated delete-account timeout, so it looks like a side effect of the timeout | Watching |
 
 ## 4. Before go-live: repeat on the live project
 
@@ -105,3 +109,4 @@ The live Supabase project (`invite-live`) doesn't exist yet. When it's created, 
 | 0.5 | 2026-12-26 | F3b step 2 (greetings and Select mode on screen): added K-46 (two screen choices waiting for the owner's OK). |
 | 0.6 | 2026-12-26 | F3b step 3 (household screens): added K-47 (four screen choices waiting for the owner's OK) and K-48 (owner decision: manual tests run in the system test cycle, accepted risk). |
 | 0.7 | 2026-12-26 | K-46 and K-47 closed: owner confirmed all the screen choices; notes added to requirements 0.7. |
+| 0.8 | 2026-12-27 | F3c (duplicate warnings): added K-49 (merging two saved guests postponed, owner decision), K-50 (similar-name hint may be noisy, watch in UAT) K-51 (two phones adding the same number at once, accepted) and K-52 (one unexplained iPhone test failure, watching). |

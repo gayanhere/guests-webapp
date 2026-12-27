@@ -1,5 +1,5 @@
 // guests-api.ts: everything the app does with the "guests" and "invitations" tables
-// (FR-08, FR-09, FR-10, FR-11).
+// (FR-08, FR-09, FR-10, FR-11, FR-12).
 //
 // Two layers, like events-api.ts:
 //   1. Plain functions that call Supabase: fetchGuests, fetchGuest, saveGuest, deleteGuest,
@@ -227,6 +227,23 @@ export function useGuests() {
   });
 }
 
+/**
+ * A function that reads the guest list fresh from the database (not from the cache) and gives
+ * it back. Used when Save is pressed on the guest form, so the duplicate check (FR-12) also sees
+ * guests added a moment ago on another phone. The fresh list also replaces the cached one.
+ */
+export function useFetchLatestGuests() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.fetchQuery({
+      queryKey: guestKeys.all(user?.id),
+      queryFn: fetchGuests,
+      // 0 = "whatever is cached is already out of date": always ask the database.
+      staleTime: 0,
+    });
+}
+
 /** One guest by id (null = not found), with loading / error states. */
 export function useGuest(id: string) {
   const { user } = useAuth();
@@ -266,6 +283,18 @@ export function useUpdateGuest(id: string) {
   const reload = useReloadGuestsAfterChange();
   return useMutation({
     mutationFn: (values: GuestFormValues) => saveGuest(id, values),
+    onSuccess: reload,
+  });
+}
+
+/**
+ * Save new values onto a guest chosen at the time of saving (not known when the screen opens):
+ * used by "Replace with new" and "Merge" when the number typed is already on the list (FR-12-AC2).
+ */
+export function useSaveOntoGuest() {
+  const reload = useReloadGuestsAfterChange();
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: GuestFormValues }) => saveGuest(id, values),
     onSuccess: reload,
   });
 }

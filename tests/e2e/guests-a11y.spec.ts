@@ -12,6 +12,10 @@
 //     with a member labelled "moves from <household>",
 //   - F3b: the list with a household group and the "can't be deleted yet" dialog open,
 //   - F3b: "Edit guest" for a main contact (the household shown locked, with its link).
+//   - F3c: "Add a guest" with the "similar name" hint and the "This phone number is already on
+//     your list" pop-up open (with "Please choose one." and "Which guest?" showing),
+//   - F3c: the "Merge guest details" screen,
+//   - F3c: "Edit guest" with the "Another guest has this phone number" pop-up open.
 // Buttons are found by test id or role (not by English words), because the text changes with
 // the language.
 // The gate: NO serious or critical problems (WCAG 2.2 A/AA rules).
@@ -246,6 +250,106 @@ test.describe('Guest screens: accessibility', () => {
 
       // Act: wait for the locked household and its link.
       await expect(guestFormPage.householdLocked).toBeVisible();
+
+      // Assert: scan; nothing serious found.
+      expect(await findSeriousA11yIssues()).toEqual([]);
+    });
+
+    test(`NFR-12 the duplicate phone pop-up has no serious accessibility issues in ${language} @a11y`, async ({
+      api,
+      page,
+      homePage,
+      guestFormPage,
+      logIn,
+      userA,
+      findSeriousA11yIssues,
+    }) => {
+      // Arrange: two guests already share the number; logged in, on "Add a guest".
+      await api.createGuest(userA.accessToken, guestRow({ full_name: 'Sunil Perera' }));
+      await api.createGuest(userA.accessToken, guestRow({ full_name: 'Kamala Perera' }));
+      await logIn(userA);
+      await guestFormPage.gotoAdd();
+      await homePage.chooseLanguage(language);
+      await expect.poll(() => homePage.pageLanguage()).toBe(language);
+
+      // Act: a similar name (hint showing) and the same number → Add. In the pop-up, press the
+      // main button with nothing chosen ("Please choose one."), then choose the 2nd answer
+      // ("Replace"), which shows "Which guest?".
+      // (Boxes by position, because their labels change with the language: name, phone, email.)
+      await page.getByRole('textbox').nth(0).fill('Sunil Pereira');
+      await page.getByRole('textbox').nth(1).fill('077 123 4567');
+      await expect(guestFormPage.similarNames).not.toBeEmpty();
+      await page.getByTestId('guest-form-submit').click();
+      const dialog = page.getByTestId('confirm-dialog');
+      await dialog.getByTestId('confirm-dialog-confirm').click();
+      await expect(guestFormPage.duplicateChoiceError).toBeVisible();
+      await dialog.getByTestId('duplicate-choice').getByRole('radio').nth(1).check();
+      await expect(dialog.getByTestId('duplicate-target')).toBeVisible();
+
+      // Assert: scan; nothing serious found.
+      expect(await findSeriousA11yIssues()).toEqual([]);
+    });
+
+    test(`NFR-12 the merge screen has no serious accessibility issues in ${language} @a11y`, async ({
+      api,
+      page,
+      homePage,
+      guestFormPage,
+      logIn,
+      userA,
+      findSeriousA11yIssues,
+    }) => {
+      // Arrange: Nimal (no email) is invited to an event; logged in, on "Add a guest".
+      const event = await api.createEvent(userA.accessToken, eventRow());
+      const nimal = await api.createGuest(
+        userA.accessToken,
+        guestRow({ full_name: 'Nimal Perera', email: null }),
+      );
+      await api.inviteGuest(userA.accessToken, nimal.id, event.id);
+      await logIn(userA);
+      await guestFormPage.gotoAdd();
+      await homePage.chooseLanguage(language);
+      await expect.poll(() => homePage.pageLanguage()).toBe(language);
+
+      // Act: another name and an email, same number → Add → the 3rd answer ("Merge").
+      await page.getByRole('textbox').nth(0).fill('Nimal P');
+      await page.getByRole('textbox').nth(1).fill('077 123 4567');
+      await page.getByRole('textbox').nth(2).fill('nimal@example.test');
+      await page.getByTestId('guest-form-submit').click();
+      const dialog = page.getByTestId('confirm-dialog');
+      await dialog.getByTestId('duplicate-choice').getByRole('radio').nth(2).check();
+      await dialog.getByTestId('confirm-dialog-confirm').click();
+      await expect(page.getByTestId('merge-guest')).toBeVisible();
+      await expect(page.getByTestId('merge-full_name')).toBeVisible();
+
+      // Assert: scan; nothing serious found.
+      expect(await findSeriousA11yIssues()).toEqual([]);
+    });
+
+    test(`NFR-12 the edit form's duplicate phone pop-up has no serious accessibility issues in ${language} @a11y`, async ({
+      api,
+      page,
+      homePage,
+      guestFormPage,
+      logIn,
+      userA,
+      findSeriousA11yIssues,
+    }) => {
+      // Arrange: Nimal has the number, Kamala another one; logged in, on Kamala's "Edit guest".
+      await api.createGuest(userA.accessToken, guestRow({ full_name: 'Nimal Perera' }));
+      const kamala = await api.createGuest(
+        userA.accessToken,
+        guestRow({ full_name: 'Kamala Perera', phone_e164: '+94712345678' }),
+      );
+      await logIn(userA);
+      await guestFormPage.gotoEdit(kamala.id);
+      await homePage.chooseLanguage(language);
+      await expect.poll(() => homePage.pageLanguage()).toBe(language);
+
+      // Act: give Kamala Nimal's number → Save.
+      await page.getByRole('textbox').nth(1).fill('077 123 4567');
+      await page.getByTestId('guest-form-submit').click();
+      await expect(page.getByTestId('confirm-dialog')).toBeVisible();
 
       // Assert: scan; nothing serious found.
       expect(await findSeriousA11yIssues()).toEqual([]);
