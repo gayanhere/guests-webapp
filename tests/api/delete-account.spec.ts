@@ -20,14 +20,19 @@ test.describe('delete-account function', () => {
     api,
     userA,
   }) => {
-    // Arrange: A has an event and a guest invited to it (F3a, #4), and can see them.
+    // Arrange: A has an event, a guest invited to it (F3a, #4) and a household of two guests
+    // (F3b, #4), and can see them. The household matters: its members are main contact and
+    // member, which the database protects with extra rules that must not block the deletion.
     const event = await api.createEvent(userA.accessToken, eventRow());
     const guest = await api.createGuest(userA.accessToken, guestRow());
     await api.inviteGuest(userA.accessToken, guest.id, event.id);
+    const member = await api.createGuest(userA.accessToken, guestRow());
+    await api.createHousehold(userA.accessToken, [guest.id, member.id]);
     const before = await api.select('events', userA.accessToken, { id: `eq.${event.id}` });
     expect(await before.json()).toHaveLength(1);
-    expect(await (await api.select('guests', userA.accessToken)).json()).toHaveLength(1);
+    expect(await (await api.select('guests', userA.accessToken)).json()).toHaveLength(2);
     expect(await (await api.select('invitations', userA.accessToken)).json()).toHaveLength(1);
+    expect(await (await api.select('households', userA.accessToken)).json()).toHaveLength(1);
 
     // Act: A asks to delete their account, the way the app does.
     const response = await api.tryDeleteAccount(userA.accessToken);
@@ -48,9 +53,10 @@ test.describe('delete-account function', () => {
     const after = await api.select('events', userA.accessToken, { id: `eq.${event.id}` });
     expect(await after.json()).toEqual([]);
 
-    // Assert 4: the same for the guest and their invitation.
+    // Assert 4: the same for the guests, their invitation and their household.
     expect(await (await api.select('guests', userA.accessToken)).json()).toEqual([]);
     expect(await (await api.select('invitations', userA.accessToken)).json()).toEqual([]);
+    expect(await (await api.select('households', userA.accessToken)).json()).toEqual([]);
   });
 
   test('FR-04-AC1 refuses unless the body says exactly confirm DELETE @security @regression', async ({

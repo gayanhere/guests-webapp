@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.5 |
-| Date | 2026-12-22 |
+| Version | 0.7 |
+| Date | 2026-12-26 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
 
@@ -145,12 +145,22 @@ Sri Lankan couples use this web app (a PWA, not a store app) to:
 - **AC4** Given I remove the main contact from the household, then I must choose a new main contact before saving.
 - **AC5** Given a guest entry, then it can belong to at most one household.
 
+*Note (owner decision 2026-12-24, F3b):* a guest who is the main contact of a household with other members **can't be deleted** until a new main contact is chosen: the delete dialog says so and links to the household. If they are the only member, the household is deleted with them. Deleting a household keeps its guests. A household name is required, at most 100 characters (see Q14).
+
+*Note (owner decisions 2026-12-26, F3b screens, risks K-47):*
+- On the guest list a household is sorted **among the guests by its name**, with the main contact first inside it.
+- A guest is **added** to an existing household on that guest's Edit page (the "Household" list), or by making a new household from ticked guests. "Edit household" can only take members **out**. Adding several guests to an existing household at once is not offered in v1.
+- A main contact's household is **locked** on their guest form (shown as text with an "Edit household" link).
+- "Make a household" starts with **no main contact chosen**; the couple must pick one.
+
 #### FR-10 Event tags (Must)
 **Story:** As a couple, I want to tag guests as `wedding`, `homecoming` or both so that each guest is invited only to the right events.
 
 - **AC1** Given a guest, when I set tags, then the guest appears in the sending queue and headcount only for the tagged events.
 - **AC2** Given I select many guests, when I apply or remove a tag in bulk, then all selected guests are updated in one action.
 - **AC3** Given I filter the guest list by tag, then only guests with that tag are shown, with a count.
+
+*Note (owner decision 2026-12-26, F3b, risks K-46):* in Select mode, a ticked guest that the "Show" filter hides is **left out** of a bulk change (applies to AC2 and FR-11-AC1).
 
 #### FR-11 Greeting option (Must)
 **Story:** As a couple, I want to choose how each guest is addressed (you / both of you / whole family) so that the card and message wording is correct.
@@ -160,6 +170,13 @@ Sri Lankan couples use this web app (a PWA, not a store app) to:
 - **AC3** Given a guest has an override, then the list shows a small marker so I can see it differs from the default.
 - **AC4** Given the greeting option, then the card text and the WhatsApp/email message use the matching wording in the chosen language (Sinhala, Tamil or English).
 - **AC5** Given a new guest, then the default greeting is *you*, unless they are added to a household, in which case it is *whole family*.
+
+*Note (owner decisions 2026-12-24, F3b):*
+- The three choices are labelled **You**, **Both of you** and **Whole family** in English (Sinhala and Tamil labels are drafts for native review).
+- A guest has their **own greeting** (the marker of AC3) when the couple chose it on that guest's own form.
+- A bulk greeting (AC1) also changes ticked guests that have their own greeting. The app warns with their number first, and they lose the marker. Guests who are not ticked are never changed (AC2).
+- Joining a household switches the greeting to *whole family*, and leaving switches it back to *you*, unless the guest has their own greeting.
+- *(owner decision 2026-12-26, risks K-46)* A guest with their own greeting gets a **"Use the automatic greeting"** button on their form, which removes the marker and gives back the default.
 
 #### FR-12 Duplicate detection by phone number (Must)
 **Story:** As a couple, I want the app to warn me about duplicate phone numbers so that no one gets two invitations.
@@ -502,7 +519,7 @@ Measured on a mid-range Android phone (e.g. Samsung Galaxy A15 class) over a 4G 
 
 ## 8. Assumptions and open questions (please review)
 
-These are defaults chosen where the feature list left a decision open. **Q1 to Q10 accepted by the owner on 2026-12-08; Q11 to Q13 on 2026-12-10 (issue #3).**
+These are defaults chosen where the feature list left a decision open. **Q1 to Q10 accepted by the owner on 2026-12-08; Q11 to Q13 on 2026-12-10 (issue #3); Q14 on 2026-12-26 (issue #4).**
 
 | # | Question | Proposed default |
 | --- | --- | --- |
@@ -519,6 +536,7 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | Q11 | Which extra fields does the event form have (FR-05)? | Also **couple's names** (optional; used on RSVP pages and link previews, FR-29 AC5) and **invitation language** (si / ta / en, FR-21 AC3; starts as the app's current language). Start time and venue address are optional. |
 | Q12 | Can the RSVP deadline be after the event? | No: it must be on or before the event date. Event dates in the past are allowed (no rule forbids them). |
 | Q13 | Text limits for events? | Title 120, couple's names 120, venue name 150, venue address 300, map link 500 characters (enforced by the form and the database). |
+| Q14 | Text limit for a household name? (*accepted 2026-12-26, F3b*) | Required, at most 100 characters, the same as a guest's name (FR-08-AC7). Enforced by the form and the database. |
 
 ## 9. Change log
 
@@ -529,3 +547,5 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | 0.3 | 2026-12-10 | Issue #3 (F2 Events): owner decisions Q11 to Q13 (extra event fields, RSVP deadline rule, text limits). No acceptance criteria changed. |
 | 0.4 | 2026-12-22 | Issue #2 (F1c Google login), owner decisions: FR-02-AC5 reworded to the per-address limit plus CAPTCHA (a per-email limit isn't available in Supabase), NFR-05 login limit updated to match; note under FR-01 that Google's sign-in opens in the same tab, not a pop-up. |
 | 0.5 | 2026-12-22 | Issue #4 (F3a guest list), owner decision: note under FR-08 that Sri Lankan phone numbers must be mobiles, and which other ways of writing a number are accepted. |
+| 0.6 | 2026-12-24 | Issue #4 (F3b households and greetings), owner decisions: notes under FR-09 (deleting a main contact is blocked while other members remain; the only member takes the household with them) and FR-11 (English labels; what "own greeting" means; bulk greeting also changes ticked guests with their own greeting; joining or leaving a household switches the default greeting). Q14 (household name limit) proposed. No acceptance criteria changed. |
+| 0.7 | 2026-12-26 | Issue #4 (F3b), owner decisions: Q14 accepted; screen choices from risks K-46 (note under FR-10, extra bullet under FR-11) and K-47 (note under FR-09). No acceptance criteria changed. |

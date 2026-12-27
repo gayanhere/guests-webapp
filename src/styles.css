@@ -325,7 +325,8 @@ h1 {
   flex-direction: column;
 }
 
-.checkbox span {
+.checkbox span,
+.radio span {
   overflow-wrap: anywhere;
 }
 
@@ -407,6 +408,101 @@ h1 {
   margin-top: 1rem;
 }
 
+/* The "Select" tick box at the top of a guest card (Select mode only). */
+.guest-card__select {
+  margin-bottom: 0.25rem;
+}
+
+/* The small "Own greeting" marker next to a guest's greeting (FR-11-AC3). A word in a pale box,
+   so it doesn't rely on colour alone. */
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #5c4a3f; /* on the pale background: contrast about 7:1 */
+  background: #f3e9dd;
+  border: 1px solid #d9c6b2;
+  border-radius: 0.75rem;
+}
+
+/* "Main contact" on the first card of a household: the marker starts the line, no gap needed. */
+.badge--first {
+  margin-left: 0;
+}
+
+.guest-card__role {
+  margin: 0 0 0.25rem;
+}
+
+/* A household on the guest list (FR-09-AC1): its name, "Edit household", then its members'
+   cards, inside one pale box so they are clearly seen together. */
+.household {
+  padding: 1rem;
+  background: #f8f1e9;
+  border: 1px solid #e5d7c8;
+  border-radius: 0.75rem;
+}
+
+.household__name {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.household .actions {
+  margin-top: 0.5rem;
+}
+
+/* The members' cards inside a household: a little closer together than the main list. */
+.guest-list--household {
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* A field shown as text instead of a box (e.g. the locked household of a main contact). */
+.field__label {
+  margin: 0;
+  font-weight: 700;
+}
+
+.field__value {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The Select mode bar: stays at the top of the screen while the guest list scrolls, so the
+   buttons are always in reach (also with 2,000 guests). */
+.select-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--colour-background);
+  border: 1px solid #e5d7c8;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 10%);
+}
+
+.select-bar__count {
+  margin: 0;
+  font-weight: 700;
+}
+
+.select-bar .form-alert {
+  margin-top: 0.5rem;
+}
+
+.select-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 /* The guest list's "Show" filter and the "12 guests" line under it. */
 .guest-filter {
   margin-top: 1.5rem;
@@ -453,6 +549,25 @@ h1 {
 
 .dialog p {
   overflow-wrap: anywhere;
+}
+
+/* "2 selected guests have their own greeting..." inside the bulk greeting pop-up. */
+.dialog__warning {
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+  color: #6b3a00; /* on the pale amber: contrast about 8:1 */
+  background: #fdf0dc;
+  border-left: 4px solid #b26a00;
+  border-radius: 0.25rem;
+}
+
+/* A long list of events in a pop-up scrolls inside it instead of pushing the buttons off a
+   small phone screen. */
+.dialog .field--group .checkbox-group {
+  max-height: 40vh;
+  /* A little room so the keyboard focus outline isn't cut off at the edges. */
+  padding: 0.25rem;
+  overflow-y: auto;
 }
 
 /* The CAPTCHA box: keep space for it so the page doesn't jump when it appears. */

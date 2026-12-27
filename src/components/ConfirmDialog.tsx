@@ -8,8 +8,12 @@
 //   - the Escape key closes it (we treat that as "Cancel").
 // We also put the keyboard focus on "Cancel" when it opens (the safe choice), and move it back to
 // the button that opened the dialog when it closes (NFR-12, keyboard users don't get lost).
+//
+// The same pop-up also asks for a choice before a change to many guests (e.g. "Invite to which
+// event?"): the page puts the choices inside it ("children") and asks for a normal (not red)
+// action button, because nothing is deleted.
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { FormAlert } from './FormAlert';
 
 interface ConfirmDialogProps {
@@ -31,6 +35,10 @@ interface ConfirmDialogProps {
   busy?: boolean;
   /** Error to show inside the dialog (already translated), e.g. when deleting failed. */
   error?: string | null;
+  /** Optional extra content under the text, e.g. a list of choices. */
+  children?: ReactNode;
+  /** The action button's look: red "danger" (default, for deleting) or the normal maroon one. */
+  confirmKind?: 'danger' | 'primary';
 }
 
 export function ConfirmDialog({
@@ -43,6 +51,8 @@ export function ConfirmDialog({
   onCancel,
   busy = false,
   error = null,
+  children,
+  confirmKind = 'danger',
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -87,13 +97,20 @@ export function ConfirmDialog({
       <h2 id={titleId}>{title}</h2>
       <p id={bodyId}>{body}</p>
 
+      {children}
+
       <FormAlert message={error} />
 
       <div className="actions">
         <button ref={cancelRef} type="button" className="button" onClick={onCancel}>
           {cancelLabel}
         </button>
-        <button type="button" className="button button--danger" onClick={onConfirm} disabled={busy}>
+        <button
+          type="button"
+          className={`button button--${confirmKind}`}
+          onClick={onConfirm}
+          disabled={busy}
+        >
           {confirmLabel}
         </button>
       </div>

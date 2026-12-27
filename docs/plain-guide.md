@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Plain-language guide (a summary for quick reference) |
-| Version | 0.3 |
-| Date | 2026-12-22 |
+| Version | 0.6 |
+| Date | 2026-12-26 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md) (the official "what"), [architecture.md](architecture.md) (the official "how"), [risks.md](risks.md) (what could go wrong, what not to forget) |
 
@@ -34,11 +34,11 @@ A "secret link" contains a long random code that nobody can guess, like a lotter
 
 ## 3. The journey, step by step (the 8 features)
 
-| Step | Feature | What it means for the couple | Status (2026-12-22) |
+| Step | Feature | What it means for the couple | Status (2026-12-26) |
 | --- | --- | --- | --- |
 | 1 | **F1 Accounts** | Create an account, log in, log out, reset a forgotten password, **delete the account and everything in it**, or simply **Continue with Google** | **Done**: email accounts (PR #11), delete account (merged 2026-12-19), Google login (PR #24, merged 2026-12-22) |
 | 2 | **F2 Events** | Create the wedding and/or homecoming: date, time, venue, map link, last day to reply | **Done** (PR #12) |
-| 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | **Being built** in three parts (issue #4): **F3a** guest list, phone numbers and event tick boxes (branch `feature/4-guest-list`); then F3b households and greetings; then F3c duplicate warnings |
+| 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | **Being built** in three parts (issue #4): F3a guest list, phone numbers and event tick boxes is **done** (merged 2026-12-24); **F3b** households, greetings and changing many guests at once is being built (branch `feature/4-households-greetings`): the database part, the greeting / "Select guests" screens and the household screens are all built, waiting for review and the pull request; then F3c duplicate warnings |
 | 4 | **F4 Import** | Bring in guests faster: paste a list, upload Excel/CSV or a contacts file, pick from phone contacts (Android), or send family helpers an "add guests" link | Not started |
 | 5 | **F5 Cards** | Upload the couple's card design (picture or PDF), mark where the name goes, pick font and colour, preview, then make one card per guest; download all as a ZIP | Not started |
 | 6 | **F6 Sending** | Send each guest their card: a WhatsApp list where one tap opens the next guest's chat (the couple presses Send themselves), the share button, or automatic email; see who was sent and who opened it | Not started |
@@ -86,7 +86,7 @@ Think of a restaurant:
 | **Accessibility scans** | Automatic check for screen-reader and contrast problems, in all three languages | axe with Selenium |
 | **Manual test cases** | What automation can't judge: real phones, real WhatsApp, emails, wording, screen readers | Your test case sheets |
 
-Everything runs automatically on every pull request. Details: [test-strategy.md](test-strategy.md). Which test covers which requirement: [traceability.md](traceability.md). Manual cases: [tests/manual/](../tests/manual/).
+Everything runs automatically on every pull request. Details: [test-strategy.md](test-strategy.md). Which test covers which requirement: [traceability.md](traceability.md). Manual cases: [tests/manual/](../tests/manual/). From F3b on (your decision, 2026-12-26), manual cases are written with each feature but run all together near the end of v1, in the system test cycle (test plan section 4).
 
 ## 7. Words you'll see a lot
 
@@ -109,3 +109,6 @@ Everything runs automatically on every pull request. Details: [test-strategy.md]
 | 0.1 | 2026-12-19 | First version, written during F1b (delete account) at the owner's request. |
 | 0.2 | 2026-12-22 | F1 status: delete account merged; Google login being built. |
 | 0.3 | 2026-12-22 | F1 Accounts done (Google login merged); F3 Guests being built (F3a first). |
+| 0.4 | 2026-12-24 | F3a guest list merged; F3b households and greetings being built. |
+| 0.5 | 2026-12-26 | F3b: greeting and "Select guests" screens built; household screens next. |
+| 0.6 | 2026-12-26 | F3b: household screens built; manual tests now run near the end of v1 (owner decision). |

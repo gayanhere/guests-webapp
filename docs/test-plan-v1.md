@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Test plan for release v1.0 |
-| Version | 0.2 |
-| Date | 2026-12-08 |
+| Version | 0.3 |
+| Date | 2026-12-26 |
 | Status | Reviewed by owner (approval table in section 12 still to be signed) |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
@@ -57,8 +57,8 @@ Functional, access control, public-link security, abuse protection, upload secur
 
 ## 4. Approach summary
 
-1. **Per feature (in build order F1 → F8):** each feature is built on its own branch with unit, API, access-control, E2E and visual tests plus manual test cases in the same pull request. The owner runs the manual cases on the preview deployment and real devices before approving the merge.
-2. **System test cycle:** once all features are merged, a full regression is run: the automated suite on all Playwright projects plus all *High* priority manual test cases on Tier 1 devices, with end-to-end scenarios across features (section 4.1).
+1. **Per feature (in build order F1 → F8):** each feature is built on its own branch with unit, API, access-control, E2E and visual tests plus manual test cases in the same pull request. The owner reviews the code, the manual cases and the green automated checks, then merges. **Owner decision 2026-12-26:** from F3b on, manual cases are **written** per pull request but **run** together in the system test cycle (step 2), not before each merge. (The F1 and F2 cases, and TC-GUEST-002, 007 and 011, were run per pull request before this decision.) Risk R-16.
+2. **System test cycle:** once all features are merged, a full regression is run: the automated suite on all Playwright projects plus the manual test cases on Tier 1 devices (all *High* cases, and enough of the rest to meet X-02), with end-to-end scenarios across features (section 4.1). For features merged after 2026-12-26 this is the **first** run of their manual cases, so time for fixing what it finds is planned here.
 3. **Hardening:** security checks (full access-control suite, ZAP scan, header check, bundle secret scan, token tests), load test with k6, performance on real devices, accessibility (manual screen reader passes), native-speaker language review.
 4. **UAT:** 2–3 real couples or family members use the preview deployment with **made-up** guest lists of 50–100 guests for at least 3 days, following a short guide. Feedback is logged as issues.
 5. **Release:** exit criteria (section 6) checked, owner signs off, deploy to production, manual read-only checks on production.
@@ -145,6 +145,7 @@ Likelihood (L) and Impact (I): High / Medium / Low.
 | R-11 | **Free-tier limits hit** during testing or launch (storage, email, function calls) | M | M | Monitor usage dashboards; cleanup job for test data; plan upgrade before launch. |
 | R-12 | **Owner is the only manual tester** (limited time, single point of failure) | H | M | Prioritise High cases; automate everything automatable; UAT users add coverage; risk-based ordering in this plan. |
 | R-13 | **Translation quality** too literal or culturally wrong for wedding wording | M | M | Native-speaker review of all wedding wording and greetings (X-09). |
+| R-16 | **Problems that only manual tests find are found late** (owner decision 2026-12-26: from F3b on, manual cases run in the system test cycle instead of before each merge), e.g. a real-phone layout or wording problem copied into later features | M | M | Every acceptance criterion that can be automated is (Playwright on Desktop Chrome, Pixel and iPhone, axe in si/ta/en); Claude checks new screens at 360 px with screenshots before handing over; manual cases are still written and reviewed with each feature, so the cycle has a ready list; time for fixes is planned in the system test cycle; any feature can still get an early manual run if the owner wants one. |
 | R-14 | **Third-party changes** (WhatsApp `wa.me` rules, browser API changes such as Web Share or Contact Picker) | L | M | Nightly runs on latest browsers; feature detection with fallbacks; real-device checks each release. |
 
 ## 8. Device and browser matrix
@@ -247,8 +248,8 @@ Dates are set by the owner when development starts. Phases run in this order:
 
 | Phase | Ends when |
 | --- | --- |
-| Feature testing F1 → F8 (per pull request) | Each feature merged with tests and manual cases passed |
-| System test cycle | All E2E scenarios (section 4.1) and High cases on Tier 1 done; entry criteria for UAT met |
+| Feature testing F1 → F8 (per pull request) | Each feature merged with its automated tests green and its manual cases written and reviewed (from F3b on they are run in the system test cycle, owner decision 2026-12-26) |
+| System test cycle | All E2E scenarios (section 4.1) and the manual cases on Tier 1 done (X-02); entry criteria for UAT met |
 | Hardening (security, performance, accessibility, language review) | X-04 to X-10 met |
 | UAT (minimum 3 days) | X-11 met |
 | Release readiness review | All exit criteria met; owner go decision (X-14) |
@@ -265,3 +266,4 @@ Dates are set by the owner when development starts. Phases run in this order:
 | --- | --- | --- |
 | 0.1 | 2026-12-08 | First draft for owner review. |
 | 0.2 | 2026-12-08 | Owner review: device list OK. Test SIMs not practical: WhatsApp tests use owner's own number + one helper; WhatsApp Business optional; WhatsApp safety rule and risk R-15 added. |
+| 0.3 | 2026-12-26 | Owner decision (issue #4, F3b): from F3b on, manual test cases are written and reviewed with each feature but run together in the system test cycle, not before each merge. Sections 4 and 11 updated; risk R-16 added. |

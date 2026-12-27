@@ -458,6 +458,27 @@ export class SupabaseApi {
     if (!saved) throw new Error('Could not invite test guest: the database returned no row');
     return saved;
   }
+
+  /**
+   * Create a household of a user's guests, through save_household() like the app (FR-09).
+   * In: the user's access token and the members' guest ids; the FIRST one is the main contact
+   *     unless mainContactId is given. Optional name (a unique made-up one otherwise).
+   * Out: the new household's id. Cleanup: deleting the user deletes their households.
+   */
+  async createHousehold(
+    as: string,
+    memberIds: string[],
+    options: { name?: string; mainContactId?: string } = {},
+  ): Promise<string> {
+    const response = await this.rpc('save_household', as, {
+      p_household_id: null,
+      p_name: options.name ?? `Perera family ${randomUUID().slice(0, 8)}`,
+      p_member_ids: memberIds,
+      p_main_contact_id: options.mainContactId ?? memberIds[0] ?? null,
+    });
+    await expectOk(response, 'create test household');
+    return (await response.json()) as string;
+  }
 }
 
 // Helper: stop with a clear message if a setup/cleanup call failed.

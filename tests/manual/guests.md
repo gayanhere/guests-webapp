@@ -5,6 +5,9 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 ## Scope notes
 
 - **This file covers issue #4 part F3a, the guest list:** add, edit and delete a guest, phone and email checks, the events a guest is invited to (tick boxes), and the filter by event. It also covers two F2 leftovers that needed guests: the delete-event dialog counts invited guests (FR-07-AC1), and those guests stay in the list (FR-07-AC2). It includes the parts of NFR-01, NFR-10, NFR-11 and NFR-12 that apply to these screens.
+- **F3b step 2 (TC-GUEST-012 to 016):** a guest's greeting on the form, the "Own greeting" marker (FR-11-AC3, AC5), and "Select guests" mode: invite to or remove from an event, and set the greeting, for many guests at once (FR-10-AC2, FR-11-AC1, AC2).
+- **F3b step 3 (TC-GUEST-017 to 021):** households (FR-09-AC1, AC4, AC5): make one from ticked guests, the grouped list with the main contact marked, Edit household (rename, take members out, change the main contact, delete), the household choice on the guest form with the greeting following it (FR-11-AC5), and the main-contact rules (can't be deleted, can't leave from the guest form, can't be moved while others remain).
+- **When to run (owner decision 2026-12-26):** from F3b on, these cases are run in the system test cycle before release, not before the pull request merges ([test-plan-v1.md](../../docs/test-plan-v1.md) section 4, risk R-16). TC-GUEST-012 onwards stay `Not run` until then.
 - **Already automated** (Playwright on emulated Desktop Chrome, Pixel and iPhone, plus API and unit tests):
   - add a guest with every field
   - every accepted way of writing a phone number, and the refused ones (60+ unit cases)
@@ -20,10 +23,11 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
   - the database refusing bad data sent around the form
   - access control on `guests` and `invitations` (user A vs user B, cross-account links, not-logged-in visitors)
   - axe scans of the list, form and dialog in all three languages
+  - F3b: the greeting on the form and the marker; "Use the automatic greeting"; Select mode (invite, remove, set greeting, "Select all shown" following the filter, hidden guests never changed, the own-greeting warning, Cancel and "Please choose one."); axe scans of Select mode with its pop-up and of the form with an own greeting
+  - F3b households: make a household from ticked guests (grouped, main contact first and marked, greetings become "Whole family"); name and main contact required; Sinhala name; unticking the main contact asks for a new one; moving a guest from another household; refusing to move a main contact whose household keeps members; rename and delete (guests stay, greetings go back); refusing to delete a main contact, and the only member taking the household with them; the household choice on the guest form and the greeting following it; a main contact's household locked on the form; another user's household "not found"; axe scans of the household form, the household group with the blocked dialog, and a main contact's form; database rules and access control for households (API and access tests)
 
   See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how the screens look and read, other browsers, keyboards and screen readers, real phones, and the cloud project.
 - **Not in this part yet** (cases come with those parts):
-  - F3b: households and main contacts (FR-09), greetings (FR-11), and adding or removing an event tag for many guests at once (FR-10-AC2)
   - F3c: duplicate phone warnings (FR-12)
   - F6, F7 and F8: what an event tag controls later, meaning the sending queue, RSVP links and headcount (FR-10-AC1). A deleted guest's RSVP link stopping (FR-08-AC6) comes with F7.
 - **Where to run:** on the Cloudflare preview of this branch (it uses `invite-test`), or locally.
@@ -478,6 +482,362 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 - Still to do: the same check on the preview link, which is what proves the **cloud** project's rules.
 
 **Status:** Pass (local only) · **Last run:** 2026-12-24 · local, feature/4-guest-list @ 2adb16c · Laptop, Chrome · Gayan
+
+---
+
+### TC-GUEST-012: Choose a guest's greeting, see the marker, and go back to the automatic one
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-11-AC3, FR-11-AC5 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Happy path |
+| Devices | Laptop, Chrome |
+| Automated by | `tests/e2e/guests-greeting.spec.ts`. Kept manual: how the marker and the note look and read |
+
+**Preconditions**
+- Logged in as User A, with no guests yet.
+
+**Test data**
+- Guests: `කමලා සිල්වා` (Sinhala), `Mr & Mrs Perera`
+
+**Steps**
+1. Tap **Add guest**. Look at **Greeting**.
+2. Type the name `කමලා සිල්වා` and tap **Add guest**. Look at her card.
+3. Add `Mr & Mrs Perera`, choosing **Both of you** before tapping **Add guest**. Look at the card.
+4. Tap **Edit** on `Mr & Mrs Perera`. Read the note under **Greeting**.
+5. Tap **Use the automatic greeting**, then **Save changes**. Look at the card.
+
+**Expected result**
+- Step 1: **You** is already chosen. There is no note about an own greeting.
+- Step 2: the card shows "Greeting: You" with no marker.
+- Step 3: the card shows "Greeting: Both of you" and a small **Own greeting** marker next to it. The marker is a word in a pale box, easy to see, not just a colour.
+- Step 4: **Both of you** is chosen. The note says it is this guest's own greeting and stays the same if they join or leave a household. A **Use the automatic greeting** button is shown.
+- Step 5: **You** becomes chosen and the note disappears. After saving, the card shows "Greeting: You" with no marker.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-013: Select many guests on a phone, invite them to an event, then remove them
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-10-AC2, NFR-11 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | High |
+| Type | Happy path |
+| Devices | Android phone, Chrome |
+| Automated by | `tests/e2e/guests-select.spec.ts` (emulated phones). Kept manual: a real touch screen, the bar staying in reach while scrolling a long list |
+
+**Preconditions**
+- Logged in as User A on the phone, with the two events from TC-GUEST-001 (wedding and homecoming).
+- At least **15 guests**, none invited yet (enough to scroll), including `සුනිල් පෙරේරා` and `குமார் ராஜா`.
+
+**Steps**
+1. Open **Guest list** and tap **Select guests**.
+2. Tick `සුනිල් පෙරේරා`, `குமார் ராஜா` and one guest near the **bottom** of the list. Scroll up and down while ticking.
+3. Tap **Invite to event…**, choose the wedding, tap **Invite**.
+4. With the same guests still ticked, tap **Remove from event…**, choose the wedding, tap **Remove**.
+5. Tap **Done**.
+
+**Expected result**
+- Step 1: a bar appears with "0 selected", **Select all shown**, **Clear selection**, **Invite to event…**, **Remove from event…** and **Set greeting…**. The change buttons are greyed out. Each card has a **Select** tick box.
+- Step 2: the bar stays at the top of the screen while scrolling, and its count goes up to "3 selected". The tick boxes are easy to tap. Nothing scrolls sideways.
+- Step 3: the pop-up says "Invite 3 selected guests to:" and lists both events. Afterwards the bar shows "3 guests are now invited to Nimali & Kasun's Wedding.", and those three cards list the wedding. The other guests don't.
+- Step 4: "Remove" is red. Afterwards: "3 guests are no longer invited to Nimali & Kasun's Wedding.", and the three cards say "Not invited to any event yet".
+- Step 5: the bar and tick boxes disappear.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-014: Set the greeting for many guests: the warning, and guests who are not ticked
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-11-AC1, FR-11-AC2, FR-10-AC3 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | High |
+| Type | Edge case |
+| Devices | Laptop, Chrome |
+| Automated by | `tests/e2e/guests-select.spec.ts`, `tests/api/guest-bulk.spec.ts`. Kept manual: the warning reads clearly before anything changes |
+
+**Preconditions**
+- Logged in as User A, with the wedding event and four guests:
+  - `Guest One` and `Guest Two`, invited to the wedding, automatic greeting;
+  - `Guest Three`, invited to the wedding, own greeting **Both of you** (chosen on the form);
+  - `Guest Four`, not invited, own greeting **Whole family**.
+
+**Steps**
+1. Open **Guest list**, tap **Select guests**, and tick `Guest Four`.
+2. In **Show**, choose the wedding. Read the bar's count.
+3. Tap **Select all shown**. Read the count.
+4. Tap **Set greeting…**. Read the pop-up.
+5. Tap **Set greeting** without choosing anything.
+6. Choose **Whole family** and tap **Set greeting**.
+7. In **Show**, choose **All guests** and look at all four cards.
+
+**Expected result**
+- Step 2: `Guest Four` is hidden. The bar says "0 selected", because hidden guests never count.
+- Step 3: "3 selected".
+- Step 4: "Choose the greeting for 3 selected guests." and a highlighted warning: "1 selected guest has their own greeting. It will be replaced, and the “Own greeting” marker removed."
+- Step 5: "Please choose one." appears under the choices; nothing changes.
+- Step 6: "3 guests now have the greeting “Whole family”."
+- Step 7: Guests One, Two and Three show "Whole family" **without** a marker. `Guest Four` still shows "Whole family" **with** the **Own greeting** marker; it was never changed.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-015: Select mode with the keyboard only and with a screen reader
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-12, FR-10-AC2 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Accessibility |
+| Devices | Laptop, Chrome (keyboard); Android phone with TalkBack, or iPhone with VoiceOver |
+| Automated by | `tests/e2e/guests-a11y.spec.ts` (axe scans only). Kept manual: real keyboard and screen-reader use |
+
+**Preconditions**
+- Logged in as User A with the wedding event and three guests.
+
+**Steps**
+1. Keyboard only: with **Tab** reach **Select guests** and press **Enter**. Tick two guests with **Space**.
+2. Tab to **Set greeting…** and press **Enter**. Use the arrow keys to choose **Both of you**, Tab to **Set greeting** and press **Enter**.
+3. Open **Invite to event…** again and press **Escape**.
+4. With the screen reader on, tick a guest's **Select** box, then open **Set greeting…**.
+
+**Expected result**
+- Steps 1 and 2: every control can be reached with a visible focus outline. The pop-up starts on **Cancel**; the arrow keys move between the three greetings.
+- Step 3: Escape closes the pop-up; the focus returns to **Invite to event…**; nothing changed.
+- Step 4: the box is read as "Select <guest name>, checkbox". The new count ("1 selected") is announced. The pop-up is read as a dialog with its title, and the greetings as a group named "Greeting".
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-016: Greetings and Select mode read naturally in Sinhala and Tamil
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-10, FR-11 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Localisation |
+| Devices | Laptop, Chrome (ideally with the native-speaker reviewer) |
+| Automated by | `src/locales/locales.test.ts` (every text exists in all three languages). Kept manual: whether the words are natural |
+
+**Preconditions**
+- The set-up of TC-GUEST-014.
+
+**Steps**
+1. Switch to **සිංහල**. Open a guest's **Edit** page and read **Greeting**, its three choices and the own-greeting note.
+2. On the guest list, use **Select guests**, tick two guests, and open each of the three pop-ups (Cancel each time). Read the bar, the pop-ups and the warning.
+3. Do one **Set greeting** and read the notice.
+4. Repeat steps 1 to 3 in **தமிழ்**.
+
+**Expected result**
+- The words for You / Both of you / Whole family suit a wedding invitation in each language.
+- All texts are complete and natural; none are in English, cut off or overlapping.
+- Note any wording to change for the native-speaker review (K-26).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-017: Make a household on a phone, see it grouped, and change its main contact
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-09-AC1, FR-09-AC4, FR-11-AC5, NFR-11 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | High |
+| Type | Happy path |
+| Devices | Android phone, Chrome |
+| Automated by | `tests/e2e/households.spec.ts` (emulated phones), `tests/api/households.spec.ts`. Kept manual: a real touch screen, how the grouped list looks and reads |
+
+**Preconditions**
+- Logged in as User A on the phone, with at least 6 guests on their own (no households yet), including `සුනිල් පෙරේරා`, `කමලා පෙරේරා` and `නිමල් පෙරේරා`, all with the automatic greeting.
+
+**Test data**
+- Household name: `පෙරේරා පවුල` ("Perera family" in Sinhala)
+
+**Steps**
+1. Open **Guest list**, tap **Select guests**, tick the three Pereras, and tap **Make a household…**.
+2. Tap **Make household** without filling anything in.
+3. Type the name `පෙරේරා පවුල`, choose `කමලා පෙරේරා` as **Main contact**, and tap **Make household**.
+4. Look at the guest list.
+5. Tap **Edit household**. Untick `කමලා පෙරේරා` and tap **Save changes**.
+6. Choose `සුනිල් පෙරේරා` as the main contact and tap **Save changes**.
+
+**Expected result**
+- Step 1: "Make a household" shows the three Pereras, all ticked, and no main contact chosen. The hint says ticked guests become "Whole family" unless they have their own greeting.
+- Step 2: "This field is required." under the name and "Choose the main contact from the ticked guests." under **Main contact**. Nothing is saved.
+- Step 3: back on the list with "Household made.".
+- Step 4: the three Pereras are in one pale box under the heading `පෙරේරා පවුල`, with **Edit household**. `කමලා පෙරේරා` comes first and has a **Main contact** marker. All three show "Greeting: Whole family". The other guests are outside the box, and the box sits in name order among them. Nothing scrolls sideways.
+- Step 5: `කමලා පෙරේරා` is no longer offered as main contact, and "Choose the main contact from the ticked guests." appears. Nothing is saved yet.
+- Step 6: "Household saved.". The box holds `සුනිල් පෙරේරා` (marked **Main contact**, first) and `නිමල් පෙරේරා`. `කමලා පෙරේරා` is back on her own with "Greeting: You".
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-018: The main contact rules, and moving a guest between households
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-09-AC4, FR-09-AC5 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | High |
+| Type | Negative / edge case |
+| Devices | Laptop, Chrome |
+| Automated by | `tests/e2e/households.spec.ts`, `tests/api/households.spec.ts`. Kept manual: the messages explain clearly what to do |
+
+**Preconditions**
+- Logged in as User A, with:
+  - household `Silva family`: `Amal Silva` (main contact) and `Nisha Silva`;
+  - household `Fernando family`: `Ruwan Fernando` only (main contact);
+  - `Dilan Jayasuriya` on his own.
+
+**Steps**
+1. On `Amal Silva`'s card, tap **Delete**. Read the dialog, tap **Close**.
+2. Tap **Edit** on `Amal Silva`. Look at **Household**.
+3. On the list, tap **Select guests**, tick `Amal Silva` and `Dilan Jayasuriya`, tap **Make a household…**. Type `New family`, choose `Dilan Jayasuriya` as main contact, tap **Make household**.
+4. Tap **Cancel**. Tap **Select guests**, tick `Nisha Silva` and `Dilan Jayasuriya`, tap **Make a household…**. Read Nisha's label. Type `New family`, choose `Dilan Jayasuriya`, tap **Make household**.
+5. On `Ruwan Fernando`'s card, tap **Delete**. Read the dialog, then tap **Delete guest**.
+
+**Expected result**
+- Step 1: the title is "This guest can't be deleted yet". It says `Amal Silva` is the main contact of `Silva family` and a new main contact must be chosen first. It offers **Edit household** and **Close**, and no red delete button. **Close** changes nothing.
+- Step 2: **Household** shows `Silva family` as text (no list), with a note that the main contact can't leave from here and an **Edit household** button.
+- Step 3: under **Members**: "Amal Silva is the main contact of Silva family. Untick them, or first choose a new main contact for Silva family." Nothing is saved.
+- Step 4: Nisha's label ends with "(moves from Silva family)". After saving, `New family` holds Nisha and Dilan, and `Silva family` still holds Amal.
+- Step 5: the dialog says Ruwan is the only member of `Fernando family`, so the household is deleted too. Afterwards Ruwan and the `Fernando family` box are gone.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-019: Choose a household on the guest form; rename and delete a household
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-09-AC1, FR-11-AC5 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Happy path |
+| Devices | Laptop, Chrome |
+| Automated by | `tests/e2e/households.spec.ts`. Kept manual: how the list and the greeting change look while filling in the form |
+
+**Preconditions**
+- Logged in as User A, with household `குமார் குடும்பம்` ("Kumar family" in Tamil) holding `குமார் ராஜா` (main contact).
+- `Priya Kumar` on her own, with her own greeting **Both of you** (chosen on her form).
+
+**Steps**
+1. Tap **Add guest**, type `லதா குமார்`, and in **Household** choose `குமார் குடும்பம்`. Look at **Greeting**.
+2. Choose **No household** again, then `குமார் குடும்பம்` again. Tap **Add guest**.
+3. Tap **Edit** on `Priya Kumar`, choose `குமார் குடும்பம்`, and tap **Save changes**.
+4. Tap **Edit household** on `குமார் குடும்பம்`, change the name to `Kumar family`, and tap **Save changes**.
+5. Tap **Edit household** again, tap **Delete household…**, read the pop-up, and tap **Delete household**.
+
+**Expected result**
+- Step 1: **Whole family** becomes chosen straight away, and no own-greeting note appears.
+- Step 2: **No household** switches the greeting back to **You**, and the household switches it to **Whole family** again. After adding, `லதா குமார்` is in the household box with "Greeting: Whole family".
+- Step 3: Priya joins the box and keeps "Greeting: Both of you" with the **Own greeting** marker.
+- Step 4: "Household saved." and the box heading reads `Kumar family`.
+- Step 5: the pop-up says the household will be deleted, its 3 guests stay on the list, and their greeting goes back to "You" unless it is their own. Afterwards: "Household deleted. Its guests are still on your list.". The three guests are listed on their own. Raja and Latha show "You", and Priya still shows "Both of you" with the marker.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-020: Household screens with the keyboard only and with a screen reader
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-12 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Accessibility |
+| Devices | Laptop, Chrome + NVDA (Windows) or an Android phone with TalkBack |
+| Automated by | `tests/e2e/guests-a11y.spec.ts` (axe scans in si/ta/en). Kept manual: what a screen reader actually says, and the keyboard order |
+
+**Preconditions**
+- The set-up of TC-GUEST-018.
+
+**Steps**
+1. Using only the keyboard (Tab, Shift+Tab, Space, Enter, arrow keys), go through the guest list to the `Silva family` box and its **Edit household** button.
+2. With the screen reader on, move through the `Silva family` box.
+3. Open **Edit household**, untick the main contact, and press **Save changes** with the keyboard.
+4. On the list, open **Delete** on `Amal Silva` and close the dialog with **Escape**.
+
+**Expected result**
+- Step 1: every button and tick box can be reached, the focus outline is always visible, and the order follows the screen.
+- Step 2: the screen reader announces the household's name as a heading, **Edit household** with the household's name, each member's name, and "Main contact".
+- Step 3: the error under **Main contact** is read out and the main contact choices can be reached with the arrow keys.
+- Step 4: the dialog's title and text are read. Escape closes it, and the focus goes back to the **Delete** button.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-021: Household screens read naturally in Sinhala and Tamil
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-10, FR-09 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Localisation |
+| Devices | Laptop, Chrome (ideally with the native-speaker reviewer) |
+| Automated by | `src/locales/locales.test.ts` (every text exists in all three languages). Kept manual: whether the words are natural |
+
+**Preconditions**
+- The set-up of TC-GUEST-018.
+
+**Steps**
+1. Switch to **සිංහල**. Read the guest list (the household box and **Main contact**), the **Make a household…** form with its errors, **Edit household**, the **Delete household…** pop-up, the "can't be deleted yet" dialog, and a main contact's **Edit** page.
+2. Repeat step 1 in **தமிழ்**.
+
+**Expected result**
+- The words for household (පවුල / குடும்பம்) and main contact (ප්‍රධාන සම්බන්ධීකරු / முதன்மைத் தொடர்பாளர்) are natural for a wedding guest list.
+- All texts are complete and natural; none are in English, cut off or overlapping.
+- Note any wording to change for the native-speaker review (K-26).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
 
 ---
 

@@ -193,12 +193,20 @@
       "phone": "Phone",
       "email": "Email",
       "events": "Invited to",
-      "noEvents": "Not invited to any event yet"
+      "noEvents": "Not invited to any event yet",
+      "greeting": "Greeting",
+      "ownGreeting": "Own greeting"
     },
     "notices": {
       "added": "Guest added.",
       "saved": "Changes saved.",
-      "deleted": "Guest deleted."
+      "deleted": "Guest deleted.",
+      "invited_one": "{{count}} guest is now invited to {{title}}.",
+      "invited_other": "{{count}} guests are now invited to {{title}}.",
+      "uninvited_one": "{{count}} guest is no longer invited to {{title}}.",
+      "uninvited_other": "{{count}} guests are no longer invited to {{title}}.",
+      "greetingSet_one": "{{count}} guest now has the greeting “{{greeting}}”.",
+      "greetingSet_other": "{{count}} guests now have the greeting “{{greeting}}”."
     },
     "form": {
       "addTitle": "Add a guest",
@@ -215,7 +223,17 @@
       "save": "Save changes",
       "cancel": "Cancel",
       "saveError": "We couldn't save the guest. Check your connection and try again.",
-      "goneError": "This guest no longer exists. They may have been deleted on another device."
+      "goneError": "This guest no longer exists. They may have been deleted on another device.",
+      "greeting": "Greeting",
+      "greetingHint": "How the card and message address this guest.",
+      "ownGreeting": "This is this guest's own greeting. It stays the same if they join or leave a household.",
+      "useAutomaticGreeting": "Use the automatic greeting",
+      "household": "Household (optional)",
+      "householdHint": "A household gets one card and one RSVP link, sent to its main contact.",
+      "noHousehold": "No household",
+      "noHouseholds": "You have no households yet. To make one, press “Select guests” on the guest list, tick the family members, then press “Make a household…”.",
+      "householdLocked": "This guest is the household's main contact, so they can't leave it here. To move them, first choose a new main contact on the household's page.",
+      "mainContactError": "This guest is the main contact of a household, so they can't leave it. Choose a new main contact for the household first."
     },
     "notFound": {
       "title": "Guest not found",
@@ -227,10 +245,110 @@
       "body": "\"{{name}}\" will be removed from your guest list and from every event. This can't be undone.",
       "confirm": "Delete guest",
       "cancel": "Cancel",
-      "error": "We couldn't delete the guest. Please try again."
+      "error": "We couldn't delete the guest. Please try again.",
+      "bodyLastMember": "\"{{name}}\" will be removed from your guest list and from every event. They are the only member of {{household}}, so the household is deleted too. This can't be undone.",
+      "blockedTitle": "This guest can't be deleted yet",
+      "blockedBody": "\"{{name}}\" is the main contact of {{household}}. Choose a new main contact for the household first, then delete the guest.",
+      "close": "Close",
+      "mainContactError": "This guest is now the main contact of a household. Choose a new main contact for it first."
     },
     "errors": {
       "phoneInvalid": "Enter a Sri Lankan mobile number (10 digits, starting with 07) or an overseas number starting with +."
+    },
+    "greetings": {
+      "you": "You",
+      "both": "Both of you",
+      "family": "Whole family"
+    },
+    "select": {
+      "start": "Select guests",
+      "done": "Done",
+      "barLabel": "Selected guests",
+      "count_one": "{{count}} selected",
+      "count_other": "{{count}} selected",
+      "selectAll": "Select all shown",
+      "clear": "Clear selection",
+      "box": "Select",
+      "boxLabel": "Select {{name}}",
+      "invite": "Invite to event…",
+      "uninvite": "Remove from event…",
+      "greeting": "Set greeting…",
+      "household": "Make a household…"
+    },
+    "bulk": {
+      "cancel": "Cancel",
+      "error": "We couldn't change the guests. Check your connection and try again.",
+      "eventLegend": "Event",
+      "greetingLegend": "Greeting",
+      "invite": {
+        "title": "Invite to an event",
+        "body_one": "Invite {{count}} selected guest to:",
+        "body_other": "Invite {{count}} selected guests to:",
+        "confirm": "Invite"
+      },
+      "uninvite": {
+        "title": "Remove from an event",
+        "body_one": "Remove {{count}} selected guest from:",
+        "body_other": "Remove {{count}} selected guests from:",
+        "confirm": "Remove"
+      },
+      "greeting": {
+        "title": "Set the greeting",
+        "body_one": "Choose the greeting for {{count}} selected guest.",
+        "body_other": "Choose the greeting for {{count}} selected guests.",
+        "confirm": "Set greeting",
+        "ownWarning_one": "{{count}} selected guest has their own greeting. It will be replaced, and the “Own greeting” marker removed.",
+        "ownWarning_other": "{{count}} selected guests have their own greeting. They will be replaced, and the “Own greeting” markers removed."
+      }
+    }
+  },
+  "households": {
+    "mainContact": "Main contact",
+    "edit": "Edit household",
+    "editLabel": "Edit household {{name}}",
+    "membersLabel": "Members of {{name}}",
+    "deleteButton": "Delete household…",
+    "notices": {
+      "created": "Household made.",
+      "saved": "Household saved.",
+      "deleted": "Household deleted. Its guests are still on your list."
+    },
+    "form": {
+      "newTitle": "Make a household",
+      "editTitle": "Edit household",
+      "name": "Household name",
+      "nameHint": "For example “Perera family”.",
+      "members": "Members",
+      "membersHint": "Ticked guests join this household. Their greeting becomes “Whole family”, unless they have their own greeting.",
+      "membersEditHint": "Untick a guest to take them out of the household. To add a guest, open their Edit page and choose this household.",
+      "mainContact": "Main contact",
+      "mainContactHint": "The main contact gets the household's card and RSVP link. Choose one of the ticked guests.",
+      "movesFrom": "{{name}} (moves from {{household}})",
+      "create": "Make household",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "saveError": "We couldn't save the household. Check your connection and try again.",
+      "goneError": "This household no longer exists. It may have been deleted on another device.",
+      "mainContactError": "A ticked guest is now the main contact of another household. Choose a new main contact there first, then try again.",
+      "chooseFirst": "To make a household, go to the guest list, press “Select guests”, tick the family members, then press “Make a household…”.",
+      "backToGuests": "Back to the guest list"
+    },
+    "errors": {
+      "noMembers": "Tick at least one guest.",
+      "chooseMainContact": "Choose the main contact from the ticked guests.",
+      "mainContactElsewhere": "{{name}} is the main contact of {{household}}. Untick them, or first choose a new main contact for {{household}}."
+    },
+    "notFound": {
+      "title": "Household not found",
+      "body": "This household doesn't exist or isn't yours."
+    },
+    "deleteDialog": {
+      "title": "Delete this household?",
+      "body_one": "“{{name}}” will be deleted. Its guest stays on your guest list; their greeting goes back to “You”, unless it is their own.",
+      "body_other": "“{{name}}” will be deleted. Its {{count}} guests stay on your guest list; their greetings go back to “You”, unless they are their own.",
+      "confirm": "Delete household",
+      "cancel": "Cancel",
+      "error": "We couldn't delete the household. Please try again."
     }
   },
   "settings": {

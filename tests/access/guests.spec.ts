@@ -11,8 +11,9 @@
 // Reminder of what the database allows (see supabase/migrations/..._create_guests.sql):
 //   - logged-in users: SELECT, INSERT and UPDATE of full_name / phone_e164 / email only (never
 //     owner_id or id), and DELETE. The row-level policies limit all four to owner_id = auth.uid().
-//   - save_guest() runs with the caller's own rights, so the same rules apply inside it.
-//   - anon: nothing (no table rights, may not call save_guest).
+//   - save_guest() and set_guests_greeting() (F3b) run with the caller's own rights, so the same
+//     rules apply inside them.
+//   - anon: nothing (no table rights, may not call save_guest or set_guests_greeting).
 
 import { test, expect } from '../fixtures';
 import { guestRow, saveGuestArgs } from '../fixtures/data/guests';
@@ -242,5 +243,48 @@ test.describe('guests table: access control', () => {
     // And B's guest is unchanged.
     const check = await api.select('guests', userB.accessToken, { id: `eq.${guestOfB.id}` });
     expect(await check.json()).toMatchObject([{ full_name: guestOfB.full_name }]);
+  });
+});
+
+test.describe('bulk greeting: access control (F3b, FR-11-AC1)', () => {
+  test('NFR-01 set_guests_greeting cannot change user B guests @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: B has a guest greeted "you".
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow());
+
+    // Act: A tries to change that guest's greeting in bulk, knowing its id.
+    const response = await api.rpc('set_guests_greeting', userA.accessToken, {
+      p_guest_ids: [guestOfB.id],
+      p_greeting: 'family',
+    });
+
+    // Assert: nobody changed; B's guest is still "you".
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toBe(0);
+    const check = await api.select('guests', userB.accessToken, { id: `eq.${guestOfB.id}` });
+    expect(await check.json()).toMatchObject([{ greeting: 'you' }]);
+  });
+
+  test('NFR-01 a visitor who is not logged in cannot call set_guests_greeting @security @regression', async ({
+    api,
+    userB,
+  }) => {
+    // Arrange: B has a guest greeted "you".
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow());
+
+    // Act: a visitor tries the bulk greeting.
+    const response = await api.rpc('set_guests_greeting', null, {
+      p_guest_ids: [guestOfB.id],
+      p_greeting: 'family',
+    });
+
+    // Assert: refused outright, and B's guest is unchanged.
+    expect(response.status()).toBe(401);
+    expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
+    const check = await api.select('guests', userB.accessToken, { id: `eq.${guestOfB.id}` });
+    expect(await check.json()).toMatchObject([{ greeting: 'you' }]);
   });
 });

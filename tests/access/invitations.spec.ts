@@ -7,6 +7,8 @@
 //      A's event, directly or through save_guest() (architecture section 4.4, "composite foreign
 //      keys"). This is the attack RLS alone would not stop: the new row itself would be A's.
 //   3. A visitor who is not logged in ("anon") can't reach the table at all.
+//   4. The bulk functions invite_guests() / uninvite_guests() (F3b, FR-10-AC2) follow the same
+//      rules: A can't tag or untag B's guests, can't use B's event, and anon can't call them.
 //
 // Reminder of what the database allows (see supabase/migrations/..._create_guests.sql):
 //   - logged-in users: SELECT, INSERT (event_id and guest_id only) and DELETE; NO update at all.
@@ -234,6 +236,87 @@ test.describe('invitations table: access control', () => {
     expect(remove.status()).toBe(401);
 
     // And B's invitation is still there.
+    expect(await (await api.select('invitations', userB.accessToken)).json()).toHaveLength(1);
+  });
+});
+
+test.describe('bulk event tags: access control (F3b, FR-10-AC2)', () => {
+  test('NFR-01 invite_guests cannot tag user B guests or use user B event @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: each user has an event and a guest.
+    const eventOfA = await api.createEvent(userA.accessToken, eventRow());
+    const guestOfA = await api.createGuest(userA.accessToken, guestRow());
+    const eventOfB = await api.createEvent(userB.accessToken, eventRow());
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow());
+
+    // Act 1: A invites B's guest to A's own event.
+    const theirGuest = await api.rpc('invite_guests', userA.accessToken, {
+      p_guest_ids: [guestOfB.id],
+      p_event_id: eventOfA.id,
+    });
+
+    // Assert 1: nothing invited: B's guest is invisible to A, so it is skipped.
+    expect(theirGuest.status()).toBe(200);
+    expect(await theirGuest.json()).toBe(0);
+
+    // Act 2: A invites A's own guest to B's event.
+    const theirEvent = await api.rpc('invite_guests', userA.accessToken, {
+      p_guest_ids: [guestOfA.id],
+      p_event_id: eventOfB.id,
+    });
+
+    // Assert 2: refused by the "same owner" link rule.
+    expect(theirEvent.ok()).toBe(false);
+    expect(await theirEvent.json()).toMatchObject({ code: LINK_REFUSED });
+
+    // Assert 3: no invitation exists in either account.
+    expect(await (await api.select('invitations', userA.accessToken)).json()).toEqual([]);
+    expect(await (await api.select('invitations', userB.accessToken)).json()).toEqual([]);
+  });
+
+  test('NFR-01 uninvite_guests cannot remove user B invitations @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: B's guest is invited to B's event.
+    const eventOfB = await api.createEvent(userB.accessToken, eventRow());
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow());
+    await api.inviteGuest(userB.accessToken, guestOfB.id, eventOfB.id);
+
+    // Act: A tries to remove that tag in bulk, knowing both ids.
+    const response = await api.rpc('uninvite_guests', userA.accessToken, {
+      p_guest_ids: [guestOfB.id],
+      p_event_id: eventOfB.id,
+    });
+
+    // Assert: nothing removed; B's invitation is still there.
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toBe(0);
+    expect(await (await api.select('invitations', userB.accessToken)).json()).toHaveLength(1);
+  });
+
+  test('NFR-01 a visitor who is not logged in cannot call invite_guests or uninvite_guests @security @regression', async ({
+    api,
+    userB,
+  }) => {
+    // Arrange: B's guest is invited to B's event.
+    const eventOfB = await api.createEvent(userB.accessToken, eventRow());
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow());
+    await api.inviteGuest(userB.accessToken, guestOfB.id, eventOfB.id);
+    const args = { p_guest_ids: [guestOfB.id], p_event_id: eventOfB.id };
+
+    // Act + Assert: both refused outright (401 = "you are not logged in").
+    for (const name of ['invite_guests', 'uninvite_guests']) {
+      const response = await api.rpc(name, null, args);
+      expect(response.status(), name).toBe(401);
+      expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
+    }
+
+    // And B's invitation is untouched.
     expect(await (await api.select('invitations', userB.accessToken)).json()).toHaveLength(1);
   });
 });
