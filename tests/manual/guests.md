@@ -7,6 +7,7 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 - **This file covers issue #4 part F3a, the guest list:** add, edit and delete a guest, phone and email checks, the events a guest is invited to (tick boxes), and the filter by event. It also covers two F2 leftovers that needed guests: the delete-event dialog counts invited guests (FR-07-AC1), and those guests stay in the list (FR-07-AC2). It includes the parts of NFR-01, NFR-10, NFR-11 and NFR-12 that apply to these screens.
 - **F3b step 2 (TC-GUEST-012 to 016):** a guest's greeting on the form, the "Own greeting" marker (FR-11-AC3, AC5), and "Select guests" mode: invite to or remove from an event, and set the greeting, for many guests at once (FR-10-AC2, FR-11-AC1, AC2).
 - **F3b step 3 (TC-GUEST-017 to 021):** households (FR-09-AC1, AC4, AC5): make one from ticked guests, the grouped list with the main contact marked, Edit household (rename, take members out, change the main contact, delete), the household choice on the guest form with the greeting following it (FR-11-AC5), and the main-contact rules (can't be deleted, can't leave from the guest form, can't be moved while others remain).
+- **F3c (TC-GUEST-022 to 026):** duplicate warnings (FR-12-AC1 to AC3): a phone number already on the list (typed any accepted way) on "Add a guest", with the four answers Keep existing, Replace with new, Merge and Keep both; the "Another guest has this phone number" warning on "Edit guest" (Keep both / Go back, owner decision 2026-12-27); and the "similar name" hint under the name box.
 - **When to run (owner decision 2026-12-26):** from F3b on, these cases are run in the system test cycle before release, not before the pull request merges ([test-plan-v1.md](../../docs/test-plan-v1.md) section 4, risk R-16). TC-GUEST-012 onwards stay `Not run` until then.
 - **Already automated** (Playwright on emulated Desktop Chrome, Pixel and iPhone, plus API and unit tests):
   - add a guest with every field
@@ -24,11 +25,12 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
   - access control on `guests` and `invitations` (user A vs user B, cross-account links, not-logged-in visitors)
   - axe scans of the list, form and dialog in all three languages
   - F3b: the greeting on the form and the marker; "Use the automatic greeting"; Select mode (invite, remove, set greeting, "Select all shown" following the filter, hidden guests never changed, the own-greeting warning, Cancel and "Please choose one."); axe scans of Select mode with its pop-up and of the form with an own greeting
+  - F3c duplicates: the warning when the number is typed another way, naming the guest who has it; "Please choose one." and "Go back"; Keep existing (nothing added), Replace with new (same guest, new details), Merge (only differing details, starting picks, "Back", saved picks), Keep both; several guests on one number ("Which guest?"); a main contact staying in their household when merged; no phone, no check; the similar-name hint in English and Sinhala, leaving out the guest being edited; the Edit page warning with Keep both, Go back and the link to the other guest; an unchanged number not asked about; another user's guests never counted; 29 unit tests of the rules; axe scans of the pop-ups and the merge screen in all three languages
   - F3b households: make a household from ticked guests (grouped, main contact first and marked, greetings become "Whole family"); name and main contact required; Sinhala name; unticking the main contact asks for a new one; moving a guest from another household; refusing to move a main contact whose household keeps members; rename and delete (guests stay, greetings go back); refusing to delete a main contact, and the only member taking the household with them; the household choice on the guest form and the greeting following it; a main contact's household locked on the form; another user's household "not found"; axe scans of the household form, the household group with the blocked dialog, and a main contact's form; database rules and access control for households (API and access tests)
 
   See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how the screens look and read, other browsers, keyboards and screen readers, real phones, and the cloud project.
 - **Not in this part yet** (cases come with those parts):
-  - F3c: duplicate phone warnings (FR-12)
+  - F4: duplicates inside an import file and against the list (FR-12-AC4)
   - F6, F7 and F8: what an event tag controls later, meaning the sending queue, RSVP links and headcount (FR-10-AC1). A deleted guest's RSVP link stopping (FR-08-AC6) comes with F7.
 - **Where to run:** on the Cloudflare preview of this branch (it uses `invite-test`), or locally.
   - **The preview needs the F3a database change on `invite-test` first.** Claude applies it with your OK. Until then the guest pages on the preview show "We couldn't load your guests".
@@ -831,6 +833,185 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 
 **Expected result**
 - The words for household (පවුල / குடும்பம்) and main contact (ප්‍රධාන සම්බන්ධීකරු / முதன்மைத் தொடர்பாளர்) are natural for a wedding guest list.
+- All texts are complete and natural; none are in English, cut off or overlapping.
+- Note any wording to change for the native-speaker review (K-26).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-022: A phone number already on the list, on a phone: the warning, Go back, Keep existing and Keep both
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-12-AC1, FR-12-AC2, NFR-11 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | High |
+| Type | Happy path |
+| Devices | Android phone, Chrome |
+| Automated by | `tests/e2e/guests-duplicates.spec.ts` (emulated phones). Kept manual: a real touch screen, how the pop-up looks and reads |
+
+**Preconditions**
+- Logged in as User A on the phone. Guest `සුනිල් පෙරේරා` is on the list with the number `+94771234567`. No other guest has that number.
+
+**Test data**
+- New guest: `කමලා පෙරේරා`, phone typed as `077 123 4567`
+
+**Steps**
+1. Open **Add a guest**, type the name and phone, and tap **Add guest**.
+2. Tap **Continue** without choosing anything.
+3. Tap **Go back**.
+4. Tap **Add guest** again, choose **Keep the guest on your list, and don't add this one**, and tap **Continue**.
+5. Open **Add a guest** again, type the same name and phone, tap **Add guest**, choose **Keep both (for example, family members who share a phone)**, and tap **Continue**.
+
+**Expected result**
+- Step 1: the pop-up "This phone number is already on your list" says "සුනිල් පෙරේරා already has the number +94771234567." and offers the four answers. It fits the screen, nothing scrolls sideways, and each answer is easy to tap.
+- Step 2: "Please choose one." Nothing is saved.
+- Step 3: the pop-up closes; the form still shows the name and `077 123 4567`.
+- Step 4: back on the list with "Nothing added: that guest is already on your list." Only `සුනිල් පෙරේරා` has the number.
+- Step 5: "Guest added."; both guests are listed, each with `+94771234567`.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-023: Replace with new and Merge keep the right details
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-12-AC2, FR-09-AC4, FR-11-AC5 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | High |
+| Type | Happy path, edge cases |
+| Devices | Laptop: Chrome and Firefox |
+| Automated by | `tests/e2e/guests-duplicates.spec.ts`, `src/features/guests/duplicate-rules.test.ts`. Kept manual: Firefox, and judging that the merge screen is clear |
+
+**Preconditions**
+- Logged in as User A, with a wedding and a homecoming.
+- `Nimal Perera`, phone `+94771234567`, no email, invited to the wedding only.
+- `Sunil Perera`, phone `+94712345678`, is the main contact of the household `Perera family` (with one other member).
+
+**Test data**
+- Replace: name `Nimal Perera Snr`, phone `0771234567`, email `nimal@example.test`, homecoming ticked
+- Merge: name `N. Perera`, phone `+94 77 123 4567`, email `perera@example.test`, homecoming ticked
+- Main contact: name `Sunil P`, phone `071 234 5678`, no household chosen
+
+**Steps**
+1. Add a guest with the "Replace" data, tap **Add guest**, choose **Replace their details with the new ones**, and tap **Continue**. Open the guest's **Edit** page.
+2. Add a guest with the "Merge" data, tap **Add guest**, choose **Merge: choose which details to keep**, and tap **Continue**. Look at the choices.
+3. Tap **Back**, then **Add guest** and **Merge** again. Choose **New: N. Perera** and **On your list: nimal@example.test**, keep **Both** for the events, and tap **Save merged details**.
+4. Add a guest with the "Main contact" data and choose **Merge**. Choose **New: Sunil P** and save.
+
+**Expected result**
+- Step 1: "Guest details replaced." Still one guest with that number, now `Nimal Perera Snr`, `nimal@example.test`, invited to the homecoming only.
+- Step 2: the "Merge guest details" screen shows only Name, Email and Invited to (not Household or Greeting). It starts on the existing name and email, and on "Both" for the events.
+- Step 3: "Back" shows the form with everything typed. After saving: "Guest details merged."; one guest, `N. Perera`, `nimal@example.test`, invited to both events.
+- Step 4: no Household choice; the screen says Sunil stays in `Perera family` because he is its main contact. After saving he is `Sunil P`, still in the household, with "Whole family".
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-024: The Edit page warning, and the "similar name" hint
+
+| Field | Value |
+| --- | --- |
+| Requirement | FR-12-AC1, FR-12-AC3 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Edge cases |
+| Devices | Laptop, Chrome; iPhone, Safari |
+| Automated by | `tests/e2e/guests-duplicates.spec.ts`, `src/features/guests/duplicate-rules.test.ts`. Kept manual: Safari, and whether the hints are helpful rather than noisy |
+
+**Preconditions**
+- Logged in as User A with `Nimal Perera` (`+94771234567`), `Kamala Perera` (`+94712345678`), `සුනිල් පෙරේරා` (no phone) and `சுரேஷ் குமார்` (no phone).
+
+**Test data**
+- Names to type: `Nimal Pereira`, `perera nimal`, `Kamal Perera`, `Amal`, `පෙරේරා සුනිල්`, `சுரேஷ் குமா`
+
+**Steps**
+1. Open Kamala's **Edit** page, change her phone to `077 123 4567`, and tap **Save changes**. Tap **Go back**, then **Save changes** again and **Keep both**.
+2. Open Nimal's **Edit** page, change only his email to `nimal@example.test`, and tap **Save changes**.
+3. Open Kamala's **Edit** page, change her phone to `0771234567` (her number now), and tap **Save changes**.
+4. On **Add a guest**, type each test name in turn into **Name** and read the line under the box.
+5. Type `Amal Silva` with no phone and tap **Add guest**.
+
+**Expected result**
+- Step 1: "Another guest has this phone number" names Nimal, with an **Open Nimal Perera** link. Go back keeps the typed number. Keep both: "Changes saved.".
+- Step 2: no pop-up (Nimal's number didn't change); "Changes saved.".
+- Step 3: no pop-up (the number is the one she already has).
+- Step 4: `Nimal Pereira` and `perera nimal` name Nimal; `Kamal Perera` names Nimal too (only 2 letters differ: a hint, nothing more); `Amal` shows nothing; the Sinhala and Tamil names name `සුනිල් පෙරේරා` and `சுரேஷ் குமார்`. Never more than 3 names.
+- Step 5: no pop-up; "Guest added." (no phone, no check).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-025: Duplicate screens with the keyboard only and with a screen reader
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-12, FR-12-AC2 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Accessibility |
+| Devices | Laptop, Chrome with NVDA; Android phone with TalkBack |
+| Automated by | `tests/e2e/guests-a11y.spec.ts` (axe scans in si, ta, en). Kept manual: keyboard order, what a screen reader says |
+
+**Preconditions**
+- The set-up of TC-GUEST-022 (before step 5).
+
+**Steps**
+1. Keyboard only: open **Add a guest**, type a name like `Sunil Pereira` and the phone `077 123 4567`.
+2. Press Enter to add. Move through the pop-up with Tab and the arrow keys; press Escape.
+3. Open the pop-up again, choose **Merge** with the arrow keys and press Enter on **Continue**.
+4. On the merge screen, change a choice with the arrow keys and press **Back**, then repeat with a screen reader on.
+
+**Expected result**
+- Step 1: the screen reader reads the "Similar name already on your list…" line when it appears.
+- Step 2: the focus starts on **Go back** and stays inside the pop-up; the answers are one group read as "What would you like to do?"; Escape closes the pop-up like **Go back**, and the focus returns to the form where it was.
+- Step 3: the merge screen opens with the focus on its heading "Merge guest details", which the screen reader reads.
+- Step 4: each detail is a group (Name, Email, Invited to) whose choices are read in full ("On your list: …", "New: …"); the focus is always visible.
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-026: Duplicate screens read naturally in Sinhala and Tamil
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-10, FR-12 |
+| Ticket | [#4](https://github.com/gayanhere/guests-webapp/issues/4) |
+| Priority | Medium |
+| Type | Localisation |
+| Devices | Laptop, Chrome (ideally with the native-speaker reviewer) |
+| Automated by | `src/locales/locales.test.ts` (every text exists in all three languages). Kept manual: whether the words are natural |
+
+**Preconditions**
+- The set-up of TC-GUEST-023.
+
+**Steps**
+1. Switch to **සිංහල**. Read the "similar name" hint, the "This phone number is already on your list" pop-up (with "Which guest?"), the merge screen, the Edit page pop-up, and the three new green notices.
+2. Repeat step 1 in **தமிழ்**.
+
+**Expected result**
+- The four answers, "Merge", "Replace" and "own greeting / automatic" are natural for a wedding guest list.
 - All texts are complete and natural; none are in English, cut off or overlapping.
 - Note any wording to change for the native-speaker review (K-26).
 

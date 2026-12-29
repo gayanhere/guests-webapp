@@ -5,7 +5,11 @@
 //     screen readers read the label.
 //   - aria-describedby links the hint and the error to the box, so they are read out too.
 //   - aria-invalid tells screen readers the value has a problem.
+//
+// An optional "note" can be shown under the box, e.g. "Similar name already on your list..."
+// on the guest form (FR-12-AC3). The page decides what it says and how it is announced.
 
+import type { ReactNode } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
 interface FormFieldProps {
@@ -27,6 +31,8 @@ interface FormFieldProps {
   hint?: string;
   /** Error message to show (already translated), or undefined when the value is fine. */
   error?: string;
+  /** Optional extra content under the box (and under its error), e.g. a live hint. */
+  note?: ReactNode;
 }
 
 export function FormField({
@@ -37,6 +43,7 @@ export function FormField({
   registration,
   hint,
   error,
+  note,
 }: FormFieldProps) {
   // Ids for the hint and error, so the input can point to them.
   const hintId = `${id}-hint`;
@@ -64,6 +71,7 @@ export function FormField({
           {error}
         </p>
       )}
+      {note}
     </div>
   );
 }

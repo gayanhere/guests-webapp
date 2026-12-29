@@ -194,6 +194,8 @@ h1 {
 
 .radio input,
 .checkbox input {
+  /* Never squeezed smaller when the words next to it wrap onto two lines. */
+  flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;
   margin: 0;
@@ -205,6 +207,14 @@ h1 {
   margin: 0;
   font-size: 0.9rem;
   color: #5c4a3f; /* contrast about 8:1 */
+}
+
+/* "Similar name already on your list: ..." under the guest's name box (FR-12-AC3). */
+.field__note {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #6b3a00; /* dark amber: contrast about 8:1 on the page background */
 }
 
 /* Red error text under a field. */
@@ -537,6 +547,18 @@ h1 {
 }
 
 /* Dim the page behind the dialog. */
+/* "Open Nimal Perera" links inside the "Another guest has this phone number" pop-up. */
+.dialog__links {
+  padding-left: 1.25rem;
+}
+
+.dialog__links a {
+  /* Tall enough to tap easily (at least 44 px with the line height). */
+  display: inline-block;
+  padding: 0.6rem 0;
+  overflow-wrap: anywhere;
+}
+
 .dialog::backdrop {
   background: rgb(0 0 0 / 50%);
 }

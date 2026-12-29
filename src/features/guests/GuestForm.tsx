@@ -12,12 +12,16 @@
 //      unless the greeting is the guest's own (FR-11-AC5, owner decision 2026-12-24).
 //      The main contact of a household can't be moved from here (FR-09-AC4): the form shows the
 //      household as text, with a link to "Edit household" to choose a new main contact first.
+//      While the couple types a name, a hint under the name box lists up to 3 guests already on
+//      the list with a similar name (FR-12-AC3, owner decision 2026-12-27). It is only a hint:
+//      it never stops the guest being saved.
 //   2. When sent, checks every value with the rules in lib/validation/guests.ts. Problems are
 //      shown under each box, in the user's language, and the cursor jumps to the first one.
 //      The phone number is turned into its standard form (+94771234567) here (FR-08-AC3).
 //   3. Only when everything is valid does it hand the clean values to the page (onSubmit),
 //      which saves them. Nothing is saved while any problem is shown (FR-08-AC4, AC5, AC7).
 
+import { useDeferredValue, useMemo } from 'react';
 import { Link } from 'react-router';
 import { Controller, useForm, useWatch, type DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,6 +40,7 @@ import { GREETINGS, automaticGreeting } from '../../lib/greetings';
 import { FormAlert } from '../../components/FormAlert';
 import type { EventRow } from '../events/events-api';
 import type { HouseholdRow } from '../households/households-api';
+import { findSimilarNames } from './duplicate-rules';
 
 interface GuestFormProps {
   /** Starting values: empty boxes for a new guest, the saved values when editing. */
@@ -49,6 +54,11 @@ interface GuestFormProps {
    * changed here then (FR-09-AC4). Left out for a new guest or an ordinary member.
    */
   mainContactOf?: Pick<HouseholdRow, 'id' | 'name'>;
+  /**
+   * The couple's OTHER guests (not the one being edited), for the "similar name" hint (FR-12-AC3).
+   * Empty while the list is still loading: then there is simply no hint yet.
+   */
+  otherGuests: readonly { id: string; full_name: string }[];
   /** Text of the send button (already translated), e.g. "Add guest" or "Save changes". */
   submitLabel: string;
   /** Called with checked, clean values. The page saves them (and shows errors if that fails). */
@@ -62,6 +72,7 @@ export function GuestForm({
   events,
   households,
   mainContactOf,
+  otherGuests,
   submitLabel,
   onSubmit,
   formError,
@@ -85,6 +96,23 @@ export function GuestForm({
   // Is the greeting this guest's own? (Follows the form: it turns true as soon as the couple
   // picks a greeting, and false after "Use the automatic greeting".)
   const isOwnGreeting = useWatch({ control, name: 'greeting_is_override' }) === true;
+
+  // The "similar name" hint (FR-12-AC3). "Deferred": while the couple types quickly, React may
+  // skip working out the hint for in-between letters, so typing never feels slow, even with
+  // 2,000 guests to compare with.
+  const typedName = useWatch({ control, name: 'full_name' });
+  const nameToCompare = useDeferredValue(typeof typedName === 'string' ? typedName : '');
+  const similarGuests = useMemo(
+    () => findSimilarNames(nameToCompare, otherGuests),
+    [nameToCompare, otherGuests],
+  );
+  const similarText =
+    similarGuests.length > 0
+      ? t('guests.form.similarNames', {
+          count: similarGuests.length,
+          names: similarGuests.map((guest) => guest.full_name).join(', '),
+        })
+      : '';
 
   /** "Use the automatic greeting" pressed: back to what the household rule gives (FR-11-AC5). */
   const switchToAutomaticGreeting = () => {
@@ -135,6 +163,14 @@ export function GuestForm({
           autoComplete="off"
           registration={register('full_name')}
           error={errorText('full_name')}
+          note={
+            // "polite": a screen reader reads the hint out when it appears or changes, after
+            // what it is saying now. Always on the page (empty when there is nothing to say),
+            // because screen readers only watch areas that were there from the start.
+            <p className="field__note" aria-live="polite" data-testid="guest-similar-names">
+              {similarText}
+            </p>
+          }
         />
         <FormField
           id="guest-phone"

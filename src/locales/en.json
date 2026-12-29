@@ -206,7 +206,10 @@
       "uninvited_one": "{{count}} guest is no longer invited to {{title}}.",
       "uninvited_other": "{{count}} guests are no longer invited to {{title}}.",
       "greetingSet_one": "{{count}} guest now has the greeting “{{greeting}}”.",
-      "greetingSet_other": "{{count}} guests now have the greeting “{{greeting}}”."
+      "greetingSet_other": "{{count}} guests now have the greeting “{{greeting}}”.",
+      "notAdded": "Nothing added: that guest is already on your list.",
+      "replaced": "Guest details replaced.",
+      "merged": "Guest details merged."
     },
     "form": {
       "addTitle": "Add a guest",
@@ -233,7 +236,9 @@
       "noHousehold": "No household",
       "noHouseholds": "You have no households yet. To make one, press “Select guests” on the guest list, tick the family members, then press “Make a household…”.",
       "householdLocked": "This guest is the household's main contact, so they can't leave it here. To move them, first choose a new main contact on the household's page.",
-      "mainContactError": "This guest is the main contact of a household, so they can't leave it. Choose a new main contact for the household first."
+      "mainContactError": "This guest is the main contact of a household, so they can't leave it. Choose a new main contact for the household first.",
+      "similarNames_one": "Similar name already on your list: {{names}}. Check it isn’t the same person.",
+      "similarNames_other": "Similar names already on your list: {{names}}. Check it isn’t the same person."
     },
     "notFound": {
       "title": "Guest not found",
@@ -300,6 +305,50 @@
         "ownWarning_one": "{{count}} selected guest has their own greeting. It will be replaced, and the “Own greeting” marker removed.",
         "ownWarning_other": "{{count}} selected guests have their own greeting. They will be replaced, and the “Own greeting” markers removed."
       }
+    },
+    "duplicate": {
+      "title": "This phone number is already on your list",
+      "body_one": "{{name}} already has the number {{phone}}.",
+      "body_other": "{{count}} guests already have the number {{phone}}: {{names}}.",
+      "choice": "What would you like to do?",
+      "keepExisting": "Keep the guest on your list, and don’t add this one",
+      "replace": "Replace their details with the new ones",
+      "merge": "Merge: choose which details to keep",
+      "keepBoth": "Keep both (for example, family members who share a phone)",
+      "target": "Which guest?",
+      "confirm": "Continue",
+      "cancel": "Go back",
+      "goneError": "The guest already on your list has just been deleted (perhaps on another device). Go back and add the guest again."
+    },
+    "duplicateEdit": {
+      "title": "Another guest has this phone number",
+      "body_one": "{{name}} already has the number {{phone}}. You can keep both, or go back and change the number.",
+      "body_other": "{{count}} guests already have the number {{phone}}: {{names}}. You can keep both, or go back and change the number.",
+      "open": "Open {{name}}",
+      "confirm": "Keep both",
+      "cancel": "Go back"
+    },
+    "merge": {
+      "title": "Merge guest details",
+      "intro": "{{name}} is already on your list with the number {{phone}}. Choose which details to keep. Their entry is updated; no second guest is added.",
+      "same": "Both have the same details, so there is nothing to choose.",
+      "fields": {
+        "full_name": "Name",
+        "email": "Email",
+        "event_ids": "Invited to",
+        "household_id": "Household",
+        "greeting": "Greeting"
+      },
+      "existing": "On your list: {{value}}",
+      "typed": "New: {{value}}",
+      "both": "Both: {{value}}",
+      "noEmail": "no email",
+      "noEvents": "not invited yet",
+      "ownGreeting": "{{greeting}} (own greeting)",
+      "automaticGreeting": "{{greeting}} (automatic)",
+      "mainContactStays": "{{name}} stays in {{household}}, because they are its main contact.",
+      "save": "Save merged details",
+      "back": "Back"
     }
   },
   "households": {

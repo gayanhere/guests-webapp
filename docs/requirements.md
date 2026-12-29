@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.7 |
-| Date | 2026-12-26 |
+| Version | 0.8 |
+| Date | 2026-12-27 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
 
@@ -185,6 +185,18 @@ Sri Lankan couples use this web app (a PWA, not a store app) to:
 - **AC2** Given a duplicate warning, then I can choose: *Keep existing*, *Replace with new*, *Merge* (combine fields, choosing which value wins), or *Keep both* (e.g. two family members sharing one phone).
 - **AC3** Given guests without a phone number, then no duplicate check by phone is made (names alone are not treated as duplicates, but similar names are shown as a hint).
 - **AC4** Given an import (F4), then duplicate detection works across the imported rows themselves and against the existing list.
+
+*Note (owner decisions 2026-12-27, F3c):*
+- The check runs in the browser when **Save** is pressed, against the guest list read fresh from the database. The number is never sent to the server in a web address, because web addresses end up in the server's request logs (security rule 7).
+- On **Add a guest**, AC2's choices work like this:
+  - **Keep existing** adds nothing.
+  - **Replace with new** writes the typed details onto the guest already on the list (no second guest).
+  - **Merge** shows only the details that differ and saves the result onto the guest already on the list. It starts with the existing value (or the typed one where the existing guest has none), and with *both* sets of events, so no one loses an invitation.
+  - **Keep both** adds the new guest.
+  - **Go back** returns to the form with everything typed. With several guests on one number, Replace and Merge ask which one.
+  - A household's main contact stays in their household (FR-09-AC4).
+- On **Edit guest**, only a **changed** number is checked. The warning names the other guest (with a link to open them) and offers **Keep both** or **Go back**. Merging two guests who are both already saved is not in v1 (risks K-49).
+- "Similar names" (AC3) means the same words ignoring capitals, extra spaces, punctuation and word order, or at most 2 letters different when both names have 6 or more letters. Up to 3 are shown under the name box as a hint; it never stops saving.
 
 ---
 
@@ -549,3 +561,4 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | 0.5 | 2026-12-22 | Issue #4 (F3a guest list), owner decision: note under FR-08 that Sri Lankan phone numbers must be mobiles, and which other ways of writing a number are accepted. |
 | 0.6 | 2026-12-24 | Issue #4 (F3b households and greetings), owner decisions: notes under FR-09 (deleting a main contact is blocked while other members remain; the only member takes the household with them) and FR-11 (English labels; what "own greeting" means; bulk greeting also changes ticked guests with their own greeting; joining or leaving a household switches the default greeting). Q14 (household name limit) proposed. No acceptance criteria changed. |
 | 0.7 | 2026-12-26 | Issue #4 (F3b), owner decisions: Q14 accepted; screen choices from risks K-46 (note under FR-10, extra bullet under FR-11) and K-47 (note under FR-09). No acceptance criteria changed. |
+| 0.8 | 2026-12-27 | Issue #4 (F3c duplicate warnings), owner decisions: note under FR-12 (check in the browser at Save; how Keep existing / Replace / Merge / Keep both work and what Merge starts with; Edit page offers Keep both or Go back, only for a changed number; what counts as a similar name). No acceptance criteria changed. |
