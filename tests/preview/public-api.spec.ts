@@ -11,14 +11,20 @@
 //           (the automated part of TC-ACCOUNT-012).
 //   NFR-01: a visitor who is not logged in can't read profiles, events, guests, invitations or
 //           households, and can't call any of the guest database functions: save_guest (F3a, #4),
-//           save_household, invite_guests, uninvite_guests and set_guests_greeting (F3b, #4).
-//           These also prove the F3a and F3b migrations reached invite-test (a function that
+//           save_household, invite_guests, uninvite_guests and set_guests_greeting (F3b, #4),
+//           and import_guests (F4a, #5).
+//           These also prove the F3a, F3b and F4a migrations reached invite-test (a function that
 //           doesn't exist there gives a different error, so the test fails).
 
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '../fixtures';
 import { TEST_CAPTCHA_TOKEN, uniqueEmail, uniquePassword } from '../fixtures/supabase-api';
-import { saveGuestArgs, saveHouseholdArgs } from '../fixtures/data/guests';
+import {
+  importGuestsArgs,
+  importRow,
+  saveGuestArgs,
+  saveHouseholdArgs,
+} from '../fixtures/data/guests';
 
 // Postgres' "permission denied" code (the same as in tests/access/).
 const PERMISSION_DENIED = '42501';
@@ -74,6 +80,14 @@ test.describe('Preview (invite-test): visitors who are not logged in see nothing
     ['invite_guests', { p_guest_ids: [someGuest], p_event_id: someEvent }],
     ['uninvite_guests', { p_guest_ids: [someGuest], p_event_id: someEvent }],
     ['set_guests_greeting', { p_guest_ids: [someGuest], p_greeting: 'you' }],
+    [
+      'import_guests',
+      importGuestsArgs({
+        p_new_guests: [importRow()],
+        p_merges: [{ guest_id: someGuest, email: null }],
+        p_event_ids: [someEvent],
+      }),
+    ],
   ];
   for (const [name, args] of guestFunctions) {
     test(`NFR-01 a visitor who is not logged in can't call ${name} @security`, async ({ api }) => {

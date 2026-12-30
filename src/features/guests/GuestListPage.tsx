@@ -3,8 +3,10 @@
 // What it shows, top to bottom:
 //   1. The title and an optional green notice ("Guest added.", "Changes saved.",
 //      "Guest deleted.", "3 guests are now invited to ...").
-//   2. An "Add guest" button (FR-08-AC1), "Select guests" (see below) and a link back to
-//      "My events".
+//   2. An "Add guest" button (FR-08-AC1), "Import guests" (paste a list, F4), "Select guests"
+//      (see below) and a link back to "My events".
+//      After an import, the notice gives the summary "Added: X. Merged: Y. Skipped: Z."
+//      (AC-IMP-3).
 //   3. A "Show" list to filter by event (FR-10-AC3): all guests, or only the guests invited to
 //      one event. The choice is kept in the address (/guests?event=<id>), so Back and reloading
 //      the page keep it.
@@ -30,8 +32,13 @@
 // Safety rule: only ticked guests that are SHOWN are changed. A ticked guest hidden by the
 // filter is left alone (see guest-selection.ts).
 // "Make a household…" takes the ticked (shown) guests to the household form (FR-09-AC1).
-
-import { useMemo, useState } from 'react';
+//
+// Speed with big lists (NFR-08, NFR-09, owner decision 2026-12-29, risk K-19): drawing 1,000+
+// cards at once froze a mid-range phone for seconds. So the list is DRAWN in parts
+// (lib/draw-in-parts.ts): the first 50 entries straight away, the rest in the background.
+// Changing the filter starts again from the first part. Only the drawing is in parts: the count,
+// the filter, Select mode and "Select all shown" always work on the whole list.
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '../../components/FormAlert';
@@ -50,6 +57,7 @@ import { useEvents } from '../events/events-api';
 import type { Greeting } from '../../lib/greetings';
 import { MainContactRuleError, useHouseholds } from '../households/households-api';
 import { deleteGuestCheck, groupGuestList } from '../households/household-rules';
+import { useDrawInParts } from '../../lib/draw-in-parts';
 
 // The notices other pages may ask us to show, and their translation keys.
 const NOTICE_KEYS: Record<string, string> = {
@@ -74,6 +82,22 @@ interface Notice {
   count?: number;
   title?: string;
   greeting?: Greeting;
+  /** After an import (AC-IMP-3): how many rows were added, merged and skipped. */
+  summary?: ImportSummary;
+}
+
+/** The summary the import page passes along (AC-IMP-3). */
+interface ImportSummary {
+  added: number;
+  merged: number;
+  skipped: number;
+}
+
+/** Is this an import summary (three whole numbers)? Anything else in the route is ignored. */
+function isImportSummary(value: unknown): value is ImportSummary {
+  if (typeof value !== 'object' || value === null) return false;
+  const { added, merged, skipped } = value as Record<string, unknown>;
+  return [added, merged, skipped].every((n) => Number.isInteger(n));
 }
 
 // The name of the filter in the address: /guests?event=<event id>.
@@ -98,7 +122,12 @@ export function GuestListPage() {
   // The green notice. It starts with the one passed by the previous page (if any), e.g.
   // "Guest added."; this page replaces it after a delete or a change to many guests.
   const [notice, setNotice] = useState<Notice | null>(() => {
-    const fromRoute = (location.state as { notice?: unknown } | null)?.notice;
+    const state = location.state as { notice?: unknown; summary?: unknown } | null;
+    const fromRoute = state?.notice;
+    // After an import: the summary with its three numbers (AC-IMP-3).
+    if (fromRoute === 'guestsImported' && isImportSummary(state?.summary)) {
+      return { key: 'guests.notices.imported', summary: state.summary };
+    }
     const key = typeof fromRoute === 'string' ? NOTICE_KEYS[fromRoute] : undefined;
     return key ? { key } : null;
   });
@@ -129,14 +158,21 @@ export function GuestListPage() {
   // names are in their own alphabetical order too.
   const collator = useMemo(() => new Intl.Collator(i18n.resolvedLanguage), [i18n.resolvedLanguage]);
 
-  // The guests to show: filtered by the chosen event, then sorted by name.
-  const shownGuests = useMemo(() => {
-    const all = guests.data ?? [];
-    const filtered = filterEventId
-      ? all.filter((guest) => guest.event_ids.includes(filterEventId))
-      : all;
-    return [...filtered].sort((a, b) => collator.compare(a.full_name, b.full_name));
-  }, [guests.data, filterEventId, collator]);
+  // All guests sorted by name. Done once when the list (or the language) changes, not on every
+  // filter change: sorting 1,000+ names by language rules is slow on a phone (NFR-08).
+  const sortedGuests = useMemo(
+    () => [...(guests.data ?? [])].sort((a, b) => collator.compare(a.full_name, b.full_name)),
+    [guests.data, collator],
+  );
+
+  // The guests to show: those invited to the chosen event (filtering keeps the name order).
+  const shownGuests = useMemo(
+    () =>
+      filterEventId
+        ? sortedGuests.filter((guest) => guest.event_ids.includes(filterEventId))
+        : sortedGuests,
+    [sortedGuests, filterEventId],
+  );
 
   // The couple's households, and the list as it is shown: guests on their own, and households
   // with their shown members together (FR-09-AC1, see household-rules.ts).
@@ -145,6 +181,11 @@ export function GuestListPage() {
     () => groupGuestList(shownGuests, householdList, collator),
     [shownGuests, householdList, collator],
   );
+
+  // Drawing in parts (see the top): the entries on the page now (a guest on their own, or a whole
+  // household, counts as one). A new filter starts again from the first part.
+  const [drawCount] = useDrawInParts(entries.length, filterEventId);
+  const drawnEntries = entries.slice(0, drawCount);
 
   // What deleting the guest in the dialog would do: normal, takes the household with them
   // (only member), or blocked (main contact with other members).
@@ -170,12 +211,24 @@ export function GuestListPage() {
     setSearchParams(next, { replace: true });
   };
 
-  /** Delete pressed on a card: open the dialog (and clear any error from an earlier try). */
-  const askToDelete = (guest: GuestRow) => {
-    deleteGuest.reset();
-    setDeleteErrorKey(null);
-    setGuestToDelete(guest);
-  };
+  /**
+   * Delete pressed on a card: open the dialog (and clear any error from an earlier try).
+   * (useCallback: the same function every time, so the cards don't need drawing again.)
+   */
+  const resetDelete = deleteGuest.reset;
+  const askToDelete = useCallback(
+    (guest: GuestRow) => {
+      resetDelete();
+      setDeleteErrorKey(null);
+      setGuestToDelete(guest);
+    },
+    [resetDelete],
+  );
+
+  /** A card's "Select" box ticked or unticked (the same function every time, like above). */
+  const tickGuest = useCallback((row: GuestRow, tick: boolean) => {
+    setTicked((before) => withGuestTicked(before, row.id, tick));
+  }, []);
 
   /**
    * The dialog's action button pressed.
@@ -284,13 +337,7 @@ export function GuestListPage() {
       headingLevel={isMainContact === undefined ? 2 : 3}
       isMainContact={isMainContact === true}
       selection={
-        selecting
-          ? {
-              ticked: ticked.has(guest.id),
-              onTickedChange: (row, tick) =>
-                setTicked((before) => withGuestTicked(before, row.id, tick)),
-            }
-          : undefined
+        selecting ? { ticked: ticked.has(guest.id), onTickedChange: tickGuest } : undefined
       }
     />
   );
@@ -327,6 +374,7 @@ export function GuestListPage() {
         count: notice.count,
         title: notice.title,
         greeting: notice.greeting ? t(`guests.greetings.${notice.greeting}`) : undefined,
+        ...notice.summary,
       })
     : null;
 
@@ -354,6 +402,9 @@ export function GuestListPage() {
       <div className="actions">
         <Link to="/guests/new" className="button button--primary">
           {t('guests.addButton')}
+        </Link>
+        <Link to="/guests/import" className="button" data-testid="import-guests-link">
+          {t('guests.importButton')}
         </Link>
         {hasGuests && (
           <button
@@ -496,8 +547,10 @@ export function GuestListPage() {
               {t('guests.emptyForEvent')}
             </p>
           ) : (
+            // key = the filter: a new filter replaces the whole list in one step, which is much
+            // quicker for the browser than taking 2,000 cards away one by one.
             <ul className="guest-list" aria-label={t('guests.listLabel')}>
-              {entries.map((entry) =>
+              {drawnEntries.map((entry) =>
                 entry.kind === 'guest' ? (
                   <li key={entry.guest.id}>{renderCard(entry.guest)}</li>
                 ) : (

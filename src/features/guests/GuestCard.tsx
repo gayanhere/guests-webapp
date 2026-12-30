@@ -10,7 +10,12 @@
 // All text the couple typed (names, event titles) is shown as plain text (React never treats it
 // as HTML), so a name like <script>alert(1)</script> appears as those characters and can't run
 // (NFR-07).
+//
+// Speed (NFR-08, risk K-19): the list can hold 2,000 cards. The card is "memoised" (React.memo
+// with sameCardProps below): when the list redraws (another card ticked, more cards drawn), a card
+// whose own details didn't change is not drawn again.
 
+import { memo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { GuestRow } from './guests-api';
@@ -37,7 +42,7 @@ interface GuestCardProps {
   isMainContact?: boolean;
 }
 
-export function GuestCard({
+function GuestCardView({
   guest,
   eventTitles,
   onDelete,
@@ -137,3 +142,23 @@ export function GuestCard({
     </article>
   );
 }
+
+/**
+ * Draw a card again only when something it shows changed. The list builds the event titles and
+ * the tick box details anew each time, so those are compared by what they contain. (A language
+ * change redraws every card anyway: the card asks for the translations itself.)
+ */
+function sameCardProps(before: GuestCardProps, after: GuestCardProps): boolean {
+  return (
+    before.guest === after.guest &&
+    before.onDelete === after.onDelete &&
+    before.headingLevel === after.headingLevel &&
+    before.isMainContact === after.isMainContact &&
+    before.eventTitles.join('\u0000') === after.eventTitles.join('\u0000') &&
+    before.selection?.ticked === after.selection?.ticked &&
+    before.selection?.onTickedChange === after.selection?.onTickedChange
+  );
+}
+
+/** One guest in the guest list (see the top of this file). */
+export const GuestCard = memo(GuestCardView, sameCardProps);

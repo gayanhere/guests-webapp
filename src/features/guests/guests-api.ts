@@ -1,9 +1,9 @@
 // guests-api.ts: everything the app does with the "guests" and "invitations" tables
-// (FR-08, FR-09, FR-10, FR-11, FR-12).
+// (FR-08, FR-09, FR-10, FR-11, FR-12, and the F4 import).
 //
 // Two layers, like events-api.ts:
 //   1. Plain functions that call Supabase: fetchGuests, fetchGuest, saveGuest, deleteGuest,
-//      and changeGuests (one change to many guests at once).
+//      changeGuests (one change to many guests at once) and importGuests (a whole import).
 //      They run AS the logged-in user, so Row Level Security only ever lets them see and change
 //      that user's own guests.
 //   2. React "hooks" (useGuests, useSaveGuest...) that screens use, with loading states,
@@ -206,6 +206,45 @@ export async function changeGuests(guestIds: string[], change: BulkGuestChange):
   return data as number;
 }
 
+/** One whole import, as the preview worked it out (features/import/import-rules.ts). */
+export interface GuestImport {
+  /** New guests to add: name, phone in the standard form (or null), email (or null). */
+  toAdd: { full_name: string; phone_e164: string | null; email: string | null }[];
+  /** Merges into guests already on the list: the guest, and the imported email (or null). */
+  toMerge: { guest_id: string; email: string | null }[];
+  /** The events every imported guest (new and merged) is invited to (AC-IMP-4). */
+  eventIds: string[];
+  /** The greeting for every NEW guest (AC-IMP-4). */
+  greeting: Greeting;
+}
+
+/**
+ * Save a whole import in ONE database call: all of it, or nothing (AC-IMP-2, NFR-13).
+ * In:  the import (see GuestImport).
+ * Out: how many guests were added and how many merges were made (for the summary, AC-IMP-3).
+ * Throws GuestNotFoundError when a merge names a guest deleted since the preview was made.
+ *
+ * Security: import_guests() runs AS the logged-in user, so Row Level Security only lets it
+ * merge into this user's own guests, and an event that isn't theirs is refused (see the migration
+ * ..._import_guests.sql and tests/access/).
+ */
+export async function importGuests(
+  guestImport: GuestImport,
+): Promise<{ added: number; merged: number }> {
+  const { data, error } = await supabase.rpc('import_guests', {
+    p_new_guests: guestImport.toAdd,
+    p_merges: guestImport.toMerge,
+    p_event_ids: guestImport.eventIds,
+    p_greeting: guestImport.greeting,
+  });
+  // The reason of a failure is not logged (it could contain guest details, security rule 7).
+  if (error) {
+    if (error.code === GUEST_NOT_FOUND_CODE) throw new GuestNotFoundError();
+    throw error;
+  }
+  return data as { added: number; merged: number };
+}
+
 // ---------------------------------------------------------------------------------------
 // Layer 2: hooks for screens
 // ---------------------------------------------------------------------------------------
@@ -313,4 +352,10 @@ export function useChangeGuests() {
       changeGuests(guestIds, change),
     onSuccess: reload,
   });
+}
+
+/** Save a whole import (used by the "Import guests" preview, F4). */
+export function useImportGuests() {
+  const reload = useReloadGuestsAfterChange();
+  return useMutation({ mutationFn: importGuests, onSuccess: reload });
 }

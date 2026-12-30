@@ -9,6 +9,8 @@
 //   3. A visitor who is not logged in ("anon") can't reach the table at all.
 //   4. The bulk functions invite_guests() / uninvite_guests() (F3b, FR-10-AC2) follow the same
 //      rules: A can't tag or untag B's guests, can't use B's event, and anon can't call them.
+//   5. import_guests() (F4a, issue #5) can't invite imported guests to B's event: the whole
+//      import is refused and nothing is saved.
 //
 // Reminder of what the database allows (see supabase/migrations/..._create_guests.sql):
 //   - logged-in users: SELECT, INSERT (event_id and guest_id only) and DELETE; NO update at all.
@@ -16,7 +18,7 @@
 
 import { test, expect } from '../fixtures';
 import { eventRow } from '../fixtures/data/events';
-import { guestRow, saveGuestArgs } from '../fixtures/data/guests';
+import { guestRow, importGuestsArgs, importRow, saveGuestArgs } from '../fixtures/data/guests';
 
 // PostgreSQL error codes used below.
 const PERMISSION_DENIED = '42501'; // no grant for this action or column
@@ -318,5 +320,39 @@ test.describe('bulk event tags: access control (F3b, FR-10-AC2)', () => {
 
     // And B's invitation is untouched.
     expect(await (await api.select('invitations', userB.accessToken)).json()).toHaveLength(1);
+  });
+});
+
+test.describe('import: access control (F4a, issue #5)', () => {
+  test('NFR-01 import_guests refuses user B event and saves nothing at all @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: A has an event and a guest (for a merge); B has an event.
+    const eventOfA = await api.createEvent(userA.accessToken, eventRow());
+    const eventOfB = await api.createEvent(userB.accessToken, eventRow());
+    const guestOfA = await api.createGuest(userA.accessToken, guestRow());
+
+    // Act: A imports a new guest and a merge, ticking A's event AND B's event (B's event id
+    // copied from somewhere).
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({
+        p_new_guests: [importRow()],
+        p_merges: [{ guest_id: guestOfA.id, email: null }],
+        p_event_ids: [eventOfA.id, eventOfB.id],
+      }),
+    );
+
+    // Assert 1: refused by the "same owner" link.
+    expect(response.ok()).toBe(false);
+    expect(await response.json()).toMatchObject({ code: LINK_REFUSED });
+
+    // Assert 2: all or nothing: A still has only the one guest, and nobody has invitations.
+    expect(await (await api.select('guests', userA.accessToken)).json()).toHaveLength(1);
+    expect(await (await api.select('invitations', userA.accessToken)).json()).toEqual([]);
+    expect(await (await api.select('invitations', userB.accessToken)).json()).toEqual([]);
   });
 });

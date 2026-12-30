@@ -209,7 +209,8 @@
       "greetingSet_other": "{{count}} guests now have the greeting “{{greeting}}”.",
       "notAdded": "Nothing added: that guest is already on your list.",
       "replaced": "Guest details replaced.",
-      "merged": "Guest details merged."
+      "merged": "Guest details merged.",
+      "imported": "Import finished. Added: {{added}}. Merged: {{merged}}. Skipped: {{skipped}}."
     },
     "form": {
       "addTitle": "Add a guest",
@@ -349,7 +350,8 @@
       "mainContactStays": "{{name}} stays in {{household}}, because they are its main contact.",
       "save": "Save merged details",
       "back": "Back"
-    }
+    },
+    "importButton": "Import guests"
   },
   "households": {
     "mainContact": "Main contact",
@@ -445,5 +447,55 @@
     "title": "Page not found",
     "body": "This page doesn't exist.",
     "home": "Go to the home page"
+  },
+  "import": {
+    "title": "Import guests",
+    "cancel": "Cancel",
+    "paste": {
+      "label": "Paste your list",
+      "hint": "One guest per line: the name, then the phone number if you have it, for example “Amal Silva, 077 123 4567”. Lines copied from a spreadsheet work too. Up to {{max}} lines.",
+      "preview": "Show preview",
+      "empty": "Paste at least one guest.",
+      "tooMany_one": "Your list has {{count}} line. Paste at most {{max}} at a time.",
+      "tooMany_other": "Your list has {{count}} lines. Paste at most {{max}} at a time."
+    },
+    "preview": {
+      "title": "Check your guests",
+      "intro": "Nothing is saved until you press Import. Untick a row to leave it out, or press Edit to correct it.",
+      "counts_one": "{{count}} row. To add: {{add}}. To merge: {{merge}}. To skip: {{skip}}. Need fixing: {{fix}}.",
+      "counts_other": "{{count}} rows. To add: {{add}}. To merge: {{merge}}. To skip: {{skip}}. Need fixing: {{fix}}.",
+      "events": "Invite everyone imported to (optional)",
+      "eventsHint": "Guests merged into your list are invited too. Their other events stay.",
+      "noEvents": "You have no events yet, so the guests are imported without events. You can invite them later.",
+      "greeting": "Greeting for the new guests",
+      "greetingHint": "Guests already on your list keep their greeting.",
+      "rowsLabel": "Rows to import",
+      "import": "Import",
+      "importing": "Importing…",
+      "back": "Change the pasted list"
+    },
+    "row": {
+      "number": "Row {{number}}",
+      "noName": "(no name)",
+      "noPhone": "no phone",
+      "edit": "Edit",
+      "editLabel": "Edit row {{number}}",
+      "done": "Done",
+      "name": "Name",
+      "phone": "Phone number",
+      "nameMissing": "Add a name, or untick this row.",
+      "sameAs": "Same number as row {{number}}. This row is unticked: tick it to keep both.",
+      "matchLegend": "Already on your list: {{names}}. What should happen to this row?",
+      "skip": "Skip: don’t import this row",
+      "merge": "Merge into {{name}}: add the chosen events, keep their details",
+      "keepBoth": "Keep both: add as a new guest"
+    },
+    "errors": {
+      "fixRows_one": "{{count}} row needs fixing or unticking before you can import.",
+      "fixRows_other": "{{count}} rows need fixing or unticking before you can import.",
+      "nothingToImport": "Nothing to import: every row is unticked or set to Skip.",
+      "listChanged": "Your guest list changed while you were checking. The rows are updated: please check them again, then press Import.",
+      "saveError": "We couldn’t import the guests. Nothing was saved. Check your connection and try again."
+    }
   }
 }

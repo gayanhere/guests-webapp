@@ -11,12 +11,12 @@
 // Reminder of what the database allows (see supabase/migrations/..._create_guests.sql):
 //   - logged-in users: SELECT, INSERT and UPDATE of full_name / phone_e164 / email only (never
 //     owner_id or id), and DELETE. The row-level policies limit all four to owner_id = auth.uid().
-//   - save_guest() and set_guests_greeting() (F3b) run with the caller's own rights, so the same
-//     rules apply inside them.
-//   - anon: nothing (no table rights, may not call save_guest or set_guests_greeting).
+//   - save_guest(), set_guests_greeting() (F3b) and import_guests() (F4a) run with the caller's
+//     own rights, so the same rules apply inside them.
+//   - anon: nothing (no table rights, may not call any of these functions).
 
 import { test, expect } from '../fixtures';
-import { guestRow, saveGuestArgs } from '../fixtures/data/guests';
+import { guestRow, importGuestsArgs, importRow, saveGuestArgs } from '../fixtures/data/guests';
 
 // PostgreSQL's error code for "permission denied" (no grant for this action or column).
 const PERMISSION_DENIED = '42501';
@@ -286,5 +286,80 @@ test.describe('bulk greeting: access control (F3b, FR-11-AC1)', () => {
     expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
     const check = await api.select('guests', userB.accessToken, { id: `eq.${guestOfB.id}` });
     expect(await check.json()).toMatchObject([{ greeting: 'you' }]);
+  });
+});
+
+test.describe('import: access control (F4a, issue #5)', () => {
+  test('NFR-01 import_guests cannot merge into user B guest, and saves nothing @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: B has a guest with no email.
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow({ email: null }));
+
+    // Act: A imports one new guest plus a merge into B's guest (id copied from somewhere),
+    // trying to fill in its email.
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({
+        p_new_guests: [importRow()],
+        p_merges: [{ guest_id: guestOfB.id, email: 'hacked@example.test' }],
+      }),
+    );
+
+    // Assert 1: refused with "guest not found" (the same as a made-up id, so A can't even tell
+    // that B's guest exists).
+    expect(response.ok()).toBe(false);
+    expect(await response.json()).toMatchObject({ code: GUEST_NOT_FOUND });
+
+    // Assert 2: B's guest is untouched, and A's new guest was not saved either.
+    const check = await api.select('guests', userB.accessToken, { id: `eq.${guestOfB.id}` });
+    expect(await check.json()).toMatchObject([{ email: null }]);
+    expect(await (await api.select('guests', userA.accessToken)).json()).toEqual([]);
+  });
+
+  test('NFR-01 import_guests cannot create a guest owned by user B @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Act: A imports a row that also carries B's user id as "owner_id".
+    const response = await api.rpc('import_guests', userA.accessToken, {
+      ...importGuestsArgs(),
+      p_new_guests: [{ ...importRow({ full_name: 'Sneaky' }), owner_id: userB.id }],
+    });
+
+    // Assert: the extra field is ignored: the guest is A's, and B sees no guest.
+    expect(await response.json()).toEqual({ added: 1, merged: 0 });
+    expect(await (await api.select('guests', userA.accessToken)).json()).toMatchObject([
+      { full_name: 'Sneaky', owner_id: userA.id },
+    ]);
+    expect(await (await api.select('guests', userB.accessToken)).json()).toEqual([]);
+  });
+
+  test('NFR-01 a visitor who is not logged in cannot call import_guests @security @regression', async ({
+    api,
+    userB,
+  }) => {
+    // Arrange: B has a guest with no email.
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow({ email: null }));
+
+    // Act: a visitor tries an import with a new guest and a merge into B's guest.
+    const response = await api.rpc(
+      'import_guests',
+      null,
+      importGuestsArgs({
+        p_new_guests: [importRow()],
+        p_merges: [{ guest_id: guestOfB.id, email: 'hacked@example.test' }],
+      }),
+    );
+
+    // Assert: refused outright, and B's guest is unchanged.
+    expect(response.status()).toBe(401);
+    expect(await response.json()).toMatchObject({ code: PERMISSION_DENIED });
+    const check = await api.select('guests', userB.accessToken, { id: `eq.${guestOfB.id}` });
+    expect(await check.json()).toMatchObject([{ email: null }]);
   });
 });

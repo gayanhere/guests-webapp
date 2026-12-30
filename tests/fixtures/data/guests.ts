@@ -9,6 +9,8 @@
 //
 // saveHouseholdArgs() gives the inputs of save_household() (create or change a household).
 //
+// importGuestsArgs() gives the inputs of import_guests() (F4: add and merge many guests at once).
+//
 // The phone numbers look real but are only ever stored: automated tests never open WhatsApp
 // (CLAUDE.md WhatsApp safety rule).
 
@@ -91,6 +93,43 @@ export function saveHouseholdArgs(
     p_main_contact_id: memberIds[0] ?? null,
     ...changes,
   };
+}
+
+/** One new guest in an import, as import_guests() expects it (phone in the standard form). */
+export type ImportRow = {
+  full_name: string;
+  phone_e164: string | null;
+  email: string | null;
+};
+
+/** One merge in an import: the guest on the list to merge into, and the imported email. */
+export type ImportMerge = {
+  guest_id: string;
+  email: string | null;
+};
+
+/** The inputs of import_guests() (see supabase/migrations/..._import_guests.sql). */
+export type ImportGuestsArgs = {
+  p_new_guests: ImportRow[];
+  p_merges: ImportMerge[];
+  p_event_ids: string[];
+  p_greeting: Greeting;
+};
+
+/**
+ * A new guest for an import, with a unique made-up name and no email, unless changed.
+ * Example: importRow({ phone_e164: null }).
+ */
+export function importRow(changes: Partial<ImportRow> = {}): ImportRow {
+  return { full_name: guestRow().full_name, phone_e164: '+94771234567', email: null, ...changes };
+}
+
+/**
+ * Inputs for import_guests(): nothing to add or merge, no events, greeting "you", unless changed.
+ * Example: importGuestsArgs({ p_new_guests: [importRow(), importRow()] }).
+ */
+export function importGuestsArgs(changes: Partial<ImportGuestsArgs> = {}): ImportGuestsArgs {
+  return { p_new_guests: [], p_merges: [], p_event_ids: [], p_greeting: 'you', ...changes };
 }
 
 /**

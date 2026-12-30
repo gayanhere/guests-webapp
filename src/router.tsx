@@ -27,6 +27,7 @@ import { EditEventPage } from './features/events/EditEventPage';
 import { GuestListPage } from './features/guests/GuestListPage';
 import { AddGuestPage } from './features/guests/AddGuestPage';
 import { EditGuestPage } from './features/guests/EditGuestPage';
+import { ImportGuestsPage } from './features/import/ImportGuestsPage';
 import { NewHouseholdPage } from './features/households/NewHouseholdPage';
 import { EditHouseholdPage } from './features/households/EditHouseholdPage';
 import { NotFoundPage } from './NotFoundPage';
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: '/events/:eventId/edit', element: <EditEventPage /> },
           { path: '/guests', element: <GuestListPage /> },
           { path: '/guests/new', element: <AddGuestPage /> },
+          { path: '/guests/import', element: <ImportGuestsPage /> },
           { path: '/guests/:guestId/edit', element: <EditGuestPage /> },
           { path: '/households/new', element: <NewHouseholdPage /> },
           { path: '/households/:householdId/edit', element: <EditHouseholdPage /> },

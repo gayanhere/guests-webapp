@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.8 |
-| Date | 2026-12-27 |
+| Version | 0.9 |
+| Date | 2026-12-29 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
 
@@ -209,6 +209,14 @@ Common rules for every import method (apply to FR-13 to FR-17):
 - **AC-IMP-3** After import, I see a summary: *X added, Y merged, Z skipped*.
 - **AC-IMP-4** I can choose the tags and greeting to apply to all imported rows.
 - **AC-IMP-5** Sinhala and Tamil text in imported data is kept correctly (UTF-8).
+
+*Note (owner decisions 2026-12-29, F4a):*
+- F4 is built in three parts: F4a paste a list and the preview screen shared by every method (FR-13), F4b files and phone contacts (FR-14 to FR-16), F4c the family "add guests" link (FR-17).
+- **A row whose number is already on the list** (FR-12-AC4) starts as **Skip**. In that row the couple can switch it to **Merge** or **Keep both**.
+- **Merge in an import only adds:** the guest already on the list gets the import's events, and the imported email only if they have none. Their name, phone, household and greeting are never changed.
+- **The same number twice in one import:** the later row starts unticked, marked "same number as row N". Ticking it again keeps both.
+- **A row with a phone number that isn't valid** blocks Import until the number is corrected in the row or the row is unticked. Nothing is dropped silently.
+- One import holds at most 1,000 rows (the paste size of FR-13-AC3). The whole import is saved in one step: if anything is refused, nothing is saved and the preview stays on screen.
 
 #### FR-13 Paste a list (Must)
 **Story:** As a couple, I want to paste a list (e.g. from WhatsApp notes or a document) so that I can add many guests quickly.
@@ -562,3 +570,4 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | 0.6 | 2026-12-24 | Issue #4 (F3b households and greetings), owner decisions: notes under FR-09 (deleting a main contact is blocked while other members remain; the only member takes the household with them) and FR-11 (English labels; what "own greeting" means; bulk greeting also changes ticked guests with their own greeting; joining or leaving a household switches the default greeting). Q14 (household name limit) proposed. No acceptance criteria changed. |
 | 0.7 | 2026-12-26 | Issue #4 (F3b), owner decisions: Q14 accepted; screen choices from risks K-46 (note under FR-10, extra bullet under FR-11) and K-47 (note under FR-09). No acceptance criteria changed. |
 | 0.8 | 2026-12-27 | Issue #4 (F3c duplicate warnings), owner decisions: note under FR-12 (check in the browser at Save; how Keep existing / Replace / Merge / Keep both work and what Merge starts with; Edit page offers Keep both or Go back, only for a changed number; what counts as a similar name). No acceptance criteria changed. |
+| 0.9 | 2026-12-29 | Issue #5 (F4a paste import), owner decisions: note under the F4 common rules (three parts; a row matching a guest on the list starts as Skip, can be Merge or Keep both; Merge only adds events and a missing email; same number twice in one import; invalid numbers must be fixed or unticked; at most 1,000 rows, saved all or nothing). No acceptance criteria changed. |

@@ -8,7 +8,7 @@
 //   Page Objects : homePage, signUpPage, loginPage, dashboardPage, eventFormPage,
 //                  forgotPasswordPage, authConfirmPage, resetPasswordPage,
 //                  settingsPage, accountDeletedPage, guestListPage, guestFormPage,
-//                  householdFormPage
+//                  householdFormPage, importGuestsPage
 //   Shortcut     : logIn(user): log in through the login screen and wait for "My events"
 //   API helpers  : api (Supabase, like RestAssured), mailpit (the fake inbox)
 //   Test users   : userA, userB: fresh, confirmed accounts, DELETED after each test
@@ -36,6 +36,7 @@ import { AccountDeletedPage, SettingsPage } from '../pages/DeleteAccountPages';
 import { GuestListPage } from '../pages/GuestListPage';
 import { GuestFormPage } from '../pages/GuestFormPage';
 import { HouseholdFormPage } from '../pages/HouseholdFormPage';
+import { ImportGuestsPage } from '../pages/ImportGuestsPage';
 import { SupabaseApi, type TestUser } from './supabase-api';
 import { Mailpit } from './mailpit';
 
@@ -59,6 +60,7 @@ interface Fixtures {
   guestListPage: GuestListPage;
   guestFormPage: GuestFormPage;
   householdFormPage: HouseholdFormPage;
+  importGuestsPage: ImportGuestsPage;
   /** Direct calls to Supabase (create/delete users, read/write tables as a user). */
   api: SupabaseApi;
   /** The fake inbox where all local emails land. */
@@ -138,6 +140,9 @@ export const test = base.extend<Fixtures>({
   },
   householdFormPage: async ({ page }, use) => {
     await use(new HouseholdFormPage(page));
+  },
+  importGuestsPage: async ({ page }, use) => {
+    await use(new ImportGuestsPage(page));
   },
 
   // ---- API helpers ----
