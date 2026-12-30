@@ -104,14 +104,17 @@ export default defineConfig({
     {
       // Android phone emulation (Chrome engine).
       name: 'Pixel',
-      testIgnore: ['api/**', 'access/**', 'preview/**'],
+      // The big-list speed tests run on Desktop Chrome only: they imitate a mid-range phone by
+      // slowing Chrome's processor down, so running them here too would only repeat them.
+      testIgnore: ['api/**', 'access/**', 'preview/**', 'e2e/import-speed.spec.ts'],
       use: { ...devices['Pixel 7'] },
     },
     {
       // iPhone emulation (Safari's WebKit engine). Not a real iPhone: real devices are
       // still tested manually (test plan risk R-10).
       name: 'iPhone',
-      testIgnore: ['api/**', 'access/**', 'preview/**'],
+      // The speed tests also need Chrome's processor slowdown, which WebKit doesn't have.
+      testIgnore: ['api/**', 'access/**', 'preview/**', 'e2e/import-speed.spec.ts'],
       use: { ...devices['iPhone 13'] },
     },
   ],

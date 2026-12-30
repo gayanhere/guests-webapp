@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Architecture description |
-| Version | 0.11 |
-| Date | 2026-12-27 |
+| Version | 0.12 |
+| Date | 2026-12-29 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md) |
 
@@ -383,7 +383,7 @@ Rules:
 - `rate_limits` has RLS on and **no** policies or grants: only the service role in Edge Functions can use it.
 - Each table and policy has a matching access-control test in `tests/access/` (user A vs user B, all four operations).
 - **Database functions called by the app** (e.g. `save_guest`, which saves a guest and their event tags in one transaction, F3a) are `security invoker` (they run with the caller's rights, so grants and RLS still apply inside them), use `set search_path = ''`, and have `execute` revoked from `public` and `anon` (Supabase grants it to `anon` by default). CI gate E (`npm run db:check`) fails if `anon` may call any function in `public`. Each function's refusals are covered by the access tests of the tables it touches.
-  - Built so far: `save_guest` (F3a; F3b adds the household and greeting), `save_household`, `invite_guests`, `uninvite_guests` and `set_guests_greeting` (F3b, bulk changes in one step).
+  - Built so far: `save_guest` (F3a; F3b adds the household and greeting), `save_household`, `invite_guests`, `uninvite_guests` and `set_guests_greeting` (F3b, bulk changes in one step), `import_guests` (F4a: adds the new guests of an import and merges rows into guests already on the list, all in one step; at most 1,000 rows; merge only adds events and a missing email, owner decision 2026-12-29).
 - **Trigger functions** have `execute` revoked from `public`, `anon` and `authenticated` (they are never called through the API). A trigger that must also work while an **account is deleted** (FR-04) needs `security definer`, because Supabase's login service removes the user's rows and has no rights on our tables. Example: `delete_empty_household` (F3b), which may only delete the one household a guest just left, and only when it is empty. Found by the FR-04-AC2 test; keep a household, or any other row with such a trigger, in that test.
 
 ### 4.4 Stopping cross-account linking
@@ -555,3 +555,4 @@ guests_webapp/
 | 0.9 | 2026-12-22 | Issue #4 F3a (guest list): `guests` and `invitations` built with the columns F3a needs (section 4.2); phone rule: Sri Lankan numbers must be mobiles (owner decision); `save_guest` database function and the rules for app-called functions, with CI gate E (section 4.3); `libphonenumber-js` now installed (section 6.2). |
 | 0.10 | 2026-12-24 | Issue #4 F3b step 1 (households, greetings, bulk changes): `households` built and `guests` gains `household_id`, `greeting`, `greeting_is_override` (section 4.2, owner decisions 2026-12-24); database functions `save_household`, `invite_guests`, `uninvite_guests`, `set_guests_greeting` and the extended `save_guest`; rule for trigger functions and `security definer` during account deletion (section 4.3). |
 | 0.11 | 2026-12-27 | Issue #4 F3c (duplicate warnings): no database change. The duplicate check runs in the browser against the freshly read guest list (no phone numbers in web addresses, which end up in request logs); the `(owner_id, phone_e164)` index moves from F3c to F4 (add-guests link, server-side check). |
+| 0.12 | 2026-12-29 | Issue #5 F4a step 1 (paste import): database function `import_guests` (section 4.3). No table changes. The duplicate check for imports runs in the browser, like F3c; the `(owner_id, phone_e164)` index still comes with the add-guests link (F4c). |

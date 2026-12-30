@@ -42,6 +42,8 @@ export class GuestListPage {
   /** Green notice, e.g. "Guest added.". */
   readonly notice: Locator;
   readonly addGuestLink: Locator;
+  /** "Import guests" (paste a list, F4). */
+  readonly importGuestsLink: Locator;
   readonly myEventsLink: Locator;
   /** The "Show" drop-down: all guests, or one event's guests (FR-10-AC3). */
   readonly filter: Locator;
@@ -87,6 +89,7 @@ export class GuestListPage {
     this.heading = page.getByRole('heading', { name: 'Guests', exact: true });
     this.notice = page.getByTestId('form-success');
     this.addGuestLink = page.getByRole('link', { name: 'Add guest' });
+    this.importGuestsLink = page.getByRole('link', { name: 'Import guests' });
     this.myEventsLink = page.getByRole('link', { name: 'My events' });
     this.filter = page.getByLabel('Show', { exact: true });
     this.count = page.getByTestId('guest-count');

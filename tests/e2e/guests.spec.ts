@@ -466,9 +466,14 @@ test.describe('Guest list: filter by event', () => {
     // Act: open the guest list.
     await guestListPage.goto();
 
-    // Assert: all 1,001 are counted and shown, including the last one.
+    // Assert: all 1,001 are counted and shown, including the last one. Long lists are drawn in
+    // parts (risk K-19, owner decision 2026-12-29), so the last cards come a few seconds later:
+    // wait up to 30 seconds, checking once a second (checking all the time slows the drawing
+    // down itself, see tests/e2e/import-speed.spec.ts).
     await expect(guestListPage.count).toHaveText('1001 guests');
-    await expect(guestListPage.guestCards).toHaveCount(1001);
+    await expect
+      .poll(() => guestListPage.guestCards.count(), { intervals: [1000], timeout: 30_000 })
+      .toBe(1001);
     await expect(guestListPage.guestCard(`Guest 1001 ${tag}`)).toBeAttached();
   });
 });

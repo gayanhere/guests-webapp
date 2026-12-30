@@ -613,3 +613,77 @@ h1 {
     font-size: 2.25rem;
   }
 }
+
+/* ---- Import guests (F4): the paste box and the preview rows ---- */
+
+/* The paste box looks like the other text boxes, but is tall and keeps one guest per line. */
+.field textarea {
+  min-height: 12rem;
+  padding: 0.5rem 0.75rem;
+  /* 16 px text stops iPhones from zooming in when the box is tapped. */
+  font: inherit;
+  font-size: 1rem;
+  color: var(--colour-text);
+  background: #ffffff;
+  border: 2px solid #8a7466;
+  border-radius: 0.5rem;
+  resize: vertical;
+}
+
+.field textarea[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+/* The preview rows: one card each, like the guest list. */
+.import-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  border: 1px solid #e5d7c8;
+  border-radius: 0.75rem;
+}
+
+/* The tick box with the row's summary, and "Edit" beside it (below it on narrow phones). */
+.import-row__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.import-row__tick {
+  flex: 1 1 14rem;
+}
+
+.import-row__number {
+  font-size: 0.9rem;
+  color: #5c4a3f; /* contrast about 8:1 */
+}
+
+.import-row__phone {
+  white-space: nowrap;
+}
+
+/* The Name and Phone boxes when a row is being corrected. */
+.import-row__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.import-row .field__error,
+.import-row .field__note {
+  margin: 0;
+}

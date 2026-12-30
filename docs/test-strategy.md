@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.7 |
-| Date | 2026-12-22 |
-| Status | Reviewed by owner |
+| Version | 0.8 |
+| Date | 2026-12-29 |
+| Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
 
 ---
@@ -79,6 +79,7 @@ Principles:
 | **Localisation** | All UI strings exist in si/ta/en (missing-key check in unit tests); Sinhala/Tamil names in cards, exports, emails; date formats; `lang` attribute; native-speaker review | Vitest, Playwright, manual | Unit, E2E, manual | NFR-10, FR-21 |
 | **Accessibility** | axe 0 serious/critical on every page; keyboard-only journeys; manual TalkBack and VoiceOver checks on RSVP and main flows; 200% zoom | axe, Playwright, manual | E2E, manual | NFR-12 |
 | **Performance (web)** | RSVP page and dashboard load budgets (LCP, page weight, INP) | Lighthouse CI (mobile profile, throttled 4G) | CI on preview | NFR-08 |
+| **Performance (big lists)** | 1,000-line import preview, a tap in it, and the guest list filter with 1,000 and 2,000 guests, timed on an **imitated mid-range phone**: Chrome's CPU slowdown, calibrated before each timing so a fixed workload takes as long as on the phone (steady results on busy machines, risk K-54); filter times use the middle of 5 rounds after a warm-up. Desktop Chrome project only. **Manual on a real mid-range Android** (TC-IMPORT-005) | Playwright `tests/e2e/import-speed.spec.ts`, manual | E2E, manual | FR-13-AC3, NFR-08, NFR-09 |
 | **Performance (card generation)** | 300 and 500 guests: time and no crash | Playwright timing test on desktop; **manual on a real mid-range Android** | E2E, manual | FR-23 AC4, NFR-08 |
 | **Load** | 200 RSVP submissions per minute on `invite-test` without errors | k6 (one-off before launch and after big backend changes) | API | NFR-09 |
 | **Compatibility** | Browser/device matrix from the test plan | Playwright projects (Desktop Chrome, Pixel, iPhone; plus Firefox and WebKit desktop nightly); real devices manually | E2E, manual | NFR-14 |
@@ -294,3 +295,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | 0.5 | 2026-12-18 | Issue #2 (F1b delete account): gate 7 also fails when a table isn't deleted together with its owner's login (gate D). Edge Function unit tests (Deno, `npm run test:functions`) run in CI gate 5; their coverage goes to SonarQube like the app's (logic files only: each function's `index.ts` wiring is covered by Playwright). The CI copy of Supabase now runs the Edge Functions. Section 8: tests that fake a server answer block the service worker; `test.slow()` for multi-login tests. |
 | 0.6 | 2026-12-22 | Issue #2 (F1c Google login): section 8 adds how to fake a redirect in WebKit (stand-in page with a script). Google login stays out of automation (section 3): browser tests stop at Supabase's sign-in address and imitate the way back. |
 | 0.7 | 2026-12-22 | Issue #4 (F3a guest list): gate 7 also fails when `anon` may call a database function (gate E). |
+| 0.8 | 2026-12-29 | Issue #5 (F4a paste import): new section 4 row "Performance (big lists)": timed tests on an imitated mid-range phone with a calibrated CPU slowdown. |

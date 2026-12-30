@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Plain-language guide (a summary for quick reference) |
-| Version | 0.7 |
-| Date | 2026-12-27 |
+| Version | 0.10 |
+| Date | 2026-12-29 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md) (the official "what"), [architecture.md](architecture.md) (the official "how"), [risks.md](risks.md) (what could go wrong, what not to forget) |
 
@@ -38,8 +38,8 @@ A "secret link" contains a long random code that nobody can guess, like a lotter
 | --- | --- | --- | --- |
 | 1 | **F1 Accounts** | Create an account, log in, log out, reset a forgotten password, **delete the account and everything in it**, or simply **Continue with Google** | **Done**: email accounts (PR #11), delete account (merged 2026-12-19), Google login (PR #24, merged 2026-12-22) |
 | 2 | **F2 Events** | Create the wedding and/or homecoming: date, time, venue, map link, last day to reply | **Done** (PR #12) |
-| 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | **Being built** in three parts (issue #4): F3a guest list, phone numbers and event tick boxes is **done** (merged 2026-12-24); F3b households, greetings and changing many guests at once is **done** (merged 2026-12-27); **F3c** duplicate phone warnings (and the "similar name" hint) is built on branch `feature/4-duplicate-warnings`, waiting for review and the pull request. That completes F3 |
-| 4 | **F4 Import** | Bring in guests faster: paste a list, upload Excel/CSV or a contacts file, pick from phone contacts (Android), or send family helpers an "add guests" link | Not started |
+| 3 | **F3 Guests** | Add guests by hand; group families into households; mark who is invited to which event; choose "you / both of you / whole family" for the card; warn about the same phone number twice | **Done** (issue #4, three parts, last one merged 2026-12-29): guest list with phone numbers and event tick boxes; households, greetings and changing many guests at once; duplicate phone warnings and the "similar name" hint |
+| 4 | **F4 Import** | Bring in guests faster: paste a list, upload Excel/CSV or a contacts file, pick from phone contacts (Android), or send family helpers an "add guests" link | **Being built** in three parts (issue #5): **F4a** paste a list and the preview screen is being built on branch `feature/5-paste-import` (all 3 steps are written: the database part, the paste and preview screens, and speed with big lists: long lists now appear a part at a time so a phone never freezes); F4b files and phone contacts; F4c the family link |
 | 5 | **F5 Cards** | Upload the couple's card design (picture or PDF), mark where the name goes, pick font and colour, preview, then make one card per guest; download all as a ZIP | Not started |
 | 6 | **F6 Sending** | Send each guest their card: a WhatsApp list where one tap opens the next guest's chat (the couple presses Send themselves), the share button, or automatic email; see who was sent and who opened it | Not started |
 | 7 | **F7 RSVP** | The guest's personal page: the card, map, "add to calendar", and the reply form (adults, children, drivers, vegetarian meals) | Not started |
@@ -113,3 +113,6 @@ Everything runs automatically on every pull request. Details: [test-strategy.md]
 | 0.5 | 2026-12-26 | F3b: greeting and "Select guests" screens built; household screens next. |
 | 0.6 | 2026-12-26 | F3b: household screens built; manual tests now run near the end of v1 (owner decision). |
 | 0.7 | 2026-12-27 | F3b merged; F3c duplicate warnings built, waiting for review. |
+| 0.8 | 2026-12-29 | F3 done (F3c merged); F4 Import started: F4a paste a list, step 1 (database) written. |
+| 0.9 | 2026-12-29 | F4a step 2: paste and preview screens written. |
+| 0.10 | 2026-12-29 | F4a step 3: speed with big lists (lists drawn in parts, timed tests); F4a ready for review. |

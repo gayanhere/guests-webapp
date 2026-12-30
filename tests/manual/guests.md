@@ -30,7 +30,7 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 
   See [traceability.md](../../docs/traceability.md). The cases below cover what automation can't judge: how the screens look and read, other browsers, keyboards and screen readers, real phones, and the cloud project.
 - **Not in this part yet** (cases come with those parts):
-  - F4: duplicates inside an import file and against the list (FR-12-AC4)
+  - F4: duplicates inside an import and against the list (FR-12-AC4) are in [import.md](import.md) (TC-IMPORT-002)
   - F6, F7 and F8: what an event tag controls later, meaning the sending queue, RSVP links and headcount (FR-10-AC1). A deleted guest's RSVP link stopping (FR-08-AC6) comes with F7.
 - **Where to run:** on the Cloudflare preview of this branch (it uses `invite-test`), or locally.
   - **The preview needs the F3a database change on `invite-test` first.** Claude applies it with your OK. Until then the guest pages on the preview show "We couldn't load your guests".
