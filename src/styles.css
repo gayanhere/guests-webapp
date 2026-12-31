@@ -467,6 +467,11 @@ h1 {
 }
 
 /* The members' cards inside a household: a little closer together than the main list. */
+/* "Show more guests" under a long guest list (drawn as you scroll, lib/draw-in-parts.ts). */
+.guest-list__more {
+  margin-top: 1rem;
+}
+
 .guest-list--household {
   gap: 0.75rem;
   margin-top: 0.75rem;

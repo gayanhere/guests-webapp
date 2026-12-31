@@ -177,6 +177,7 @@
     "listLabel": "Your guests",
     "empty": "You have no guests yet. Add your first guest to start your list.",
     "emptyForEvent": "No guests are invited to this event yet.",
+    "showMore": "Show more guests ({{count}} not shown yet)",
     "filter": {
       "label": "Show",
       "all": "All guests"

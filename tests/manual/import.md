@@ -253,7 +253,8 @@ Amal Silva 0712345678
 3. Untick a row near the end, and edit one row's name.
 4. Tap **Import** (no events) and wait.
 5. Open **Import guests** again and paste the 1,001-line list.
-6. On the guest list (now about 1,050 guests), choose the event in the filter, then **All guests** again, timing each change.
+6. On the guest list (now about 1,050 guests), at the top of the list, choose the event in the filter, then **All guests** again, timing each change.
+7. Scroll down to the end of the guest list, then repeat step 6.
 
 **Expected result**
 - Step 1: the preview appears within **3 seconds** (FR-13-AC3).
@@ -261,6 +262,7 @@ Amal Silva 0712345678
 - Step 4: "Import finished. Added: 999. Merged: 0. Skipped: 1." The guest list then opens without freezing.
 - Step 5: "Your list has 1001 lines. Paste at most 1000 at a time." No preview.
 - Step 6: each change shows its result within about **0.3 seconds** (NFR-08). Write the times in Actual result, so the speed tests' phone estimate can be checked (risk K-54).
+- Step 7: more guests appear as you scroll (the guest list is drawn as you scroll, risk K-61), and you reach the last guest. The filter may now take longer (all drawn cards are taken away; no limit): write the times in Actual result.
 
 **Actual result**
 -

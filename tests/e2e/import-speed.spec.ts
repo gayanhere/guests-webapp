@@ -5,10 +5,15 @@
 //   NFR-08:    ticking a row in that 1,000-row preview reacts within 200 ms (Interaction to Next
 //              Paint target); changing the guest list filter with 1,000 guests shows its result
 //              within 300 ms (the "search/filter" target), risk K-19.
-//   NFR-09:    with 2,000 guests (the most one account should hold) every card is drawn and the
-//              filter still works; those times are reported, with no limit.
+//   NFR-09:    with 2,000 guests (the most one account should hold) every card can be reached by
+//              scrolling and the filter still works; those times are reported, with no limit.
 // Long lists are drawn in parts (owner decision 2026-12-29): the first rows and the counts appear
-// at once, the rest are added in the background; the time until all are drawn is reported too.
+// at once. The import preview adds the rest in the background (the time until all are drawn is
+// reported too). The guest list adds the rest AS YOU SCROLL (owner decision 2026-12-31): with
+// all 1,000 cards drawn, changing the filter took over 300 ms on GitHub's machines, because the
+// browser has to take every drawn card away. So the timed filter test starts from the list as
+// it opens (the first 50 cards); the filter time after scrolling through all 1,000 cards is
+// reported too, with no limit (risk K-61).
 //
 // How "a mid-range phone" is imitated: Chrome's developer tools can slow the page's processor
 // down ("CPU throttling"). A fixed "4x slower" is the usual stand-in, but it is 4x slower than
@@ -269,21 +274,21 @@ test.describe('Big lists: speed on a mid-range phone (imitated)', () => {
     test.slow();
 
     // Arrange: an event and 1,000 guests (the list size NFR-08 names), logged in, on the guest
-    // list with all of them drawn; then the "mid-range phone" slowdown.
+    // list as it opens: all 1,000 counted, the first 50 cards drawn (the rest come as you scroll).
     const event = await api.createEvent(userA.accessToken, eventRow());
     await createGuests(api, userA.accessToken, 1000);
     await logIn(userA);
     await guestListPage.goto();
     await expect(guestListPage.count).toHaveText('1000 guests', { timeout: 30_000 });
+    await expect(guestListPage.guestCards).toHaveCount(50);
 
-    // Act: filter by the event (nobody is invited: the list empties) and back to all guests,
+    // Act 1: filter by the event (nobody is invited: the list empties) and back to all guests,
     // ROUNDS times, with the "mid-range phone" slowdown on while timing. Single timings on a
     // busy computer jump around (one run 160 ms, the next 800 ms), so the first round is a
-    // warm-up that doesn't count and the middle value (median) of the others is used. Between
-    // rounds the slowdown is off while all 1,000 cards are drawn again, so each round starts
-    // from the full list.
+    // warm-up that doesn't count and the middle value (median) of the others is used. Each round
+    // starts from the list as it opens (50 cards drawn).
     const oneRound = async () => {
-      await waitUntilDrawn(guestListPage.guestCards, 1000);
+      await expect(guestListPage.guestCards).toHaveCount(50);
       const normalSpeed = await slowDownCpu(page);
       const times = await filterThereAndBack(guestListPage, event.id, '1000 guests');
       await normalSpeed();
@@ -298,22 +303,35 @@ test.describe('Big lists: speed on a mid-range phone (imitated)', () => {
       toAllTimes.push(toAllMs);
     }
 
+    // Act 2 (reported only, risk K-61): scroll through all 1,000 cards first, then filter there
+    // and back once. This is the slowest case: every drawn card has to be taken away.
+    await guestListPage.scrollUntilDrawn(1000);
+    const normalSpeed = await slowDownCpu(page);
+    const afterScrolling = await filterThereAndBack(guestListPage, event.id, '1000 guests');
+    await normalSpeed();
+
     // Assert: the middle values are within the 300 ms target. All the times are written to the
     // report.
     const list = (times: number[]) => times.map((ms) => Math.round(ms)).join(', ');
-    test
-      .info()
-      .annotations.push(
-        { type: 'filter to event, each round (ms)', description: list(toEventTimes) },
-        { type: 'filter to all 1,000, each round (ms)', description: list(toAllTimes) },
-      );
+    test.info().annotations.push(
+      { type: 'filter to event, each round (ms)', description: list(toEventTimes) },
+      { type: 'filter to all 1,000, each round (ms)', description: list(toAllTimes) },
+      {
+        type: 'after scrolling through all 1,000: filter to event (ms, no limit)',
+        description: String(Math.round(afterScrolling.toEventMs)),
+      },
+      {
+        type: 'after scrolling through all 1,000: filter to all (ms, no limit)',
+        description: String(Math.round(afterScrolling.toAllMs)),
+      },
+    );
     expect(median(toEventTimes), 'filter to one event, median (NFR-08)').toBeLessThan(300);
     expect(median(toAllTimes), 'filter back to all 1,000 guests, median (NFR-08)').toBeLessThan(
       300,
     );
   });
 
-  test('NFR-09 with 2,000 guests every card is drawn and the filter still works @regression @slow', async ({
+  test('NFR-09 with 2,000 guests every card can be reached by scrolling and the filter still works @regression @slow', async ({
     api,
     page,
     guestListPage,
@@ -323,29 +341,33 @@ test.describe('Big lists: speed on a mid-range phone (imitated)', () => {
     test.slow();
 
     // Arrange: an event and 2,000 guests (the most one account should hold, NFR-09), logged in,
-    // on the guest list with all of them drawn; then the "mid-range phone" slowdown.
+    // on the guest list, scrolled down until all 2,000 cards are drawn (every guest can be
+    // reached); then the "mid-range phone" slowdown.
     const event = await api.createEvent(userA.accessToken, eventRow());
     await createGuests(api, userA.accessToken, 2000);
     await logIn(userA);
     await guestListPage.goto();
     await expect(guestListPage.count).toHaveText('2000 guests', { timeout: 30_000 });
-    await waitUntilDrawn(guestListPage.guestCards, 2000);
-    await slowDownCpu(page);
+    await guestListPage.scrollUntilDrawn(2000);
+    const normalSpeed = await slowDownCpu(page);
 
-    // Act: filter by the event and back to all guests, then wait until all 2,000 cards are
-    // drawn again (the list is drawn in parts, owner decision 2026-12-29).
+    // Act: filter by the event and back to all guests (timed with the slowdown on), then scroll
+    // through all 2,000 cards again (the list is drawn as you scroll, owner decision 2026-12-31).
+    // The scrolling is at normal speed: with the slowdown on it took over 20 seconds, which only
+    // risks the test's time limit, and it checks the 1-second scroll rounds more than the app.
     const { toEventMs, toAllMs } = await filterThereAndBack(guestListPage, event.id, '2000 guests');
+    await normalSpeed();
     const allStart = Date.now();
-    await waitUntilDrawn(guestListPage.guestCards, 2000);
-    const allDrawnMs = Date.now() - allStart + toAllMs;
+    await guestListPage.scrollUntilDrawn(2000);
+    const allDrawnMs = Date.now() - allStart;
 
-    // Assert: all 2,000 cards are back (checked above). NFR-08's 300 ms target is for 1,000
-    // guests, so these times have no limit: they are written to the report for comparison.
+    // Assert: all 2,000 cards can be reached again (checked above). NFR-08's 300 ms target is for
+    // 1,000 guests, so these times have no limit: they are written to the report for comparison.
     test.info().annotations.push(
       { type: 'filter to event (ms, no limit)', description: String(Math.round(toEventMs)) },
       { type: 'filter to all 2,000 (ms, no limit)', description: String(Math.round(toAllMs)) },
       {
-        type: 'all 2,000 cards drawn (ms, no limit)',
+        type: 'scrolled through all 2,000 cards again, normal speed (ms, no limit)',
         description: String(Math.round(allDrawnMs)),
       },
     );

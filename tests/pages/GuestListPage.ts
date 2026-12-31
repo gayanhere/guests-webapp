@@ -9,9 +9,11 @@
 // And for households (FR-09): "Make a household…" in the bar, each household's group (its name,
 // "Edit household", its members' cards with the "Main contact" marker), and the delete dialog
 // that refuses to delete a main contact.
+// And for long lists (drawn as you scroll, NFR-08 / NFR-09): the "Show more guests" button, and
+// scrolling down like a person until a number of cards is drawn.
 // Tests run in English, so buttons are found by their English names.
 
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The details shown on a guest card, by their test ids. */
 export type GuestCardDetail =
@@ -51,6 +53,8 @@ export class GuestListPage {
   readonly count: Locator;
   /** Every guest card shown. */
   readonly guestCards: Locator;
+  /** "Show more guests (N not shown yet)" under a long list (only while some aren't drawn). */
+  readonly showMoreButton: Locator;
   /** "You have no guests yet..." (no guests at all). */
   readonly emptyMessage: Locator;
   /** "No guests are invited to this event yet." (filter shows nobody). */
@@ -94,6 +98,7 @@ export class GuestListPage {
     this.filter = page.getByLabel('Show', { exact: true });
     this.count = page.getByTestId('guest-count');
     this.guestCards = page.getByTestId('guest-card');
+    this.showMoreButton = page.getByRole('button', { name: /^Show more guests/ });
     this.emptyMessage = page.getByTestId('guests-empty');
     this.emptyForEventMessage = page.getByTestId('guests-empty-for-event');
     this.loading = page.getByText('Loading your guests…');
@@ -127,6 +132,24 @@ export class GuestListPage {
   /** Open the guest list, optionally already filtered to one event (/guests?event=<id>). */
   async goto(eventId?: string): Promise<void> {
     await this.page.goto(eventId ? `/guests?event=${eventId}` : '/guests');
+  }
+
+  /**
+   * Scroll down like a person until `count` guest cards are drawn (long lists are drawn as you
+   * scroll: 200 more each time the end comes near the screen). Each round brings the last drawn
+   * card into view, then checks the number. Checks once a second, like the other long-list
+   * tests: checking all the time slows the page down itself (tests/e2e/import-speed.spec.ts).
+   */
+  async scrollUntilDrawn(count: number): Promise<void> {
+    await expect
+      .poll(
+        async () => {
+          await this.guestCards.last().scrollIntoViewIfNeeded();
+          return this.guestCards.count();
+        },
+        { intervals: [1000], timeout: 60_000 },
+      )
+      .toBe(count);
   }
 
   /** The card of one guest, found by their exact name (the card is named after the guest). */
