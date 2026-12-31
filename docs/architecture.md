@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Architecture description |
-| Version | 0.12 |
-| Date | 2026-12-29 |
+| Version | 0.15 |
+| Date | 2026-12-30 |
 | Status | Reviewed by owner |
 | Related docs | [requirements.md](requirements.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md) |
 
@@ -383,7 +383,7 @@ Rules:
 - `rate_limits` has RLS on and **no** policies or grants: only the service role in Edge Functions can use it.
 - Each table and policy has a matching access-control test in `tests/access/` (user A vs user B, all four operations).
 - **Database functions called by the app** (e.g. `save_guest`, which saves a guest and their event tags in one transaction, F3a) are `security invoker` (they run with the caller's rights, so grants and RLS still apply inside them), use `set search_path = ''`, and have `execute` revoked from `public` and `anon` (Supabase grants it to `anon` by default). CI gate E (`npm run db:check`) fails if `anon` may call any function in `public`. Each function's refusals are covered by the access tests of the tables it touches.
-  - Built so far: `save_guest` (F3a; F3b adds the household and greeting), `save_household`, `invite_guests`, `uninvite_guests` and `set_guests_greeting` (F3b, bulk changes in one step), `import_guests` (F4a: adds the new guests of an import and merges rows into guests already on the list, all in one step; at most 1,000 rows; merge only adds events and a missing email, owner decision 2026-12-29).
+  - Built so far: `save_guest` (F3a; F3b adds the household and greeting), `save_household`, `invite_guests`, `uninvite_guests` and `set_guests_greeting` (F3b, bulk changes in one step), `import_guests` (F4a: adds the new guests of an import and merges rows into guests already on the list, all in one step; at most 1,000 rows; merge only adds events and a missing email, owner decision 2026-12-29; F4b: a new row may also carry a household name, joined if the couple has a household with that name or created with the first such row as main contact, and its own events, owner decision 2026-12-30).
 - **Trigger functions** have `execute` revoked from `public`, `anon` and `authenticated` (they are never called through the API). A trigger that must also work while an **account is deleted** (FR-04) needs `security definer`, because Supabase's login service removes the user's rows and has no rights on our tables. Example: `delete_empty_household` (F3b), which may only delete the one household a guest just left, and only when it is empty. Found by the FR-04-AC2 test; keep a household, or any other row with such a trigger, in that test.
 
 ### 4.4 Stopping cross-account linking
@@ -455,9 +455,9 @@ The same pattern is used for `households`, `card_templates`, `generated_cards`, 
 | Server data | TanStack Query | Caching, retries and loading states for Supabase calls. | Plain `fetch` + state |
 | Forms and validation | React Hook Form + **Zod** | Zod schemas are shared by forms and Edge Functions, so the same rules apply everywhere. | Formik + Yup |
 | Phone numbers | **libphonenumber-js** (installed with F3a) | Reliable parsing of `07X…`, `+94…` and overseas numbers into one standard format (E.164). In `src/lib/phone.ts` the accepted Sri Lankan mobile forms are listed explicitly (owner decision 2026-12-22: mobiles only) and the library checks overseas numbers. | Hand-written regex (error-prone) |
-| CSV | PapaParse | Robust CSV parsing in the browser, handles UTF-8. | |
-| Excel | ExcelJS | Read and write `.xlsx` in the browser. | SheetJS (npm version outdated; licensing/distribution concerns) |
-| vCard | Small in-house parser with unit tests | vCard is a simple text format; avoids an unmaintained dependency. | `vcf` npm package |
+| CSV | PapaParse | Robust CSV parsing in the browser, handles UTF-8. Loaded only when a couple picks a CSV file (about 7 KB compressed). | |
+| Excel | read-excel-file | Read `.xlsx` in the browser (F4b import), loaded only when a couple picks an Excel file. MIT, maintained, no known vulnerabilities, about 18 KB compressed. We use its `universal-single-thread` version: the other versions start a helper ("worker") from a `blob:` address, which our security policy (CSP `worker-src 'self'`, `public/_headers`) blocks on purpose; a guest list of up to 1,000 rows reads fast enough on the page itself. **Owner decision 2026-12-30** replaced ExcelJS: its dependencies had 3 known vulnerabilities (2 high), which fail CI gate 12, and it was no longer updated. Writing `.xlsx` (F8 headcount export) is decided when F8 is built. | ExcelJS (vulnerable dependencies, unmaintained); SheetJS (npm version outdated; licensing/distribution concerns) |
+| vCard | Small in-house parser with unit tests (`src/features/import/vcard-parser.ts`, F4b) | vCard is a simple text format; avoids an unmaintained dependency. Reads versions 2.1, 3.0 and 4.0; only the name, numbers and email are read, photos are skipped undecoded. | `vcf` npm package |
 | ZIP | JSZip | Builds the ZIP in the browser. | fflate (faster, lower-level) |
 | Translations | i18next + react-i18next | Mature, supports fallbacks and plurals. | FormatJS |
 | PWA | vite-plugin-pwa (Workbox) | Generates the service worker and manifest. | Hand-written service worker |
@@ -556,3 +556,6 @@ guests_webapp/
 | 0.10 | 2026-12-24 | Issue #4 F3b step 1 (households, greetings, bulk changes): `households` built and `guests` gains `household_id`, `greeting`, `greeting_is_override` (section 4.2, owner decisions 2026-12-24); database functions `save_household`, `invite_guests`, `uninvite_guests`, `set_guests_greeting` and the extended `save_guest`; rule for trigger functions and `security definer` during account deletion (section 4.3). |
 | 0.11 | 2026-12-27 | Issue #4 F3c (duplicate warnings): no database change. The duplicate check runs in the browser against the freshly read guest list (no phone numbers in web addresses, which end up in request logs); the `(owner_id, phone_e164)` index moves from F3c to F4 (add-guests link, server-side check). |
 | 0.12 | 2026-12-29 | Issue #5 F4a step 1 (paste import): database function `import_guests` (section 4.3). No table changes. The duplicate check for imports runs in the browser, like F3c; the `(owner_id, phone_e164)` index still comes with the add-guests link (F4c). |
+| 0.13 | 2026-12-30 | Issue #5 F4b step 1 (file import): `import_guests` reads a household name and events per row (section 4.3); no table changes. Section 6.2: read-excel-file replaces ExcelJS (owner decision). |
+| 0.14 | 2026-12-30 | Issue #5 F4b step 2 (CSV and Excel screens): section 6.2 notes that PapaParse and read-excel-file load only when a file is chosen, and why the Excel reader runs without a worker (the CSP stays unchanged). |
+| 0.15 | 2026-12-30 | Issue #5 F4b step 3 (contacts): section 6.2 vCard row names the in-house parser and what it reads. The Android contact picker is a browser feature (no library). |

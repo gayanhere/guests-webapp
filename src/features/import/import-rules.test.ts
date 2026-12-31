@@ -4,9 +4,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkRows,
+  eventKey,
   importPlan,
+  matchEvents,
   matchesSignature,
   newPreviewRows,
+  type ListEvent,
   type ListGuest,
   type PreviewRow,
 } from './import-rules';
@@ -184,7 +187,15 @@ describe('importPlan: what Import will do (AC-IMP-2, AC-IMP-3)', () => {
 
     // Assert: one to add (in the standard form), nothing merged, two skipped, nothing blocked.
     expect(plan).toEqual({
-      toAdd: [{ full_name: 'Amal Silva', phone_e164: '+94712345678', email: null }],
+      toAdd: [
+        {
+          full_name: 'Amal Silva',
+          phone_e164: '+94712345678',
+          email: null,
+          household_name: null,
+          event_ids: [],
+        },
+      ],
       toMerge: [],
       skipped: 2,
       blockedRows: [],
@@ -206,8 +217,16 @@ describe('importPlan: what Import will do (AC-IMP-2, AC-IMP-3)', () => {
     );
 
     // Assert
-    expect(plan.toMerge).toEqual([{ guest_id: SUNETHRA.id, email: null }]);
-    expect(plan.toAdd).toEqual([{ full_name: 'Sunil Q', phone_e164: '+94771234567', email: null }]);
+    expect(plan.toMerge).toEqual([{ guest_id: SUNETHRA.id, email: null, event_ids: [] }]);
+    expect(plan.toAdd).toEqual([
+      {
+        full_name: 'Sunil Q',
+        phone_e164: '+94771234567',
+        email: null,
+        household_name: null,
+        event_ids: [],
+      },
+    ]);
     expect(plan.skipped).toBe(0);
   });
 
@@ -262,5 +281,176 @@ describe('matchesSignature: noticing a changed guest list', () => {
     // Assert: different fingerprints → the preview is shown again before saving.
     expect(before).not.toBe(after);
     expect(matchesSignature(checkRows(rows, [SUNIL]))).toBe(after);
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// F4b files: email, household and event columns (owner decisions 2026-12-30)
+// ---------------------------------------------------------------------------------------
+
+// The couple's made-up events.
+const WEDDING: ListEvent = { id: 'e-wedding', title: 'Wedding' };
+const HOMECOMING: ListEvent = { id: 'e-home', title: 'Home Coming' };
+const WITH_COMMA: ListEvent = { id: 'e-kandy', title: 'Reception, Kandy' };
+const EVENTS = [WEDDING, HOMECOMING, WITH_COMMA];
+
+/** One row from a file with all three extra columns. */
+function fileRow(
+  rowNumber: number,
+  name: string,
+  phoneText: string,
+  extra: { email?: string; householdName?: string; eventsText?: string },
+): PastedRow {
+  return { rowNumber, name, phoneText, email: '', householdName: '', eventsText: '', ...extra };
+}
+
+describe('matchEvents: the file’s event names (owner decision 2026-12-30)', () => {
+  /** The events by comparable title, as checkRows builds them. */
+  const byKey = new Map(EVENTS.map((event) => [eventKey(event.title), [event.id]]));
+
+  it('FR-14-AC1 matches names ignoring capitals and spaces, each event once', () => {
+    // Arrange + Act: "homecoming" matches "Home Coming"; "WEDDING" twice counts once.
+    const result = matchEvents('WEDDING; homecoming | wedding', byKey);
+
+    // Assert
+    expect(result).toEqual({ eventIds: [WEDDING.id, HOMECOMING.id], unknownEvents: [] });
+  });
+
+  it('FR-14-AC1 an event whose title has a comma still matches as a whole', () => {
+    // Arrange + Act
+    const result = matchEvents('reception, kandy', byKey);
+
+    // Assert: not split into "reception" and "kandy".
+    expect(result).toEqual({ eventIds: [WITH_COMMA.id], unknownEvents: [] });
+  });
+
+  it('FR-14-AC1 names that match no event are listed (once), the others still match', () => {
+    // Arrange + Act
+    const result = matchEvents('Wedding, Party, party ,Party', byKey);
+
+    // Assert: "Party" is listed once, as first written.
+    expect(result).toEqual({ eventIds: [WEDDING.id], unknownEvents: ['Party'] });
+  });
+
+  it('FR-14-AC1 an empty cell matches nothing', () => {
+    // Arrange + Act + Assert
+    expect(matchEvents('', byKey)).toEqual({ eventIds: [], unknownEvents: [] });
+    expect(matchEvents(' , ; ', byKey)).toEqual({ eventIds: [], unknownEvents: [] });
+  });
+});
+
+describe('checkRows and importPlan with file columns (F4b)', () => {
+  it('FR-08-AC5 an invalid email and a household name over 100 characters block Import', () => {
+    // Arrange: a bad email; a 101-character household; a good row with a 100-character household.
+    const rows = newPreviewRows(
+      [
+        fileRow(2, 'Amal', '', { email: 'amal@' }),
+        fileRow(3, 'Bimal', '', { householdName: 'H'.repeat(101) }),
+        fileRow(4, 'Chamari', '', { householdName: 'H'.repeat(100), email: ' c@example.com ' }),
+      ],
+      [],
+    );
+
+    // Act
+    const checks = checkRows(rows, [], EVENTS);
+    const plan = importPlan(rows, checks);
+
+    // Assert: rows 2 and 3 block Import; row 4 is fine, its email without spaces.
+    expect(checks.map((check) => check.problems)).toEqual([
+      ['emailInvalid'],
+      ['householdTooLong'],
+      [],
+    ]);
+    expect(plan.blockedRows).toEqual([2, 3]);
+    expect(plan.toAdd).toEqual([
+      {
+        full_name: 'Chamari',
+        phone_e164: null,
+        email: 'c@example.com',
+        household_name: 'H'.repeat(100),
+        event_ids: [],
+      },
+    ]);
+  });
+
+  it('FR-14-AC1 a new guest is sent with its household name (spaces tidied) and its own events', () => {
+    // Arrange
+    const rows = newPreviewRows(
+      [
+        fileRow(2, 'අමල් සිල්වා', '771234567', {
+          householdName: '  Silva   family ',
+          eventsText: 'Wedding, Party',
+        }),
+      ],
+      [],
+    );
+
+    // Act
+    const checks = checkRows(rows, [], EVENTS);
+    const plan = importPlan(rows, checks);
+
+    // Assert: "Party" is only a note: it does not block Import.
+    expect(checks[0]?.unknownEvents).toEqual(['Party']);
+    expect(plan).toEqual({
+      toAdd: [
+        {
+          full_name: 'අමල් සිල්වා',
+          phone_e164: '+94771234567',
+          email: null,
+          household_name: 'Silva family',
+          event_ids: [WEDDING.id],
+        },
+      ],
+      toMerge: [],
+      skipped: 0,
+      blockedRows: [],
+    });
+  });
+
+  it('FR-12-AC4 a merge sends the email and the row’s events, never the household', () => {
+    // Arrange: Sunil is on the list; the file's row has his number, an email, a household, events.
+    const [row] = newPreviewRows(
+      [
+        fileRow(2, 'Sunil P', '0771234567', {
+          email: 'sunil@example.com',
+          householdName: 'Perera family',
+          eventsText: 'home coming',
+        }),
+      ],
+      [SUNIL],
+    );
+    const rows = [{ ...row!, action: { kind: 'merge', guestId: SUNIL.id } } as PreviewRow];
+
+    // Act
+    const plan = importPlan(rows, checkRows(rows, [SUNIL], EVENTS));
+
+    // Assert
+    expect(plan.toMerge).toEqual([
+      { guest_id: SUNIL.id, email: 'sunil@example.com', event_ids: [HOMECOMING.id] },
+    ]);
+    expect(plan.toAdd).toEqual([]);
+  });
+
+  it('AC-IMP-2 file values can be corrected in the row, like the name and phone', () => {
+    // Arrange: a row with a bad email, then the couple corrects it.
+    const [row] = newPreviewRows([fileRow(2, 'Amal', '', { email: 'amal@' })], []);
+    const corrected: PreviewRow = { ...row!, email: 'amal@example.com' };
+
+    // Act
+    const [check] = checkRows([corrected], [], EVENTS);
+
+    // Assert
+    expect(check?.problems).toEqual([]);
+    expect(check?.email).toBe('amal@example.com');
+  });
+
+  it('a pasted row has none of the file fields', () => {
+    // Arrange + Act
+    const [row] = newPreviewRows(pasted([['Amal', '0771234567']]), []);
+
+    // Assert: the preview shows no Email or Household box for it.
+    expect(row).not.toHaveProperty('email');
+    expect(row).not.toHaveProperty('householdName');
+    expect(row).not.toHaveProperty('eventsText');
   });
 });

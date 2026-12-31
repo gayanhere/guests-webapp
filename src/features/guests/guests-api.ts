@@ -208,10 +208,19 @@ export async function changeGuests(guestIds: string[], change: BulkGuestChange):
 
 /** One whole import, as the preview worked it out (features/import/import-rules.ts). */
 export interface GuestImport {
-  /** New guests to add: name, phone in the standard form (or null), email (or null). */
-  toAdd: { full_name: string; phone_e164: string | null; email: string | null }[];
-  /** Merges into guests already on the list: the guest, and the imported email (or null). */
-  toMerge: { guest_id: string; email: string | null }[];
+  /**
+   * New guests to add: name, phone in the standard form (or null), email (or null), and from a
+   * file (F4b) the household name to join or make (or null) and the row's own events.
+   */
+  toAdd: {
+    full_name: string;
+    phone_e164: string | null;
+    email: string | null;
+    household_name: string | null;
+    event_ids: string[];
+  }[];
+  /** Merges into guests already on the list: the guest, the imported email (or null), its events. */
+  toMerge: { guest_id: string; email: string | null; event_ids: string[] }[];
   /** The events every imported guest (new and merged) is invited to (AC-IMP-4). */
   eventIds: string[];
   /** The greeting for every NEW guest (AC-IMP-4). */

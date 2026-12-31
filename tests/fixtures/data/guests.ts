@@ -100,12 +100,18 @@ export type ImportRow = {
   full_name: string;
   phone_e164: string | null;
   email: string | null;
+  /** From a file's household column (F4b): joined if it exists, created otherwise. */
+  household_name?: string | null;
+  /** From a file's event column (F4b): this row's own events. */
+  event_ids?: string[] | null;
 };
 
 /** One merge in an import: the guest on the list to merge into, and the imported email. */
 export type ImportMerge = {
   guest_id: string;
   email: string | null;
+  /** From a file's event column (F4b): this row's own events, added too. */
+  event_ids?: string[] | null;
 };
 
 /** The inputs of import_guests() (see supabase/migrations/..._import_guests.sql). */

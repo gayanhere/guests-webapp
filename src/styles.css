@@ -676,7 +676,16 @@ h1 {
   white-space: nowrap;
 }
 
-/* The Name and Phone boxes when a row is being corrected. */
+/* From a file (F4b): "Email: ... · Household: ... · Events: ..." under the tick box. Long
+   addresses and names may break anywhere, so a narrow phone screen never scrolls sideways. */
+.import-row__details {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #5c4a3f; /* contrast about 8:1 */
+  overflow-wrap: anywhere;
+}
+
+/* The Name and Phone boxes (and Email, Household from a file) when a row is being corrected. */
 .import-row__edit {
   display: flex;
   flex-direction: column;

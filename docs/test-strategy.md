@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | Test strategy (applies to all releases) |
-| Version | 0.8 |
+| Version | 0.9 |
 | Date | 2026-12-29 |
 | Status | Draft: waiting for owner review |
 | Related docs | [requirements.md](requirements.md), [architecture.md](architecture.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md), [../tests/manual/README.md](../tests/manual/README.md) |
@@ -53,7 +53,7 @@ Principles:
 
 | Level | What it checks | Tool | Where it lives | Selenium/Java comparison |
 | --- | --- | --- | --- | --- |
-| **Unit** | One function on its own, e.g. phone normalisation (`077 123 4567` → `+94771234567`), CSV/vCard parsing, name auto-shrink maths, greeting wording, CSV-injection escaping, token format | **Vitest** (frontend), **Deno test** (Edge Functions) | Next to the code: `src/**/*.test.ts`, `supabase/functions/**/*_test.ts` | Like JUnit tests for a utility class |
+| **Unit** | One function on its own, e.g. phone normalisation (`077 123 4567` → `+94771234567`), CSV/vCard parsing, name auto-shrink maths, greeting wording, CSV-injection escaping, token format | **Vitest** (frontend), **Deno test** (Edge Functions) | Next to the code: `src/**/*.test.ts`, `supabase/functions/**/*_test.ts`. Unit tests that read test files from disk (e.g. real `.xlsx` files) live in `tests/unit/`, because the app's code settings leave out Node's file tools; the files are in `tests/fixtures/files/` | Like JUnit tests for a utility class |
 | **API / integration** | Data API and Edge Functions called directly (no browser): valid and invalid input, status codes, response shape, rate limits, CAPTCHA failure, wrong tokens | **Playwright** `request` fixture | `tests/api/` | Like RestAssured tests |
 | **Access-control** | User A cannot select, insert, update or delete user B's rows in every table and storage bucket; `anon` can't read any table; cross-account linking is blocked | **Playwright** `request` with two logged-in users | `tests/access/` | Like API security tests run as two different users |
 | **E2E (UI)** | Full journeys in a real browser engine: sign up → create event → import guests → generate cards → WhatsApp queue → RSVP → headcount | **Playwright** with Page Object Model | `tests/e2e/`, page objects in `tests/pages/` | Like Selenium WebDriver + TestNG with POM, but with built-in auto-waiting |
@@ -296,3 +296,4 @@ A release to production needs: all gates green on `main`, the release's test pla
 | 0.6 | 2026-12-22 | Issue #2 (F1c Google login): section 8 adds how to fake a redirect in WebKit (stand-in page with a script). Google login stays out of automation (section 3): browser tests stop at Supabase's sign-in address and imitate the way back. |
 | 0.7 | 2026-12-22 | Issue #4 (F3a guest list): gate 7 also fails when `anon` may call a database function (gate E). |
 | 0.8 | 2026-12-29 | Issue #5 (F4a paste import): new section 4 row "Performance (big lists)": timed tests on an imitated mid-range phone with a calibrated CPU slowdown. |
+| 0.9 | 2026-12-30 | Issue #5 (F4b file import): section 3 Unit row: unit tests that read test files from disk live in `tests/unit/` (files in `tests/fixtures/files/`). |

@@ -472,7 +472,11 @@
       "rowsLabel": "Rows to import",
       "import": "Import",
       "importing": "Importing…",
-      "back": "Change the pasted list"
+      "back": "Change the pasted list",
+      "backToColumns": "Change the column choices",
+      "greetingHintHousehold": "Guests in a household from the file are greeted “Whole family”.",
+      "backToFile": "Choose another file",
+      "backToPicker": "Pick other contacts"
     },
     "row": {
       "number": "Row {{number}}",
@@ -488,7 +492,15 @@
       "matchLegend": "Already on your list: {{names}}. What should happen to this row?",
       "skip": "Skip: don’t import this row",
       "merge": "Merge into {{name}}: add the chosen events, keep their details",
-      "keepBoth": "Keep both: add as a new guest"
+      "keepBoth": "Keep both: add as a new guest",
+      "email": "Email",
+      "household": "Household",
+      "emailDetail": "Email: {{email}}",
+      "householdDetail": "Household: {{name}}",
+      "eventsDetail": "Events: {{events}}",
+      "householdTooLong": "The household name is too long: use at most {{max}} characters.",
+      "unknownEvents": "Not one of your events, so ignored: {{names}}. You can invite this guest later.",
+      "whichNumber": "Which number?"
     },
     "errors": {
       "fixRows_one": "{{count}} row needs fixing or unticking before you can import.",
@@ -496,6 +508,62 @@
       "nothingToImport": "Nothing to import: every row is unticked or set to Skip.",
       "listChanged": "Your guest list changed while you were checking. The rows are updated: please check them again, then press Import.",
       "saveError": "We couldn’t import the guests. Nothing was saved. Check your connection and try again."
+    },
+    "method": {
+      "legend": "How do you want to add guests?",
+      "paste": "Paste a list",
+      "file": "Upload a file (CSV, Excel or contacts .vcf)",
+      "contacts": "Pick from your phone’s contacts",
+      "noPickerHint": "To add contacts from your phone, export them as a contacts file (.vcf) and upload it."
+    },
+    "file": {
+      "label": "Choose a CSV, Excel or contacts (.vcf) file",
+      "hint": "A .csv file (saved as “CSV UTF-8”) or an .xlsx Excel file up to {{megabytes}} MB (only the first sheet is read), or a contacts file (.vcf) exported from your phone, up to {{contactMegabytes}} MB. Up to {{max}} guests. The file stays on your device: only the guests you import are saved.",
+      "reading": "Reading the file…",
+      "sample": "Download a sample CSV",
+      "sampleHint": "It shows the column names the app recognises: Name, Phone, Email, Household and Events.",
+      "errors": {
+        "tooBig": "This file is bigger than {{megabytes}} MB. Remove the columns or rows you don’t need, or split it into two files.",
+        "empty": "This file has no rows in it.",
+        "wrongType": "This file can’t be used. Choose a .csv or .xlsx file.",
+        "oldExcel": "This is an old Excel file (.xls). Open it in Excel, save it as .xlsx or as “CSV UTF-8”, then choose it again.",
+        "notUtf8": "This CSV file isn’t saved as UTF-8, so Sinhala and Tamil letters would be lost. In Excel choose Save As, then “CSV UTF-8 (Comma delimited)”, and choose the new file.",
+        "unreadable": "We couldn’t read this Excel file. Check that it opens in Excel, save it again as .xlsx or “CSV UTF-8”, and choose it again.",
+        "contactsTooBig": "This contacts file is bigger than {{contactMegabytes}} MB. Export fewer contacts at a time, or export them without photos.",
+        "tooManyContacts_one": "This file has {{count}} contact. Import at most {{max}} at a time.",
+        "tooManyContacts_other": "This file has {{count}} contacts. Import at most {{max}} at a time: export fewer contacts."
+      }
+    },
+    "columns": {
+      "title": "Match your columns",
+      "fileSummary_one": "{{name}}: {{count}} row.",
+      "fileSummary_other": "{{name}}: {{count}} rows.",
+      "hasHeader": "The first row has column names",
+      "column": "Column {{letter}}: {{text}}",
+      "notInFile": "Not in the file",
+      "notUsed": "Not imported.",
+      "example": "First guest: {{value}}",
+      "chooseAnother": "Choose another file",
+      "fields": {
+        "name": "Name (required)",
+        "phone": "Phone number",
+        "email": "Email",
+        "household": "Household",
+        "events": "Events"
+      },
+      "errors": {
+        "noName": "Choose the column with the guests’ names.",
+        "empty": "No guests found in the chosen columns.",
+        "tooMany_one": "The file has {{count}} guest. Import at most {{max}} at a time.",
+        "tooMany_other": "The file has {{count}} guests. Import at most {{max}} at a time: split the file into smaller ones."
+      }
+    },
+    "contacts": {
+      "hint": "Your phone opens your contacts. Tick the guests you want: only the contacts you tick are shared with this page.",
+      "pick": "Pick from contacts",
+      "error": "We couldn’t open your contacts. Check that this browser is allowed to use them, then try again.",
+      "tooMany_one": "You picked {{count}} contact. Import at most {{max}} at a time.",
+      "tooMany_other": "You picked {{count}} contacts. Import at most {{max}} at a time."
     }
   }
 }

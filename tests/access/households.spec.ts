@@ -14,11 +14,18 @@
 //     owner_id or id), and DELETE. The row-level policies limit all four to owner_id = auth.uid().
 //   - guests may only join a household of the SAME owner, and a household's main contact must be
 //     a guest of the same owner ("same owner" foreign keys → error 23503 / HTTP 409).
-//   - save_household() and save_guest() run with the caller's own rights.
+//   - save_household(), save_guest() and import_guests() run with the caller's own rights; an
+//     import's household column can only find or create the caller's OWN households (F4b).
 //   - anon: nothing (no table rights, may not call the functions).
 
 import { test, expect } from '../fixtures';
-import { guestRow, saveGuestArgs, saveHouseholdArgs } from '../fixtures/data/guests';
+import {
+  guestRow,
+  importGuestsArgs,
+  importRow,
+  saveGuestArgs,
+  saveHouseholdArgs,
+} from '../fixtures/data/guests';
 
 // PostgreSQL's error code for "permission denied" (no grant for this action or column).
 const PERMISSION_DENIED = '42501';
@@ -328,5 +335,42 @@ test.describe('households table: access control', () => {
     // And B's household is unchanged.
     const check = await api.select('households', userB.accessToken, { id: `eq.${householdOfB}` });
     expect(await check.json()).toMatchObject([{ name: 'B family' }]);
+  });
+});
+
+test.describe('import: access control (F4b household column, issue #5)', () => {
+  test('NFR-01 import_guests never joins user B household with the same name @security @regression', async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: B has the "Perera family" household with one member.
+    const guestOfB = await api.createGuest(userB.accessToken, guestRow());
+    const householdOfB = await api.createHousehold(userB.accessToken, [guestOfB.id], {
+      name: 'Perera family',
+    });
+
+    // Act: A imports a guest whose household column says "Perera family".
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({ p_new_guests: [importRow({ household_name: 'Perera family' })] }),
+    );
+
+    // Assert 1: the import works, but A got a NEW household of A's own (B's is invisible to A).
+    expect(response.status()).toBe(200);
+    const householdsOfA = (await (await api.select('households', userA.accessToken)).json()) as {
+      id: string;
+      name: string;
+    }[];
+    expect(householdsOfA).toHaveLength(1);
+    expect(householdsOfA[0]?.id).not.toBe(householdOfB);
+    expect(householdsOfA[0]?.name).toBe('Perera family');
+
+    // Assert 2: B's household still has only B's own member.
+    const membersOfB = await api.select('guests', userB.accessToken, {
+      household_id: `eq.${householdOfB}`,
+    });
+    expect(await membersOfB.json()).toMatchObject([{ id: guestOfB.id }]);
   });
 });

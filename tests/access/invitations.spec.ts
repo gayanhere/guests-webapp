@@ -323,7 +323,7 @@ test.describe('bulk event tags: access control (F3b, FR-10-AC2)', () => {
   });
 });
 
-test.describe('import: access control (F4a, issue #5)', () => {
+test.describe('import: access control (F4a and F4b, issue #5)', () => {
   test('NFR-01 import_guests refuses user B event and saves nothing at all @security @regression', async ({
     api,
     userA,
@@ -351,6 +351,42 @@ test.describe('import: access control (F4a, issue #5)', () => {
     expect(await response.json()).toMatchObject({ code: LINK_REFUSED });
 
     // Assert 2: all or nothing: A still has only the one guest, and nobody has invitations.
+    expect(await (await api.select('guests', userA.accessToken)).json()).toHaveLength(1);
+    expect(await (await api.select('invitations', userA.accessToken)).json()).toEqual([]);
+    expect(await (await api.select('invitations', userB.accessToken)).json()).toEqual([]);
+  });
+
+  test("NFR-01 import_guests refuses user B event in a row's own events (F4b file column) @security @regression", async ({
+    api,
+    userA,
+    userB,
+  }) => {
+    // Arrange: A has a guest (for a merge); B has an event.
+    const eventOfB = await api.createEvent(userB.accessToken, eventRow());
+    const guestOfA = await api.createGuest(userA.accessToken, guestRow());
+
+    // Act 1: A imports a new row whose own event column holds B's event id.
+    const viaNewRow = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({ p_new_guests: [importRow({ event_ids: [eventOfB.id] })] }),
+    );
+    // Act 2: A merges a row into A's own guest, with B's event as the row's own event.
+    const viaMerge = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({
+        p_merges: [{ guest_id: guestOfA.id, email: null, event_ids: [eventOfB.id] }],
+      }),
+    );
+
+    // Assert 1: both refused by the "same owner" link.
+    for (const response of [viaNewRow, viaMerge]) {
+      expect(response.ok()).toBe(false);
+      expect(await response.json()).toMatchObject({ code: LINK_REFUSED });
+    }
+
+    // Assert 2: nothing saved: A still has only the one guest; nobody has invitations.
     expect(await (await api.select('guests', userA.accessToken)).json()).toHaveLength(1);
     expect(await (await api.select('invitations', userA.accessToken)).json()).toEqual([]);
     expect(await (await api.select('invitations', userB.accessToken)).json()).toEqual([]);
