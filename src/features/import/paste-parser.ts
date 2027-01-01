@@ -16,14 +16,34 @@
 /** The most lines one paste may have (FR-13-AC3; the database refuses more than 1,000 rows). */
 export const MAX_PASTE_LINES = 1000;
 
-/** One guest read from the paste, before any checks. */
+/**
+ * One guest read from the paste (or from a file or the phone's contacts, F4b), before any checks.
+ * email, householdName and eventsText come from a CSV / Excel file, only when the couple chose a
+ * column for them (column-mapping.ts); email also comes with contacts. "undefined" = the import
+ * has no such column, so the preview shows no box for it; '' = the column exists but this row's
+ * cell is empty.
+ */
 export interface PastedRow {
-  /** The line number among the NON-empty lines, starting at 1 (shown as "Row 3"). */
+  /**
+   * The row's number, shown as "Row 3". Paste: the line among the NON-empty lines, from 1.
+   * File: the row's number in the file, so the couple can find it in Excel.
+   */
   rowNumber: number;
   /** The name, with extra spaces removed. Can be '' when the line held only a number. */
   name: string;
   /** The phone number as written (not yet checked or converted). '' when there is none. */
   phoneText: string;
+  /** File or contacts only: the email address as written. */
+  email?: string;
+  /** File only: the household's name as written (FR-09; owner decision 2026-12-30). */
+  householdName?: string;
+  /** File only: the event names as written, e.g. "Wedding, Homecoming". */
+  eventsText?: string;
+  /**
+   * Contacts only (F4b step 3, FR-15-AC2): every number of a contact with two or more, so the
+   * couple can choose which one to use. phoneText holds the pre-selected one (the mobile).
+   */
+  phoneOptions?: string[];
 }
 
 /** What reading the paste gives: the rows, or why they can't be shown. */

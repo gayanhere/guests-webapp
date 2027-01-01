@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | Requirements specification |
-| Version | 0.9 |
-| Date | 2026-12-29 |
+| Version | 0.10 |
+| Date | 2026-12-30 |
 | Status | Reviewed by owner |
 | Related docs | [architecture.md](architecture.md), [test-strategy.md](test-strategy.md), [test-plan-v1.md](test-plan-v1.md), [traceability.md](traceability.md) |
 
@@ -233,6 +233,12 @@ Common rules for every import method (apply to FR-13 to FR-17):
 - **AC3** Given an Excel file that stores phone numbers as numbers (losing the leading 0, e.g. `771234567`), then the app still recognises them as Sri Lankan mobile numbers.
 - **AC4** Given a file with a header row, then the app suggests column mapping automatically.
 - **AC5** A downloadable sample CSV template is offered.
+
+*Note (owner decisions 2026-12-30, F4b):*
+- **Household column:** rows with the same household name (ignoring capitals and extra spaces) go into one household. If the couple already has a household with that name, the new guests join it and its main contact stays; otherwise a new household is made and the first such row becomes its main contact. Guests added into a household are greeted "Whole family" (the FR-11-AC5 rule); a row merged into a guest already on the list never changes that guest's household.
+- **Event column:** names are matched to the couple's events ignoring capitals and spaces, and added to that row on top of "Invite everyone imported to". A name that matches no event is shown as a note on the row and ignored; it does not block Import.
+- **Sample CSV:** the header row plus two example rows (a Sinhala and a Tamil name) with the phone written as `07X XXX XXXX`. That is not a valid number, so importing the sample by mistake is blocked until those rows are deleted or unticked (no made-up number that might belong to a real person).
+- **Excel files** are read with the read-excel-file library (see architecture section 6.2). Old `.xls` files are not supported: save them as `.xlsx` or CSV.
 
 #### FR-15 .vcf (contact card) upload (Must)
 **Story:** As a couple, I want to upload contacts exported from my phone (`.vcf`) so that I don't retype them.
@@ -571,3 +577,4 @@ These are defaults chosen where the feature list left a decision open. **Q1 to Q
 | 0.7 | 2026-12-26 | Issue #4 (F3b), owner decisions: Q14 accepted; screen choices from risks K-46 (note under FR-10, extra bullet under FR-11) and K-47 (note under FR-09). No acceptance criteria changed. |
 | 0.8 | 2026-12-27 | Issue #4 (F3c duplicate warnings), owner decisions: note under FR-12 (check in the browser at Save; how Keep existing / Replace / Merge / Keep both work and what Merge starts with; Edit page offers Keep both or Go back, only for a changed number; what counts as a similar name). No acceptance criteria changed. |
 | 0.9 | 2026-12-29 | Issue #5 (F4a paste import), owner decisions: note under the F4 common rules (three parts; a row matching a guest on the list starts as Skip, can be Merge or Keep both; Merge only adds events and a missing email; same number twice in one import; invalid numbers must be fixed or unticked; at most 1,000 rows, saved all or nothing). No acceptance criteria changed. |
+| 0.10 | 2026-12-30 | Issue #5 (F4b files and contacts), owner decisions: note under FR-14 (household and event columns, sample CSV, Excel library; old `.xls` not supported). No acceptance criteria changed. |

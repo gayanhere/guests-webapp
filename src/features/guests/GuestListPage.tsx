@@ -33,12 +33,15 @@
 // filter is left alone (see guest-selection.ts).
 // "Make a household…" takes the ticked (shown) guests to the household form (FR-09-AC1).
 //
-// Speed with big lists (NFR-08, NFR-09, owner decision 2026-12-29, risk K-19): drawing 1,000+
-// cards at once froze a mid-range phone for seconds. So the list is DRAWN in parts
-// (lib/draw-in-parts.ts): the first 50 entries straight away, the rest in the background.
-// Changing the filter starts again from the first part. Only the drawing is in parts: the count,
-// the filter, Select mode and "Select all shown" always work on the whole list.
-import { useCallback, useMemo, useState } from 'react';
+// Speed with big lists (NFR-08, NFR-09, owner decisions 2026-12-29 and 2026-12-31, risks K-19
+// and K-61): drawing 1,000+ cards at once froze a mid-range phone for seconds, and taking 1,000
+// drawn cards away again (when the filter changes) was too slow as well. So the list is DRAWN AS
+// YOU SCROLL (lib/draw-in-parts.ts): the first 50 entries straight away, 200 more each time the
+// person scrolls near the end. A "Show more guests" button at the end does the same for keyboard
+// and screen-reader users, and moves the focus to the first new guest. Changing the filter
+// starts again from the first part. Only the drawing is in parts: the count, the filter, Select
+// mode and "Select all shown" always work on the whole list.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '../../components/FormAlert';
@@ -57,7 +60,7 @@ import { useEvents } from '../events/events-api';
 import type { Greeting } from '../../lib/greetings';
 import { MainContactRuleError, useHouseholds } from '../households/households-api';
 import { deleteGuestCheck, groupGuestList } from '../households/household-rules';
-import { useDrawInParts } from '../../lib/draw-in-parts';
+import { useDrawAsYouScroll } from '../../lib/draw-in-parts';
 
 // The notices other pages may ask us to show, and their translation keys.
 const NOTICE_KEYS: Record<string, string> = {
@@ -182,10 +185,29 @@ export function GuestListPage() {
     [shownGuests, householdList, collator],
   );
 
-  // Drawing in parts (see the top): the entries on the page now (a guest on their own, or a whole
-  // household, counts as one). A new filter starts again from the first part.
-  const [drawCount] = useDrawInParts(entries.length, filterEventId);
+  // Drawing as you scroll (see the top): the entries on the page now (a guest on their own, or a
+  // whole household, counts as one). A new filter starts again from the first part.
+  const { drawCount, endMarker, drawMore } = useDrawAsYouScroll(entries.length, filterEventId);
   const drawnEntries = entries.slice(0, drawCount);
+  // How many shown guests are not drawn yet (a household counts its members), for the button.
+  const notDrawnCount = entries
+    .slice(drawCount)
+    .reduce((sum, entry) => sum + (entry.kind === 'guest' ? 1 : entry.members.length), 0);
+
+  // "Show more guests" pressed: draw the next part and move the keyboard focus to the first new
+  // entry's first link (its "Edit" or "Edit household"), so a keyboard or screen-reader user
+  // carries on reading where the new guests start (NFR-12). The request is an object, so pressing
+  // twice moves the focus twice.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ entryIndex: number } | null>(null);
+  useEffect(() => {
+    if (focusRequest === null) return;
+    listRef.current?.children[focusRequest.entryIndex]?.querySelector('a')?.focus();
+  }, [focusRequest]);
+  const showMore = () => {
+    setFocusRequest({ entryIndex: drawCount });
+    drawMore();
+  };
 
   // What deleting the guest in the dialog would do: normal, takes the household with them
   // (only member), or blocked (main contact with other members).
@@ -547,48 +569,68 @@ export function GuestListPage() {
               {t('guests.emptyForEvent')}
             </p>
           ) : (
-            // key = the filter: a new filter replaces the whole list in one step, which is much
-            // quicker for the browser than taking 2,000 cards away one by one.
-            <ul className="guest-list" aria-label={t('guests.listLabel')}>
-              {drawnEntries.map((entry) =>
-                entry.kind === 'guest' ? (
-                  <li key={entry.guest.id}>{renderCard(entry.guest)}</li>
-                ) : (
-                  // A household: its name, "Edit household", then its shown members
-                  // (main contact first) (FR-09-AC1).
-                  <li key={`household-${entry.household.id}`}>
-                    <section
-                      className="household"
-                      aria-labelledby={`household-${entry.household.id}-name`}
-                      data-testid="household-group"
-                    >
-                      <h2 id={`household-${entry.household.id}-name`} className="household__name">
-                        {entry.household.name}
-                      </h2>
-                      <div className="actions">
-                        <Link
-                          to={`/households/${entry.household.id}/edit`}
-                          className="button"
-                          aria-label={t('households.editLabel', { name: entry.household.name })}
-                        >
-                          {t('households.edit')}
-                        </Link>
-                      </div>
-                      <ul
-                        className="guest-list guest-list--household"
-                        aria-label={t('households.membersLabel', { name: entry.household.name })}
+            // The drawn part of the list (see the top), then "Show more guests" while some
+            // are not drawn yet.
+            <>
+              <ul ref={listRef} className="guest-list" aria-label={t('guests.listLabel')}>
+                {drawnEntries.map((entry) =>
+                  entry.kind === 'guest' ? (
+                    <li key={entry.guest.id}>{renderCard(entry.guest)}</li>
+                  ) : (
+                    // A household: its name, "Edit household", then its shown members
+                    // (main contact first) (FR-09-AC1).
+                    <li key={`household-${entry.household.id}`}>
+                      <section
+                        className="household"
+                        aria-labelledby={`household-${entry.household.id}-name`}
+                        data-testid="household-group"
                       >
-                        {entry.members.map((guest) => (
-                          <li key={guest.id}>
-                            {renderCard(guest, guest.id === entry.household.main_contact_guest_id)}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  </li>
-                ),
+                        <h2 id={`household-${entry.household.id}-name`} className="household__name">
+                          {entry.household.name}
+                        </h2>
+                        <div className="actions">
+                          <Link
+                            to={`/households/${entry.household.id}/edit`}
+                            className="button"
+                            aria-label={t('households.editLabel', { name: entry.household.name })}
+                          >
+                            {t('households.edit')}
+                          </Link>
+                        </div>
+                        <ul
+                          className="guest-list guest-list--household"
+                          aria-label={t('households.membersLabel', { name: entry.household.name })}
+                        >
+                          {entry.members.map((guest) => (
+                            <li key={guest.id}>
+                              {renderCard(
+                                guest,
+                                guest.id === entry.household.main_contact_guest_id,
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    </li>
+                  ),
+                )}
+              </ul>
+              {notDrawnCount > 0 && (
+                // The end marker: coming near the screen draws the next part by itself. Pressing
+                // it does the same (keyboard and screen-reader users).
+                <div className="actions guest-list__more">
+                  <button
+                    ref={endMarker}
+                    type="button"
+                    className="button"
+                    onClick={showMore}
+                    data-testid="guest-list-more"
+                  >
+                    {t('guests.showMore', { count: notDrawnCount })}
+                  </button>
+                </div>
               )}
-            </ul>
+            </>
           )}
         </>
       )}

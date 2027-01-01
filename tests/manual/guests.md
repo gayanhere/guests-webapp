@@ -8,6 +8,7 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 - **F3b step 2 (TC-GUEST-012 to 016):** a guest's greeting on the form, the "Own greeting" marker (FR-11-AC3, AC5), and "Select guests" mode: invite to or remove from an event, and set the greeting, for many guests at once (FR-10-AC2, FR-11-AC1, AC2).
 - **F3b step 3 (TC-GUEST-017 to 021):** households (FR-09-AC1, AC4, AC5): make one from ticked guests, the grouped list with the main contact marked, Edit household (rename, take members out, change the main contact, delete), the household choice on the guest form with the greeting following it (FR-11-AC5), and the main-contact rules (can't be deleted, can't leave from the guest form, can't be moved while others remain).
 - **F3c (TC-GUEST-022 to 026):** duplicate warnings (FR-12-AC1 to AC3): a phone number already on the list (typed any accepted way) on "Add a guest", with the four answers Keep existing, Replace with new, Merge and Keep both; the "Another guest has this phone number" warning on "Edit guest" (Keep both / Go back, owner decision 2026-12-27); and the "similar name" hint under the name box.
+- **Long lists (TC-GUEST-027, added 2026-12-31 with the F4b pull request, issue #5):** the guest list is drawn as you scroll (first 50 guests, 200 more near the end) with a "Show more guests" button for keyboard and screen-reader users (NFR-08, NFR-09, NFR-12, risk K-61).
 - **When to run (owner decision 2026-12-26):** from F3b on, these cases are run in the system test cycle before release, not before the pull request merges ([test-plan-v1.md](../../docs/test-plan-v1.md) section 4, risk R-16). TC-GUEST-012 onwards stay `Not run` until then.
 - **Already automated** (Playwright on emulated Desktop Chrome, Pixel and iPhone, plus API and unit tests):
   - add a guest with every field
@@ -1014,6 +1015,44 @@ Requirements: FR-08 to FR-12 · Feature code: GUEST
 - The four answers, "Merge", "Replace" and "own greeting / automatic" are natural for a wedding guest list.
 - All texts are complete and natural; none are in English, cut off or overlapping.
 - Note any wording to change for the native-speaker review (K-26).
+
+**Actual result**
+-
+
+**Status:** Not run · **Last run:** – · – · – · –
+
+---
+
+### TC-GUEST-027: A long guest list shows more guests as you scroll, and with "Show more guests"
+
+| Field | Value |
+| --- | --- |
+| Requirement | NFR-08, NFR-09, NFR-12 |
+| Ticket | [#5](https://github.com/gayanhere/guests-webapp/issues/5) |
+| Priority | Medium |
+| Type | Performance, Accessibility |
+| Devices | Mid-range Android phone (Samsung Galaxy A15 class), Chrome with TalkBack; Laptop, Chrome with NVDA |
+| Automated by | `tests/e2e/guests.spec.ts` (1,001 guests: 50 cards at first, all reached by scrolling; "Show more guests" with the keyboard moves the focus) and `tests/e2e/import-speed.spec.ts` (timed on an imitated phone, risk K-54). Kept manual: a real phone's scrolling, what a screen reader says |
+
+**Preconditions**
+- Logged in as User A, with about 300 made-up guests on the list (for example imported from a 300-line paste like `Test Guest 1 0710000001` to `Test Guest 300 0710000300`; ask Claude to make one) and one event.
+
+**Test data**
+- The 300 guests, including a few with Sinhala and Tamil names, for example `නිමාලි පෙරේරා` and `கவிதா சுப்பிரமணியம்`.
+
+**Steps**
+1. On the phone, open the guest list and note the "300 guests" line.
+2. Scroll down steadily to the end of the list.
+3. Scroll back to the top, choose the event in the filter, then **All guests** again.
+4. On the laptop with NVDA, open the guest list and press Tab (or read with the arrow keys) until you reach the end of the drawn list.
+5. Press **Show more guests** with Enter.
+
+**Expected result**
+- Step 1: the first guests appear at once; the count says 300.
+- Step 2: more guests keep appearing as you scroll, without a visible pause or freeze, until the last guest; no button is left at the end.
+- Step 3: each change shows its result within about 0.3 seconds, and the list starts again from the top.
+- Step 4: after the drawn guests you reach a button read as "Show more guests (… not shown yet)" (it may already have added more by itself when the page scrolled).
+- Step 5: more guests are added, and the focus moves to the first new guest's **Edit** button, which the screen reader reads ("Edit <name>"); you can carry on reading from there.
 
 **Actual result**
 -

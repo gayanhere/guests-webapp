@@ -6,6 +6,9 @@
 // guest the chosen events. One transaction: everything is saved, or nothing (AC-IMP-2, NFR-13).
 // Owner decision 2026-12-29: Merge only ADDS (the import's events, and an email only when the
 // guest has none); it never changes a name, phone, household or greeting.
+// F4b (owner decision 2026-12-30): a row from a file may also carry a household name (rows with
+// the same name share one household: an existing one with that name is joined, otherwise one is
+// created with the first such row as main contact) and its own events.
 // "Another user's guests and events can't be used this way" lives in tests/access/ (guests and
 // invitations).
 //
@@ -13,7 +16,13 @@
 
 import { test, expect } from '../fixtures';
 import { eventRow } from '../fixtures/data/events';
-import { GUEST_NAMES, guestRow, importGuestsArgs, importRow } from '../fixtures/data/guests';
+import {
+  GUEST_NAMES,
+  guestRow,
+  importGuestsArgs,
+  importRow,
+  type ImportMerge,
+} from '../fixtures/data/guests';
 import type { SupabaseApi } from '../fixtures/supabase-api';
 
 // Error codes (see the migration): a value rule was broken, too many rows, guest not found.
@@ -384,5 +393,212 @@ test.describe('size limit (FR-13-AC3: up to 1,000 lines)', () => {
     expect(await savedGuests(api, userA.accessToken)).toMatchObject([
       { id: existing.id, email: null },
     ]);
+  });
+});
+
+/** A user's households (id, name, main contact), sorted by name. */
+async function savedHouseholds(
+  api: SupabaseApi,
+  token: string,
+): Promise<{ id: string; name: string; main_contact_guest_id: string }[]> {
+  const response = await api.select('households', token, {
+    select: 'id,name,main_contact_guest_id',
+    order: 'name',
+  });
+  return (await response.json()) as { id: string; name: string; main_contact_guest_id: string }[];
+}
+
+test.describe('households and events from a file (F4b, FR-14-AC1, owner decision 2026-12-30)', () => {
+  test('FR-14-AC1 rows with the same household name make one household; the first row is its main contact @regression', async ({
+    api,
+    userA,
+  }) => {
+    // Arrange: three rows of one family, the name typed slightly differently each time (capitals,
+    // extra spaces), and one guest on their own.
+    const rows = [
+      importRow({ full_name: 'Amal Perera', household_name: ' Perera Family ' }),
+      importRow({ full_name: 'Bimali Perera', household_name: 'perera  family' }),
+      importRow({ full_name: 'Chamath Perera', household_name: 'PERERA FAMILY' }),
+      importRow({ full_name: 'Dilan Silva' }),
+    ];
+
+    // Act: import them, greeted "both of you" for the import.
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({ p_new_guests: rows, p_greeting: 'both' }),
+    );
+
+    // Assert 1: four added, one household, named as in the first row (without the end spaces).
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ added: 4, merged: 0 });
+    const households = await savedHouseholds(api, userA.accessToken);
+    expect(households).toHaveLength(1);
+    const [household] = households;
+    expect(household?.name).toBe('Perera Family');
+
+    // Assert 2: the three family members are in it, greeted "whole family" (the household rule,
+    // FR-11-AC5); the first row is the main contact. The guest on their own gets "both".
+    const saved = await savedGuests(api, userA.accessToken);
+    const byName = new Map(saved.map((guest) => [guest.full_name, guest]));
+    for (const name of ['Amal Perera', 'Bimali Perera', 'Chamath Perera']) {
+      expect(byName.get(name)).toMatchObject({ household_id: household?.id, greeting: 'family' });
+    }
+    expect(household?.main_contact_guest_id).toBe(byName.get('Amal Perera')?.id);
+    expect(byName.get('Dilan Silva')).toMatchObject({ household_id: null, greeting: 'both' });
+  });
+
+  test('FR-14-AC1 a household name already on the list is joined; its main contact stays @regression', async ({
+    api,
+    userA,
+  }) => {
+    // Arrange: the couple already has the "Silva family" with one member (the main contact).
+    const existing = await api.createGuest(
+      userA.accessToken,
+      guestRow({ full_name: 'Kamal Silva' }),
+    );
+    const householdId = await api.createHousehold(userA.accessToken, [existing.id], {
+      name: 'Silva family',
+    });
+
+    // Act: import a guest of the "silva FAMILY" (different capitals).
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({
+        p_new_guests: [importRow({ full_name: 'Nimali Silva', household_name: 'silva FAMILY' })],
+      }),
+    );
+
+    // Assert: still one household, same name and main contact; the new guest joined it.
+    expect(response.status()).toBe(200);
+    expect(await savedHouseholds(api, userA.accessToken)).toEqual([
+      { id: householdId, name: 'Silva family', main_contact_guest_id: existing.id },
+    ]);
+    const saved = await savedGuests(api, userA.accessToken);
+    expect(saved).toMatchObject([
+      { full_name: 'Kamal Silva', household_id: householdId },
+      { full_name: 'Nimali Silva', household_id: householdId, greeting: 'family' },
+    ]);
+  });
+
+  test('FR-14-AC1 different household names make different households; a blank name means none @regression', async ({
+    api,
+    userA,
+  }) => {
+    // Arrange: two families, and a row whose household cell holds only spaces.
+    const rows = [
+      importRow({ full_name: 'Ajith Perera', household_name: 'Perera family' }),
+      importRow({ full_name: 'Ravi Kumar', household_name: GUEST_NAMES.tamil }),
+      importRow({ full_name: 'Sunil Dias', household_name: '   ' }),
+    ];
+
+    // Act: import them.
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({ p_new_guests: rows }),
+    );
+
+    // Assert: two households (the Tamil name kept exactly, AC-IMP-5); the blank one has none.
+    expect(response.status()).toBe(200);
+    expect((await savedHouseholds(api, userA.accessToken)).map((h) => h.name).sort()).toEqual(
+      ['Perera family', GUEST_NAMES.tamil].sort(),
+    );
+    const saved = await savedGuests(api, userA.accessToken);
+    expect(saved.find((guest) => guest.full_name === 'Sunil Dias')).toMatchObject({
+      household_id: null,
+      greeting: 'you',
+    });
+  });
+
+  test("FR-14-AC1 a row's own events are added to the events for everyone, each once @regression", async ({
+    api,
+    userA,
+  }) => {
+    // Arrange: three events. The import invites everyone to the wedding; the row's own event
+    // column says homecoming, plus the wedding again (it must not be added twice).
+    const wedding = await api.createEvent(userA.accessToken, eventRow());
+    const homecoming = await api.createEvent(userA.accessToken, eventRow({ type: 'homecoming' }));
+    await api.createEvent(userA.accessToken, eventRow());
+
+    // Act: import one row with its own events, and one without.
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({
+        p_new_guests: [
+          importRow({ full_name: 'Amal Silva', event_ids: [homecoming.id, wedding.id] }),
+          importRow({ full_name: 'Bimal Silva' }),
+        ],
+        p_event_ids: [wedding.id],
+      }),
+    );
+
+    // Assert: Amal has the wedding and the homecoming (once each); Bimal only the wedding.
+    // Nobody got the third event.
+    expect(response.status()).toBe(200);
+    const [amal, bimal] = await savedGuests(api, userA.accessToken);
+    expect(await eventsOf(api, userA.accessToken, amal?.id ?? '')).toEqual(
+      [wedding.id, homecoming.id].sort(),
+    );
+    expect(await eventsOf(api, userA.accessToken, bimal?.id ?? '')).toEqual([wedding.id]);
+  });
+
+  test("FR-12-AC4 a merge adds the row's own events but never changes the household @regression", async ({
+    api,
+    userA,
+  }) => {
+    // Arrange: a guest on the list, in no household; a homecoming event.
+    const existing = await api.createGuest(userA.accessToken, guestRow({ email: null }));
+    const homecoming = await api.createEvent(userA.accessToken, eventRow({ type: 'homecoming' }));
+
+    // Act: merge a file row into them, with its own event AND a household name (sent anyway).
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({
+        p_merges: [
+          {
+            guest_id: existing.id,
+            email: null,
+            event_ids: [homecoming.id],
+            household_name: 'Perera family',
+          } as ImportMerge,
+        ],
+      }),
+    );
+
+    // Assert: merged; the guest got the event, but no household was made or joined (merge only
+    // adds, owner decision 2026-12-29).
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ added: 0, merged: 1 });
+    expect(await eventsOf(api, userA.accessToken, existing.id)).toEqual([homecoming.id]);
+    expect(await savedHouseholds(api, userA.accessToken)).toEqual([]);
+    expect(await savedGuests(api, userA.accessToken)).toMatchObject([{ household_id: null }]);
+  });
+
+  test('NFR-13 a household name over 100 characters cancels the whole import @regression', async ({
+    api,
+    userA,
+  }) => {
+    // Arrange: a good row, then a row whose household name is 101 characters.
+    const rows = [
+      importRow({ household_name: 'Perera family' }),
+      importRow({ household_name: 'x'.repeat(101) }),
+    ];
+
+    // Act: try to import them.
+    const response = await api.rpc(
+      'import_guests',
+      userA.accessToken,
+      importGuestsArgs({ p_new_guests: rows }),
+    );
+
+    // Assert: refused by the table rule; nothing saved (no guests, no households).
+    expect(response.ok()).toBe(false);
+    expect(await response.json()).toMatchObject({ code: RULE_BROKEN });
+    expect(await savedGuests(api, userA.accessToken)).toEqual([]);
+    expect(await savedHouseholds(api, userA.accessToken)).toEqual([]);
   });
 });

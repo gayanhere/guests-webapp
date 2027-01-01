@@ -1,24 +1,64 @@
-// ImportGuestsPage.tsx: the "Import guests" page (/guests/import), F4a paste a list (FR-13).
+// ImportGuestsPage.tsx: the "Import guests" page (/guests/import): paste a list (F4a, FR-13),
+// upload a CSV / Excel / contacts file (F4b, FR-14, FR-15), or pick from the phone's contacts
+// (F4b, FR-16, Chrome on Android only).
 //
-// Two stages on one page:
-//   1. Paste: a big box where the couple pastes a list, one guest per line (FR-13-AC1), and
-//      "Show preview". Empty lines and extra spaces are ignored (FR-13-AC2); at most 1,000 lines
-//      (FR-13-AC3). Nothing pasted, or too many lines → a message under the box.
-//   2. Preview (ImportPreview.tsx): check, correct and choose, then Import. "Change the pasted
-//      list" comes back to stage 1 with the text still in the box.
+// First the couple chooses how; paste is the starting choice. "Pick from your phone's contacts"
+// is offered only where the phone supports it; elsewhere the choice's hint suggests exporting
+// the contacts as a .vcf file instead (FR-16-AC2). Then, on the same page:
+//   Paste:
+//     1. A big box where the couple pastes a list, one guest per line (FR-13-AC1), and "Show
+//        preview". Empty lines and extra spaces are ignored (FR-13-AC2); at most 1,000 lines
+//        (FR-13-AC3). Nothing pasted, or too many lines → a message under the box.
+//   File:
+//     1. Choose the file (FilePicker.tsx), or download the sample CSV.
+//     2. CSV / Excel only: match the columns (ColumnChoices.tsx), with the page's guess filled in.
+//        A contacts file skips this: its fields are already known.
+//   Phone's contacts:
+//     1. "Pick from contacts" (ContactPicker.tsx) opens the phone's picker.
+//   All:
+//     3. The preview (ImportPreview.tsx): check, correct and choose, then Import. The back button
+//        returns to where the rows came from: the paste box (text kept), the column choices
+//        (choices kept), the file box, or the contact picker.
 // Nothing is saved until Import is pressed in the preview (AC-IMP-2).
 //
-// The pasted text stays in the browser: it is never sent anywhere as it is. Only the rows the
-// couple imports are saved, through the import_guests database function.
+// The pasted text and the file stay in the browser: they are never sent anywhere as they are.
+// Only the rows the couple imports are saved, through the import_guests database function.
 
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '../../components/FormAlert';
+import { ChoiceField } from '../../components/ChoiceField';
 import { useEvents } from '../events/events-api';
 import { useGuests } from '../guests/guests-api';
 import { MAX_PASTE_LINES, parsePastedList, type PastedRow } from './paste-parser';
 import { ImportPreview } from './ImportPreview';
+import { FilePicker } from './FilePicker';
+import { ContactPicker } from './ContactPicker';
+import { contactPickerSupported } from './contact-picker';
+import { ColumnChoices } from './ColumnChoices';
+import {
+  EMPTY_MAPPING,
+  firstRowIsHeader,
+  guessFromFirstGuest,
+  suggestMapping,
+  type ColumnMapping,
+} from './column-mapping';
+import type { FileRow } from './file-reader';
+
+/** How the couple adds the guests. */
+type ImportMethod = 'paste' | 'file' | 'contacts';
+
+/** Where the preview's rows came from (it decides the back button). */
+type RowSource = 'paste' | 'table' | 'contactsFile' | 'picker';
+
+/** The back button's text for each source. */
+const BACK_LABELS: Record<RowSource, string> = {
+  paste: 'import.preview.back',
+  table: 'import.preview.backToColumns',
+  contactsFile: 'import.preview.backToFile',
+  picker: 'import.preview.backToPicker',
+};
 
 export function ImportGuestsPage() {
   const { t } = useTranslation();
@@ -29,8 +69,35 @@ export function ImportGuestsPage() {
   const [text, setText] = useState('');
   // The message under the paste box: a translation key and its values (null = none).
   const [pasteError, setPasteError] = useState<{ key: string; count?: number } | null>(null);
-  // The rows read from the paste while the preview is shown (null = the paste stage).
+  // Paste or file (paste to start with).
+  const [method, setMethod] = useState<ImportMethod>('paste');
+  // The rows shown in the preview (null = not at the preview yet), and where they came from.
   const [pasted, setPasted] = useState<PastedRow[] | null>(null);
+  const [source, setSource] = useState<RowSource>('paste');
+  // Whether "Pick from your phone's contacts" can be offered (checked once).
+  const [canPickContacts] = useState(contactPickerSupported);
+
+  /** Rows are ready: show them in the preview, remembering where they came from. */
+  const showRows = (rows: PastedRow[], from: RowSource) => {
+    setSource(from);
+    setPasted(rows);
+  };
+  // File only: the file read (null = none chosen yet), and the column choices.
+  const [file, setFile] = useState<{ name: string; rows: FileRow[] } | null>(null);
+  const [mapping, setMapping] = useState<ColumnMapping>(EMPTY_MAPPING);
+  const [hasHeader, setHasHeader] = useState(true);
+
+  /**
+   * A usable file was read: guess whether its first row holds column names, then guess the
+   * columns (from the column names, or else from the first guest's cells, FR-14-AC4).
+   */
+  const fileRead = (name: string, rows: FileRow[]) => {
+    const firstCells = rows[0]?.cells ?? [];
+    const header = firstRowIsHeader(firstCells);
+    setHasHeader(header);
+    setMapping(header ? suggestMapping(firstCells) : guessFromFirstGuest(firstCells));
+    setFile({ name, rows });
+  };
 
   /** "Show preview" pressed: read the paste, then show the preview or say what's wrong. */
   const showPreview = (event: React.FormEvent) => {
@@ -47,7 +114,7 @@ export function ImportGuestsPage() {
       return;
     }
     setPasteError(null);
-    setPasted(result.rows);
+    showRows(result.rows, 'paste');
   };
 
   const loaded = guests.isSuccess && events.isSuccess;
@@ -76,8 +143,25 @@ export function ImportGuestsPage() {
         </>
       )}
 
-      {/* Stage 1: paste. */}
-      {loaded && pasted === null && (
+      {/* How: paste, file or contacts (not shown once a file was chosen or the preview is open). */}
+      {loaded && pasted === null && file === null && (
+        <ChoiceField
+          id="import-method"
+          legend={t('import.method.legend')}
+          // Without a contact picker (iPhone, computers), the hint suggests a contacts file.
+          hint={canPickContacts ? undefined : t('import.method.noPickerHint')}
+          options={[
+            { value: 'paste', label: t('import.method.paste') },
+            { value: 'file', label: t('import.method.file') },
+            ...(canPickContacts ? [{ value: 'contacts', label: t('import.method.contacts') }] : []),
+          ]}
+          value={method}
+          onChange={(value) => setMethod(value as ImportMethod)}
+        />
+      )}
+
+      {/* Paste, stage 1: the paste box. */}
+      {loaded && pasted === null && method === 'paste' && (
         // noValidate: our own (translated) messages instead of the browser's English ones.
         <form noValidate onSubmit={showPreview} className="form">
           <div className="field">
@@ -123,12 +207,56 @@ export function ImportGuestsPage() {
         </form>
       )}
 
-      {/* Stage 2: the preview. */}
+      {/* File, stage 1: choose the file (or download the sample). */}
+      {loaded && pasted === null && method === 'file' && file === null && (
+        <>
+          <FilePicker
+            onFileRead={fileRead}
+            onContactsRead={(rows) => showRows(rows, 'contactsFile')}
+          />
+          <div className="actions">
+            <Link to="/guests" className="button">
+              {t('import.cancel')}
+            </Link>
+          </div>
+        </>
+      )}
+
+      {/* File, stage 2: match the columns. */}
+      {loaded && pasted === null && method === 'file' && file !== null && (
+        <ColumnChoices
+          fileName={file.name}
+          rows={file.rows}
+          mapping={mapping}
+          hasHeader={hasHeader}
+          onChange={(nextMapping, nextHasHeader) => {
+            setMapping(nextMapping);
+            setHasHeader(nextHasHeader);
+          }}
+          onPreview={(rows) => showRows(rows, 'table')}
+          onChooseAnother={() => setFile(null)}
+        />
+      )}
+
+      {/* Phone's contacts, stage 1: the picker button (only offered where supported). */}
+      {loaded && pasted === null && method === 'contacts' && (
+        <>
+          <ContactPicker onPicked={(rows) => showRows(rows, 'picker')} />
+          <div className="actions">
+            <Link to="/guests" className="button">
+              {t('import.cancel')}
+            </Link>
+          </div>
+        </>
+      )}
+
+      {/* The preview (the last stage of every method). */}
       {loaded && pasted !== null && (
         <ImportPreview
           pasted={pasted}
           guests={guests.data}
           events={events.data}
+          backLabel={t(BACK_LABELS[source])}
           onBack={() => setPasted(null)}
         />
       )}

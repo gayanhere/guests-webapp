@@ -9,7 +9,8 @@
 //   3. The rows (ImportRow.tsx): tick, correct, and choose Skip / Merge / Keep both.
 //      With many rows they are drawn in parts (lib/draw-in-parts.ts): the first 50 straight
 //      away, the rest in the background, so 1,000 rows never freeze a phone (FR-13-AC3).
-//   4. "Import", "Change the pasted list" (back, keeping the text) and "Cancel".
+//   4. "Import", a back button ("Change the pasted list", or for a file "Change the column
+//      choices", keeping what was chosen) and "Cancel".
 //
 // What pressing Import does:
 //   Step 1: a ticked row with a problem → "N rows need fixing or unticking" and the focus jumps
@@ -53,9 +54,11 @@ interface ImportPreviewProps {
   pasted: readonly PastedRow[];
   /** The guest list as it was when the preview opened (read fresh again at Import). */
   guests: readonly GuestRow[];
-  /** The couple's events, for "Invite everyone imported to". */
+  /** The couple's events, for "Invite everyone imported to" and a file's event column. */
   events: readonly Pick<EventRow, 'id' | 'title'>[];
-  /** "Change the pasted list" pressed: go back to the paste box. */
+  /** The back button's text: "Change the pasted list", or for a file "Change the column choices". */
+  backLabel: string;
+  /** The back button was pressed: go back to the paste box or the column choices. */
   onBack: () => void;
 }
 
@@ -65,7 +68,7 @@ function withStartingAction(row: PreviewRow, guests: readonly GuestRow[]): Previ
   return { ...row, action: { kind: check && check.matches.length > 0 ? 'skip' : 'add' } };
 }
 
-export function ImportPreview({ pasted, guests, events, onBack }: ImportPreviewProps) {
+export function ImportPreview({ pasted, guests, events, backLabel, onBack }: ImportPreviewProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const fetchLatestGuests = useFetchLatestGuests();
@@ -108,8 +111,11 @@ export function ImportPreview({ pasted, guests, events, onBack }: ImportPreviewP
     document.getElementById(`import-row-${focusRequest.rowNumber}-tick`)?.focus();
   }, [focusRequest]);
 
-  // Every row's problems and duplicates, and what Import would do, worked out after each change.
-  const checks = useMemo(() => checkRows(rows, list), [rows, list]);
+  // Every row's problems, duplicates and (files) events, and what Import would do, worked out
+  // after each change.
+  const checks = useMemo(() => checkRows(rows, list, events), [rows, list, events]);
+  // From a file with a household column: the greeting hint says household guests are "Whole family".
+  const hasHouseholds = useMemo(() => pasted.some((row) => row.householdName), [pasted]);
   const plan = useMemo(() => importPlan(rows, checks), [rows, checks]);
 
   /**
@@ -252,7 +258,11 @@ export function ImportPreview({ pasted, guests, events, onBack }: ImportPreviewP
         <ChoiceField
           id="import-greeting"
           legend={t('import.preview.greeting')}
-          hint={t('import.preview.greetingHint')}
+          hint={
+            hasHouseholds
+              ? `${t('import.preview.greetingHint')} ${t('import.preview.greetingHintHousehold')}`
+              : t('import.preview.greetingHint')
+          }
           options={GREETINGS.map((value) => ({ value, label: t(`guests.greetings.${value}`) }))}
           value={greeting}
           onChange={(value) => setGreeting(value as Greeting)}
@@ -289,7 +299,7 @@ export function ImportPreview({ pasted, guests, events, onBack }: ImportPreviewP
           {busy ? t('import.preview.importing') : t('import.preview.import')}
         </button>
         <button type="button" className="button" onClick={onBack} disabled={busy}>
-          {t('import.preview.back')}
+          {backLabel}
         </button>
         <Link to="/guests" className="button">
           {t('import.cancel')}

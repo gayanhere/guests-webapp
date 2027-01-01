@@ -12,7 +12,10 @@
 //   FR-10-AC3: filter the list by event, with a count; the filter survives a page reload.
 //   NFR-01:    another user's guest can't be opened by changing the address.
 //   NFR-07:    HTML typed into a name is shown as plain text and never runs.
-//   NFR-09:    a list longer than one database batch (1,001 guests) is shown in full.
+//   NFR-09:    a list longer than one database batch (1,001 guests) is shown in full: the first
+//              50 cards at once, the rest as you scroll (owner decision 2026-12-31).
+//   NFR-12:    "Show more guests" (for keyboard and screen-reader users) draws the next part and
+//              moves the focus to the first new guest.
 //
 // Set-up ("Arrange") mostly goes through the API (fast); the step being tested goes through the
 // screen, like a user would. Test users and their data are deleted after each test.
@@ -463,18 +466,66 @@ test.describe('Guest list: filter by event', () => {
     expect(await api.createGuests(userA.accessToken, rows)).toBe(1001);
     await logIn(userA);
 
-    // Act: open the guest list.
+    // Act 1: open the guest list.
     await guestListPage.goto();
 
-    // Assert: all 1,001 are counted and shown, including the last one. Long lists are drawn in
-    // parts (risk K-19, owner decision 2026-12-29), so the last cards come a few seconds later:
-    // wait up to 30 seconds, checking once a second (checking all the time slows the drawing
-    // down itself, see tests/e2e/import-speed.spec.ts).
+    // Assert 1: all 1,001 are counted, but only the first 50 cards are drawn: long lists are
+    // drawn as you scroll (owner decision 2026-12-31, risks K-19 and K-61).
     await expect(guestListPage.count).toHaveText('1001 guests');
-    await expect
-      .poll(() => guestListPage.guestCards.count(), { intervals: [1000], timeout: 30_000 })
-      .toBe(1001);
-    await expect(guestListPage.guestCard(`Guest 1001 ${tag}`)).toBeAttached();
+    await expect(guestListPage.guestCards).toHaveCount(50);
+    await expect(guestListPage.showMoreButton).toHaveText('Show more guests (951 not shown yet)');
+
+    // Act 2: scroll down like a person until every card is drawn.
+    await guestListPage.scrollUntilDrawn(1001);
+
+    // Assert 2: the last guest is there, and the button is gone (nothing left to show).
+    await expect(guestListPage.guestCard(`Guest 1001 ${tag}`)).toBeVisible();
+    await expect(guestListPage.showMoreButton).toHaveCount(0);
+  });
+
+  test('NFR-12 "Show more guests" draws the next part and moves the focus to the first new guest @regression @a11y', async ({
+    api,
+    page,
+    guestListPage,
+    logIn,
+    userA,
+  }) => {
+    // Arrange: a browser that never reports "the end of the list is near" (like a screen-reader
+    // user whose reading doesn't scroll the page), so only the button can draw more. Done with a
+    // stand-in for the browser's IntersectionObserver that never calls back.
+    await page.addInitScript(() => {
+      class NeverNear {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      }
+      Object.defineProperty(window, 'IntersectionObserver', { value: NeverNear });
+    });
+    // 300 guests, numbered so their order on the list is known; logged in; on the list.
+    const tag = uniqueTag();
+    const rows = Array.from({ length: 300 }, (_, index) =>
+      guestRow({
+        full_name: `Guest ${String(index + 1).padStart(3, '0')} ${tag}`,
+        phone_e164: null,
+        email: null,
+      }),
+    );
+    expect(await api.createGuests(userA.accessToken, rows)).toBe(300);
+    await logIn(userA);
+    await guestListPage.goto();
+    await expect(guestListPage.guestCards).toHaveCount(50);
+
+    // Act: press "Show more guests" with the keyboard.
+    await guestListPage.showMoreButton.press('Enter');
+
+    // Assert: 200 more are drawn (250), the button counts the 50 still missing, and the focus is
+    // on the first new guest's Edit button (number 51), so reading carries on from there.
+    await expect(guestListPage.guestCards).toHaveCount(250);
+    await expect(guestListPage.showMoreButton).toHaveText('Show more guests (50 not shown yet)');
+    await expect(guestListPage.editButton(`Guest 051 ${tag}`)).toBeFocused();
   });
 });
 

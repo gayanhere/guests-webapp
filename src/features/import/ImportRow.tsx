@@ -3,12 +3,17 @@
 // What one row shows, top to bottom:
 //   1. A tick box labelled with the row number, the name and the phone, e.g.
 //      "Row 3  Amal Silva  077 123 4567". Ticked rows are imported (AC-IMP-2).
-//   2. "Edit" opens two boxes, Name and Phone number, to correct the row; "Done" closes them.
-//      Rows with a problem start with the boxes open.
-//   3. While ticked: the row's problems in red ("Add a name...", "Enter a Sri Lankan mobile
+//   2. From a file (F4b), the row's other details: "Email: ...", "Household: ...", "Events: ...".
+//      A contact with two or more numbers (FR-15-AC2): "Which number?" with each number; the
+//      mobile starts chosen. Choosing one puts it in the row's phone.
+//   3. "Edit" opens the boxes to correct the row: Name and Phone number, plus Email and Household
+//      when the file has those columns; "Done" closes them. Rows with a problem start with the
+//      boxes open.
+//   4. While ticked: the row's problems in red ("Add a name...", "Enter a Sri Lankan mobile
 //      number..."). They block Import until fixed or unticked (owner decision 2026-12-29).
-//   4. "Same number as row 2" when an earlier row has the same number (this row starts unticked).
-//   5. While ticked, for a number already on the list (FR-12-AC4): "Already on your list:
+//   5. Event names that match none of the couple's events: a note, "ignored" (never blocks).
+//   6. "Same number as row 2" when an earlier row has the same number (this row starts unticked).
+//   7. While ticked, for a number already on the list (FR-12-AC4): "Already on your list:
 //      <name>. What should happen to this row?" with Skip (the starting choice), Merge into
 //      <name> (one choice per matching guest) and Keep both.
 //
@@ -19,13 +24,16 @@ import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChoiceField } from '../../components/ChoiceField';
 import { GUEST_LIMITS } from '../../lib/validation/guests';
+import { HOUSEHOLD_LIMITS } from '../../lib/validation/households';
 import type { PreviewRow, RowAction, RowCheck, RowProblem } from './import-rules';
 
-/** The translation key for each problem. */
-const PROBLEM_KEYS: Record<RowProblem, string> = {
-  nameMissing: 'import.row.nameMissing',
-  nameTooLong: 'validation.tooLong',
-  phoneInvalid: 'guests.errors.phoneInvalid',
+/** The translation key for each problem, and the longest length it mentions ({{max}}). */
+const PROBLEM_TEXTS: Record<RowProblem, { key: string; max?: number }> = {
+  nameMissing: { key: 'import.row.nameMissing' },
+  nameTooLong: { key: 'validation.tooLong', max: GUEST_LIMITS.full_name },
+  phoneInvalid: { key: 'guests.errors.phoneInvalid' },
+  emailInvalid: { key: 'validation.emailInvalid' },
+  householdTooLong: { key: 'import.row.householdTooLong', max: HOUSEHOLD_LIMITS.name },
 };
 
 /** A row's choice as the value of its radio button: "skip", "add" or "merge:<guest id>". */
@@ -58,6 +66,7 @@ function ImportRowView({ row, check, startEditing, onChange }: ImportRowProps) {
   const base = `import-row-${row.rowNumber}`;
   const problemsId = `${base}-problems`;
   const sameAsId = `${base}-same-as`;
+  const has = (problem: RowProblem) => row.ticked && check.problems.includes(problem);
 
   // Problems and the duplicate choice only matter while the row is ticked.
   const showProblems = row.ticked && check.problems.length > 0;
@@ -111,7 +120,33 @@ function ImportRowView({ row, check, startEditing, onChange }: ImportRowProps) {
         )}
       </div>
 
-      {/* 2. The edit boxes. */}
+      {/* 2. From a file: the row's other details, as plain text (never as HTML). */}
+      {(row.email || row.householdName || row.eventsText) && (
+        <p className="import-row__details" data-testid={`${base}-details`}>
+          {[
+            row.email ? t('import.row.emailDetail', { email: row.email.trim() }) : null,
+            row.householdName
+              ? t('import.row.householdDetail', { name: row.householdName.trim() })
+              : null,
+            row.eventsText ? t('import.row.eventsDetail', { events: row.eventsText }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
+
+      {/* 2b. A contact with several numbers: which one to use (FR-15-AC2). */}
+      {row.ticked && row.phoneOptions && row.phoneOptions.length > 1 && (
+        <ChoiceField
+          id={`${base}-phone-choice`}
+          legend={t('import.row.whichNumber')}
+          options={row.phoneOptions.map((number) => ({ value: number, label: number }))}
+          value={row.phoneText}
+          onChange={(number) => onChange({ ...row, phoneText: number })}
+        />
+      )}
+
+      {/* 3. The edit boxes. */}
       {editing && (
         <div className="import-row__edit">
           <div className="field">
@@ -138,12 +173,40 @@ function ImportRowView({ row, check, startEditing, onChange }: ImportRowProps) {
               autoComplete="off"
               value={row.phoneText}
               onChange={(event) => onChange({ ...row, phoneText: event.target.value })}
-              aria-invalid={
-                row.ticked && check.problems.includes('phoneInvalid') ? true : undefined
-              }
+              aria-invalid={has('phoneInvalid') ? true : undefined}
               aria-describedby={showProblems ? problemsId : undefined}
             />
           </div>
+          {/* Only when the file has an email column. */}
+          {row.email !== undefined && (
+            <div className="field">
+              <label htmlFor={`${base}-email`}>{t('import.row.email')}</label>
+              <input
+                id={`${base}-email`}
+                type="email"
+                autoComplete="off"
+                value={row.email}
+                onChange={(event) => onChange({ ...row, email: event.target.value })}
+                aria-invalid={has('emailInvalid') ? true : undefined}
+                aria-describedby={showProblems ? problemsId : undefined}
+              />
+            </div>
+          )}
+          {/* Only when the file has a household column. */}
+          {row.householdName !== undefined && (
+            <div className="field">
+              <label htmlFor={`${base}-household`}>{t('import.row.household')}</label>
+              <input
+                id={`${base}-household`}
+                type="text"
+                autoComplete="off"
+                value={row.householdName}
+                onChange={(event) => onChange({ ...row, householdName: event.target.value })}
+                aria-invalid={has('householdTooLong') ? true : undefined}
+                aria-describedby={showProblems ? problemsId : undefined}
+              />
+            </div>
+          )}
           <div>
             <button type="button" className="button" onClick={() => setEditing(false)}>
               {t('import.row.done')}
@@ -152,25 +215,32 @@ function ImportRowView({ row, check, startEditing, onChange }: ImportRowProps) {
         </div>
       )}
 
-      {/* 3. What blocks Import for this row. */}
+      {/* 4. What blocks Import for this row. */}
       {showProblems && (
         <div id={problemsId} data-testid={`${base}-problems`}>
           {check.problems.map((problem) => (
             <p key={problem} className="field__error">
-              {t(PROBLEM_KEYS[problem], { max: GUEST_LIMITS.full_name })}
+              {t(PROBLEM_TEXTS[problem].key, { max: PROBLEM_TEXTS[problem].max })}
             </p>
           ))}
         </div>
       )}
 
-      {/* 4. The same number as an earlier row of this paste. */}
+      {/* 5. Event names that match none of the couple's events: ignored, never blocking. */}
+      {check.unknownEvents.length > 0 && (
+        <p className="field__note" data-testid={`${base}-unknown-events`}>
+          {t('import.row.unknownEvents', { names: check.unknownEvents.join(', ') })}
+        </p>
+      )}
+
+      {/* 6. The same number as an earlier row of this paste. */}
       {check.sameAsRow !== null && (
         <p id={sameAsId} className="field__note" data-testid={`${base}-same-as`}>
           {t('import.row.sameAs', { number: check.sameAsRow })}
         </p>
       )}
 
-      {/* 5. A number already on the list: what should happen (FR-12-AC4). */}
+      {/* 7. A number already on the list: what should happen (FR-12-AC4). */}
       {showChoice && (
         <ChoiceField
           id={`${base}-action`}
@@ -197,6 +267,7 @@ function sameRowProps(before: ImportRowProps, after: ImportRowProps): boolean {
     before.onChange === after.onChange &&
     before.check.problems.join() === after.check.problems.join() &&
     before.check.sameAsRow === after.check.sameAsRow &&
+    before.check.unknownEvents.join() === after.check.unknownEvents.join() &&
     before.check.matches.map((guest) => `${guest.id}=${guest.full_name}`).join() ===
       after.check.matches.map((guest) => `${guest.id}=${guest.full_name}`).join()
   );
